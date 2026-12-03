@@ -14,11 +14,13 @@ ARG APP_VERSION=
 ARG APP_COMMIT=
 RUN VITE_API_BASE_URL=$VITE_API_BASE_URL APP_VERSION=$APP_VERSION APP_COMMIT=$APP_COMMIT npm run build
 
-# Serve dist/ with a fallback to index.html for client-side routes.
-FROM nginx:alpine
+# Serve dist/ with a fallback to index.html for client-side routes. The
+# unprivileged nginx image runs as the nginx user (101), so it listens on 8080.
+FROM nginxinc/nginx-unprivileged:alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY nginx-headers.conf /etc/nginx/snippets/headers.conf
-COPY --from=build /src/dist /usr/share/nginx/html
+# Owned by nginx: the entrypoint script writes config.json into it.
+COPY --from=build --chown=101:101 /src/dist /usr/share/nginx/html
 # Writes config.json from API_BASE_URL etc. on start (see the script).
 COPY --chmod=755 docker-entrypoint.d/40-config-json.sh /docker-entrypoint.d/
-EXPOSE 80
+EXPOSE 8080
