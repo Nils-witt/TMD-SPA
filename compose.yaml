@@ -1,0 +1,39 @@
+# Builds the production image from this checkout and serves it locally, to
+# try the nginx image (headers, routes, service worker, config.json) against
+# a running API. For development use `make dev` instead.
+#
+#   docker compose up --build
+#   open http://localhost:5173
+#
+# Port 5173 by default, the origin `make dev` uses, so the redirect URI
+# Authentik knows and the API's CORS_ALLOWED_ORIGINS work unchanged (stop the
+# dev server first, or pick another SPA_PORT and register that origin too).
+#
+# The service URLs are what the browser calls, written to config.json on
+# every start (docker-entrypoint.d/40-config-json.sh). Override them from the
+# shell rather than a .env file, which Vite would read too:
+#
+#   API_BASE_URL=https://tmd-api.nilswitt.dev docker compose up --build
+#
+# About shows the commit only when it is passed in, as .git is not in the
+# build context: APP_COMMIT=$(git rev-parse HEAD) docker compose up --build
+
+name: universam-frontend
+
+services:
+  frontend:
+    build:
+      context: .
+      args:
+        APP_VERSION: ${APP_VERSION:-}
+        APP_COMMIT: ${APP_COMMIT:-}
+    image: universam-frontend:local
+    environment:
+      API_BASE_URL: ${API_BASE_URL:-http://localhost:8080}
+      MTLS_API_BASE_URL: ${MTLS_API_BASE_URL:-}
+      ADDRESS_BASE_URL: ${ADDRESS_BASE_URL:-}
+      MTLS_ADDRESS_BASE_URL: ${MTLS_ADDRESS_BASE_URL:-}
+      TILES_BASE_URL: ${TILES_BASE_URL:-}
+      MTLS_TILES_BASE_URL: ${MTLS_TILES_BASE_URL:-}
+    ports:
+      - "127.0.0.1:${SPA_PORT:-5173}:8080"

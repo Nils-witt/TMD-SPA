@@ -24,3 +24,7 @@ COPY --from=build --chown=101:101 /src/dist /usr/share/nginx/html
 # Writes config.json from API_BASE_URL etc. on start (see the script).
 COPY --chmod=755 docker-entrypoint.d/40-config-json.sh /docker-entrypoint.d/
 EXPOSE 8080
+# 127.0.0.1, not localhost: nginx listens on IPv4 only, and localhost may
+# resolve to ::1. wget is busybox's.
+HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
+  CMD wget -q --spider http://127.0.0.1:8080/ || exit 1
