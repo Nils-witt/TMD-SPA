@@ -36,4 +36,4 @@ services:
       TILES_BASE_URL: ${TILES_BASE_URL:-}
       MTLS_TILES_BASE_URL: ${MTLS_TILES_BASE_URL:-}
     ports:
-      - "127.0.0.1:${SPA_PORT:-5173}:8080"
+      - '127.0.0.1:${SPA_PORT:-5173}:8080'
