@@ -42,13 +42,13 @@ To run it behind a reverse proxy (TLS, caching, headers, rate limiting), see
 
 ## Dependencies
 
-| Dependency | Required | Used for |
-| --- | --- | --- |
-| [TMD-API](https://github.com/Nils-witt/TMD-API) | yes | All data; the OIDC settings (`GET /auth/config`) |
-| OpenID Connect provider (Authentik) | yes | Sign-in: a public client with the redirect URI `<origin>/callback` |
-| [TMD-Address](https://github.com/Nils-witt/TMD-Address) | no | Address suggestions and reverse lookups |
-| [TMD-Tiles](https://github.com/Nils-witt/TMD-Tiles) | no | Map overlays |
-| mTLS reverse proxy | no | Sign-in with a client certificate (`mtls*BaseUrl`) |
+| Dependency                                              | Required | Used for                                                           |
+| ------------------------------------------------------- | -------- | ------------------------------------------------------------------ |
+| [TMD-API](https://github.com/Nils-witt/TMD-API)         | yes      | All data; the OIDC settings (`GET /auth/config`)                   |
+| OpenID Connect provider (Authentik)                     | yes      | Sign-in: a public client with the redirect URI `<origin>/callback` |
+| [TMD-Address](https://github.com/Nils-witt/TMD-Address) | no       | Address suggestions and reverse lookups                            |
+| [TMD-Tiles](https://github.com/Nils-witt/TMD-Tiles)     | no       | Map overlays                                                       |
+| mTLS reverse proxy                                      | no       | Sign-in with a client certificate (`mtls*BaseUrl`)                 |
 
 Each service must allow the SPA's origin: the API's `CORS_ALLOWED_ORIGINS`,
 address-serv's `CORS_ALLOWED_ORIGIN` (and the SPA's issuer in its
@@ -68,14 +68,14 @@ override it in `.env.development.local`). Register
 `http://localhost:5173/callback` as a redirect URI in Authentik and add
 `http://localhost:5173` to the services' CORS settings.
 
-| Command | What it does |
-| --- | --- |
-| `make build` | `tsc -b && vite build` into `dist/` |
-| `make lint` | oxlint; warnings fail |
-| `make fmt`, `make fmt-check` | Prettier |
-| `make test` | Vitest |
-| `make docker` | Builds the nginx image |
-| `docker compose up --build` | Builds the image and serves it on `localhost:5173` |
+| Command                      | What it does                                       |
+| ---------------------------- | -------------------------------------------------- |
+| `make build`                 | `tsc -b && vite build` into `dist/`                |
+| `make lint`                  | oxlint; warnings fail                              |
+| `make fmt`, `make fmt-check` | Prettier                                           |
+| `make test`                  | Vitest                                             |
+| `make docker`                | Builds the nginx image                             |
+| `docker compose up --build`  | Builds the image and serves it on `localhost:5173` |
 
 ## Configuration
 
@@ -85,23 +85,23 @@ below is set, the container writes `config.json` from them on every start;
 otherwise it keeps the file in place (the image's, or one mounted at
 `/usr/share/nginx/html/config.json`).
 
-| Variable | `config.json` key | Description |
-| --- | --- | --- |
-| `API_BASE_URL` | `apiBaseUrl` | URL of the API, as the browser reaches it |
-| `MTLS_API_BASE_URL` | `mtlsApiBaseUrl` | URL of the API behind the mTLS proxy, for client certificate sign-in |
-| `ADDRESS_BASE_URL` | `addressBaseUrl` | URL of address-serv; empty: no address suggestions |
-| `MTLS_ADDRESS_BASE_URL` | `mtlsAddressBaseUrl` | address-serv behind the mTLS proxy; missing: `addressBaseUrl` |
-| `TILES_BASE_URL` | `tilesBaseUrl` | URL of the tile server; empty: no map overlays |
-| `MTLS_TILES_BASE_URL` | `mtlsTilesBaseUrl` | Tile server behind the mTLS proxy |
+| Variable                | `config.json` key    | Description                                                          |
+| ----------------------- | -------------------- | -------------------------------------------------------------------- |
+| `API_BASE_URL`          | `apiBaseUrl`         | URL of the API, as the browser reaches it                            |
+| `MTLS_API_BASE_URL`     | `mtlsApiBaseUrl`     | URL of the API behind the mTLS proxy, for client certificate sign-in |
+| `ADDRESS_BASE_URL`      | `addressBaseUrl`     | URL of address-serv; empty: no address suggestions                   |
+| `MTLS_ADDRESS_BASE_URL` | `mtlsAddressBaseUrl` | address-serv behind the mTLS proxy; missing: `addressBaseUrl`        |
+| `TILES_BASE_URL`        | `tilesBaseUrl`       | URL of the tile server; empty: no map overlays                       |
+| `MTLS_TILES_BASE_URL`   | `mtlsTilesBaseUrl`   | Tile server behind the mTLS proxy                                    |
 
 The address and tile server URLs are fallbacks: admins can set them in the app
 (Admin → Service URLs), which wins once signed in.
 
 Build-time settings:
 
-| Variable / build arg | Description |
-| --- | --- |
-| `VITE_API_BASE_URL` | Fallback API URL baked into the bundle, used when `config.json` has none |
+| Variable / build arg        | Description                                                                       |
+| --------------------------- | --------------------------------------------------------------------------------- |
+| `VITE_API_BASE_URL`         | Fallback API URL baked into the bundle, used when `config.json` has none          |
 | `APP_VERSION`, `APP_COMMIT` | Build shown in About (default: `package.json`'s version and `git rev-parse HEAD`) |
 
 `compose.yaml` also reads `SPA_PORT` (default `5173`), the local port it
