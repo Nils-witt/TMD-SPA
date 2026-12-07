@@ -17,6 +17,11 @@ RUN VITE_API_BASE_URL=$VITE_API_BASE_URL APP_VERSION=$APP_VERSION APP_COMMIT=$AP
 # Serve dist/ with a fallback to index.html for client-side routes. The
 # unprivileged nginx image runs as the nginx user (101), so it listens on 8080.
 FROM nginxinc/nginx-unprivileged:alpine
+# The image is rebuilt less often than Alpine fixes packages: take the fixes,
+# so Trivy's scan in the Docker workflow passes.
+USER root
+RUN apk upgrade --no-cache
+USER 101
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY nginx-headers.conf /etc/nginx/snippets/headers.conf
 # Owned by nginx: the entrypoint script writes config.json into it.
