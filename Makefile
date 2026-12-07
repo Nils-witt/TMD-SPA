@@ -1,47 +1,54 @@
-.PHONY: all build dev preview lint test fmt fmt-check docker clean help
+# Build, test and lint the SPA. Run `make` or `make help` for the targets.
 
-all: lint fmt-check test build
+IMAGE       ?= tmd-spa:dev
+APP_VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null)
+APP_COMMIT  ?= $(shell git rev-parse HEAD 2>/dev/null)
+
+.DEFAULT_GOAL := help
+
+.PHONY: help build dev preview test lint fmt fmt-check vuln check hooks docker clean
+
+help: ## List the targets
+	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 node_modules: package.json package-lock.json
 	npm ci
 	@touch node_modules
 
-## build: Type-check and build the SPA into dist/
-build: node_modules
+build: node_modules ## Type-check and build the SPA into dist/
 	npm run build
 
-## dev: Run the Vite dev server (API at VITE_API_BASE_URL, see .env.development)
-dev: node_modules
+dev: node_modules ## Run the Vite dev server (API at VITE_API_BASE_URL, see .env.development)
 	npm run dev
 
-## preview: Serve the built dist/ locally
-preview: build
+preview: build ## Serve the built dist/ locally
 	npm run preview
 
-## lint: Lint with oxlint
-lint: node_modules
-	npm run lint
-
-## test: Run the unit tests (Vitest)
-test: node_modules
+test: node_modules ## Run the unit tests (Vitest)
 	npm test
 
-## fmt: Format with Prettier
-fmt: node_modules
+lint: node_modules ## Lint with oxlint (warnings fail)
+	npm run lint
+
+fmt: node_modules ## Format with Prettier
 	npm run format
 
-## fmt-check: Check formatting without writing
-fmt-check: node_modules
+fmt-check: node_modules ## Fail on unformatted files
 	npm run format:check
 
-## docker: Build the nginx image (API URL from a mounted config.json; API_BASE_URL is an optional fallback)
-docker:
-	docker build --build-arg VITE_API_BASE_URL=$(API_BASE_URL) -t universam-frontend .
+vuln: ## Check the runtime dependencies for known vulnerabilities
+	npm audit --omit=dev --audit-level=high
 
-## clean: Remove build output
-clean:
+check: lint fmt-check test build ## What CI and the pre-commit hook check
+
+hooks: ## Enable the versioned git hooks in .githooks/ for this clone
+	git config core.hooksPath .githooks
+	@echo "git hooks enabled (.githooks)"
+
+# The API URL comes from a mounted config.json or API_BASE_URL at runtime;
+# VITE_API_BASE_URL is only a baked-in fallback.
+docker: ## Build the nginx image
+	docker build --build-arg VITE_API_BASE_URL=$(API_BASE_URL) --build-arg APP_VERSION=$(APP_VERSION) --build-arg APP_COMMIT=$(APP_COMMIT) -t $(IMAGE) .
+
+clean: ## Remove build output
 	rm -rf dist
-
-## help: Show this help
-help:
-	@sed -n 's/^## //p' $(MAKEFILE_LIST) | column -t -s ':'

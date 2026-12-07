@@ -74,6 +74,9 @@ override it in `.env.development.local`). Register
 | `make lint`                  | oxlint; warnings fail                              |
 | `make fmt`, `make fmt-check` | Prettier                                           |
 | `make test`                  | Vitest                                             |
+| `make vuln`                  | `npm audit` of the runtime dependencies            |
+| `make check`                 | Lint, format check, tests and build (what CI runs) |
+| `make hooks`                 | Enables the pre-commit hook in `.githooks/`        |
 | `make docker`                | Builds the nginx image                             |
 | `docker compose up --build`  | Builds the image and serves it on `localhost:5173` |
 
