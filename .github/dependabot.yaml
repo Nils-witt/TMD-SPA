@@ -1,11 +1,11 @@
 version: 2
 updates:
-  # Minor and patch updates in one weekly PR; majors one PR each, as they
-  # need a look (MUI, React Router, Vite and TypeScript have moved fast).
+  # Minor and patch updates in one PR; majors one PR each, as they need a
+  # look (MUI, React Router, Vite and TypeScript have moved fast).
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: daily
     open-pull-requests-limit: 10
     groups:
       npm-minor:
@@ -14,7 +14,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: daily
     groups:
       actions:
         patterns: ['*']
@@ -23,4 +23,4 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule:
-      interval: weekly
+      interval: daily

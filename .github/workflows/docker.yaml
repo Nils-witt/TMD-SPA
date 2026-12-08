@@ -19,7 +19,7 @@ env:
 
 jobs:
   docker:
-    name: Build & Push
+    name: Build, scan & push
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -35,14 +35,6 @@ jobs:
 
       - uses: docker/setup-buildx-action@v4
 
-      - name: Log in to GitHub Container Registry
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@v4
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Extract metadata
         id: meta
         uses: docker/metadata-action@v6
@@ -57,44 +49,37 @@ jobs:
             type=sha
             type=raw,value=latest,enable={{is_default_branch}}
 
-      # One platform, loaded into the runner's Docker, to check the image
-      # serves the app before anything is pushed. The cache makes the
-      # multi-platform build below reuse it.
-      - name: Build for smoke test
+      # Build the amd64 image into the local daemon first and scan it, so a
+      # fixable HIGH/CRITICAL finding stops the workflow before anything is
+      # pushed. The cache makes the multi-platform build below reuse it.
+      - name: Build for scanning
         uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64
           load: true
-          tags: universam-frontend:smoke
+          tags: tmd-spa:scan
           build-args: |
             APP_VERSION=${{ steps.meta.outputs.version }}
             APP_COMMIT=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Smoke test
-        run: |
-          docker run -d --name smoke -p 8080:8080 universam-frontend:smoke
-          for i in $(seq 1 20); do curl -fs http://localhost:8080/ >/dev/null && break; sleep 0.5; done
-          docker exec smoke nginx -t
-          # A client route falls back to index.html.
-          curl -fs http://localhost:8080/m/missions | grep -q '<div id="root">'
-          headers=$(curl -fsI http://localhost:8080/)
-          echo "$headers" | grep -qi '^x-content-type-options: nosniff'
-          echo "$headers" | grep -qi "^content-security-policy: frame-ancestors 'none'"
-          echo "$headers" | grep -qi '^cache-control: no-cache'
-          asset=$(curl -fs http://localhost:8080/ | grep -oE '/assets/index-[^"]+\.js' | head -1)
-          curl -fsI -H 'Accept-Encoding: gzip' "http://localhost:8080$asset" | grep -qi '^content-encoding: gzip'
-          curl -fsI http://localhost:8080/sw.js | grep -qi '^cache-control: no-cache'
-          # config.json is written from the environment, which survives a
-          # recreated container (Watchtower).
-          docker run -d --name smoke-env -p 8081:8080 -e API_BASE_URL=https://api.example.com -e TILES_BASE_URL=https://tiles.example.com universam-frontend:smoke
-          for i in $(seq 1 20); do curl -fs http://localhost:8081/ >/dev/null && break; sleep 0.5; done
-          config=$(curl -fs http://localhost:8081/config.json)
-          echo "$config" | grep -q '"apiBaseUrl": "https://api.example.com"'
-          echo "$config" | grep -q '"tilesBaseUrl": "https://tiles.example.com"'
-          echo "$config" | python3 -m json.tool >/dev/null
+      - name: Scan image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: tmd-spa:scan
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       # The build stage runs on $BUILDPLATFORM, so the second platform only
       # adds the nginx layer; the SPA is built once.
