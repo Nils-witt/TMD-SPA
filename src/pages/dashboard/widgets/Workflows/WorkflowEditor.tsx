@@ -227,7 +227,6 @@ function Editor({ workflow, catalog, readOnly, onSave, onCancel }: Props) {
                 if (ns.some((n) => n.id === selected)) setSelected(null);
               }}
               deleteKeyCode={['Backspace', 'Delete']}
-              colorMode="system"
               fitView
               fitViewOptions={{ maxZoom: 1 }}
               proOptions={{ hideAttribution: true }}
