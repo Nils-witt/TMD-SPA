@@ -24,7 +24,7 @@ describe('service URLs', () => {
     applyServiceUrls({ ...none, tiles_url: ' https://tiles.api/ ' });
 
     // The API left the address directory empty: config.json's stays.
-    expect(addressUrl('/healthz')).toBe('https://address.config/healthz');
+    expect(addressUrl('/api/suggest/streets')).toBe('https://address.config/api/suggest/streets');
     // The API's pair wins whole: its empty mTLS URL is its OIDC one.
     expect(tilesUrl('/maps')).toBe('https://tiles.api/maps');
     expect(tilesUrl('/maps', 'mtls')).toBe('https://tiles.api/maps');
@@ -43,7 +43,7 @@ describe('service URLs', () => {
 
   it('are off when neither sets one', () => {
     applyServiceUrls(none);
-    expect(addressUrl('/healthz')).toBeNull();
+    expect(addressUrl('/api/suggest/streets')).toBeNull();
     expect(tilesUrl('/maps', 'mtls')).toBeNull();
   });
 

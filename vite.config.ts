@@ -72,9 +72,9 @@ export default defineConfig({
           {
             // Map styles come from any https host an admin configured, so
             // everything of other origins counts, except the API (its data
-            // is cached by the app, per user), address-serv (/api/ too, and
-            // its health check, which must reach it) and the identity
-            // provider.
+            // is cached by the app, per user), address-serv (/api/ too,
+            // its connection probe included, which must reach it) and the
+            // identity provider.
             // The tile server's overlay tiles and bounds count too (behind
             // the token; the cache is deleted on logout and on a 401,
             // offlineStore.ts mapTilesCache), but not its map list, which
@@ -83,7 +83,6 @@ export default defineConfig({
               !sameOrigin &&
               !url.pathname.startsWith('/api/') &&
               !url.pathname.startsWith('/auth/') &&
-              url.pathname !== '/healthz' &&
               url.pathname !== '/version' &&
               url.pathname !== '/maps' &&
               !url.pathname.startsWith('/application/') &&
