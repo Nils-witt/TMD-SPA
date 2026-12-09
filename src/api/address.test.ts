@@ -20,18 +20,24 @@ describe('address-serv URLs', () => {
 
   it('are off without a configured URL', () => {
     setAddressBaseUrls();
-    expect(addressUrl('/healthz')).toBeNull();
-    expect(addressUrl('/healthz', 'mtls')).toBeNull();
+    expect(addressUrl('/api/suggest/streets')).toBeNull();
+    expect(addressUrl('/api/suggest/streets', 'mtls')).toBeNull();
     expect(addressLookupsAvailable()).toBe(false);
   });
 
   it('use the mTLS URL for client certificate sessions, else the OIDC one', () => {
     setAddressBaseUrls('https://address.example/', 'https://mtls.address.example');
-    expect(addressUrl('/healthz', 'oidc')).toBe('https://address.example/healthz');
-    expect(addressUrl('/healthz', 'mtls')).toBe('https://mtls.address.example/healthz');
+    expect(addressUrl('/api/suggest/streets', 'oidc')).toBe(
+      'https://address.example/api/suggest/streets',
+    );
+    expect(addressUrl('/api/suggest/streets', 'mtls')).toBe(
+      'https://mtls.address.example/api/suggest/streets',
+    );
 
     setAddressBaseUrls('https://address.example');
-    expect(addressUrl('/healthz', 'mtls')).toBe('https://address.example/healthz');
+    expect(addressUrl('/api/suggest/streets', 'mtls')).toBe(
+      'https://address.example/api/suggest/streets',
+    );
   });
 
   it('builds suggest paths without empty parameters', () => {

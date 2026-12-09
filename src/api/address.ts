@@ -113,11 +113,12 @@ async function addressFetch(path: string, signal?: AbortSignal): Promise<Respons
   return res;
 }
 
-// Checks GET /healthz, which needs the token too: null if address-serv
-// answers, else a short reason.
+// Checks that address-serv answers and takes the token: GET
+// /api/suggest/streets without a name answers [] without a lookup. null if
+// it does, else a short reason.
 export async function probeAddressDirectory(signal?: AbortSignal): Promise<string | null> {
   try {
-    await (await addressFetch('/healthz', signal)).body?.cancel();
+    await (await addressFetch('/api/suggest/streets', signal)).body?.cancel();
     return null;
   } catch (err) {
     if (err instanceof AddressError) return err.status === 0 ? err.message : `HTTP ${err.status}`;
