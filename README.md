@@ -68,18 +68,6 @@ override it in `.env.development.local`). Register
 `http://localhost:5173/callback` as a redirect URI in Authentik and add
 `http://localhost:5173` to the services' CORS settings.
 
-| Command                      | What it does                                       |
-| ---------------------------- | -------------------------------------------------- |
-| `make build`                 | `tsc -b && vite build` into `dist/`                |
-| `make lint`                  | oxlint; warnings fail                              |
-| `make fmt`, `make fmt-check` | Prettier                                           |
-| `make test`                  | Vitest                                             |
-| `make vuln`                  | `npm audit` of the runtime dependencies            |
-| `make check`                 | Lint, format check, tests and build (what CI runs) |
-| `make hooks`                 | Enables the pre-commit hook in `.githooks/`        |
-| `make docker`                | Builds the nginx image                             |
-| `docker compose up --build`  | Builds the image and serves it on `localhost:5173` |
-
 ## Configuration
 
 The image (`ghcr.io/nils-witt/tmd-spa`, nginx on port 8080) reads the service
@@ -109,6 +97,34 @@ Build-time settings:
 
 `compose.yaml` also reads `SPA_PORT` (default `5173`), the local port it
 publishes.
+
+## Development
+
+| Command                      | What it does                                       |
+| ---------------------------- | -------------------------------------------------- |
+| `make build`                 | `tsc -b && vite build` into `dist/`                |
+| `make lint`                  | oxlint; warnings fail                              |
+| `make fmt`, `make fmt-check` | Prettier                                           |
+| `make test`                  | Vitest                                             |
+| `make vuln`                  | `npm audit` of the runtime dependencies            |
+| `make check`                 | Lint, format check, tests and build (what CI runs) |
+| `make hooks`                 | Enables the pre-commit hook in `.githooks/`        |
+| `make docker`                | Builds the nginx image                             |
+| `docker compose up --build`  | Builds the image and serves it on `localhost:5173` |
+
+`make hooks` once per clone runs Prettier, oxlint, `tsc -b` and the tests
+before each commit. Tests are Vitest files next to their module
+(`*.test.ts`) and cover logic without React or the DOM. Dependencies are
+pinned to exact versions; Dependabot raises them. How the code is laid out
+is in [CLAUDE.md](CLAUDE.md) and the `CLAUDE.md` of each `src/` directory.
+
+## Releasing
+
+Push a `v*` tag (for example `v1.4.0`). The Docker workflow builds the image
+with that version as `APP_VERSION`, scans it with Trivy (fixable HIGH and
+CRITICAL findings stop it) and pushes it to `ghcr.io/nils-witt/tmd-spa` with
+the semver tags. Pushes to `main` publish the `main` and `latest` tags, which
+the TMD deployment follows by default (`SPA_TAG`).
 
 ## License
 
