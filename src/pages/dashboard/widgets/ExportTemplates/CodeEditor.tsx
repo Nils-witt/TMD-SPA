@@ -27,7 +27,8 @@ const highlight = HighlightStyle.define([
 ]);
 
 const theme = EditorView.theme({
-  '&': { backgroundColor: 'var(--surface)', color: 'var(--text)', height: '100%' },
+  // Fills its host, a flex column.
+  '&': { backgroundColor: 'var(--surface)', color: 'var(--text)', flex: '1 1 0', minHeight: 0 },
   '.cm-content': { caretColor: 'var(--text)' },
   '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--text)' },
   '.cm-gutters': {

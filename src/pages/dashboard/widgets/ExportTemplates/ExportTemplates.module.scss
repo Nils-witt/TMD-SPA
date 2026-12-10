@@ -1,7 +1,10 @@
-// The source and the live preview side by side, stacked when narrow.
+// The source and the live preview side by side, stacked when narrow. The
+// editor takes the height the widget has left (the form grows to fill the
+// widget's body), and the code and the preview grow with it.
 
 .editor {
   display: flex;
+  flex: 1 0 auto;
   flex-wrap: wrap;
   gap: 0.75rem;
   align-items: stretch;
@@ -16,8 +19,13 @@
   min-width: 0;
 }
 
+// The basis, not the content, sizes it: CodeMirror scrolls inside instead of
+// growing with the document.
 .code {
-  height: 30rem;
+  display: flex;
+  flex: 1 0 30rem;
+  flex-direction: column;
+  min-height: 30rem;
   overflow: hidden;
   border: 1px solid var(--divider);
   border-radius: var(--radius);
