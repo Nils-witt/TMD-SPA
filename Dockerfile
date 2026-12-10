@@ -6,7 +6,7 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY . .
-# Fallback origin of universalGoApi, baked into the bundle. A config.json
+# Fallback origin of the API (TMD-API), baked into the bundle. A config.json
 # mounted at /usr/share/nginx/html/config.json overrides it at runtime.
 ARG VITE_API_BASE_URL=
 # The build the About dialog shows; .git is not in the build context.
@@ -32,4 +32,4 @@ EXPOSE 8080
 # 127.0.0.1, not localhost: nginx listens on IPv4 only, and localhost may
 # resolve to ::1. wget is busybox's.
 HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
-  CMD wget -q --spider http://127.0.0.1:8080/ || exit 1
+  CMD wget -q --spider http://127.0.0.1:8080/health || exit 1

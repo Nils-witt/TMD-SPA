@@ -1,7 +1,7 @@
 import { request } from './client';
 import type { EntityMeta } from './entity';
 
-// The LDAP directory as universalGoApi stores it; read-only, admin group only.
+// The LDAP directory as the API stores it; read-only, admin group only.
 
 export type Group = EntityMeta & {
   id: string;

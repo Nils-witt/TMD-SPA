@@ -1,4 +1,4 @@
-# Universam frontend
+# TMD-SPA (tmd-spa)
 
 The web app of Universam, a mission management system for emergency services:
 a Vite + React 19 (TypeScript) single-page application, served by nginx. It
@@ -31,6 +31,8 @@ To run it behind a reverse proxy (TLS, caching, headers, rate limiting), see
 - **Administration**: user functions, permissions, users, groups, scopes,
   catalogs, workflows, export templates, service URLs, audit log, sessions,
   backup status, configuration import and export.
+- **Tokens**: each user issues and revokes their own static API and MCP
+  tokens (user menu → Tokens), with an Authentik sign-in.
 - **Responsive view** under `/m` for phones and tablets.
 - **Sign-in** with Authentik (authorization code + PKCE, background token
   renewal) or a client certificate through an mTLS proxy; a session per user
@@ -50,11 +52,9 @@ To run it behind a reverse proxy (TLS, caching, headers, rate limiting), see
 | [TMD-Tiles](https://github.com/Nils-witt/TMD-Tiles)     | no       | Map overlays                                                       |
 | mTLS reverse proxy                                      | no       | Sign-in with a client certificate (`mtls*BaseUrl`)                 |
 
-Each service must allow the SPA's origin: the API's `CORS_ALLOWED_ORIGINS`,
-address-serv's `CORS_ALLOWED_ORIGIN` (and the SPA's issuer in its
-`OIDC_READONLY_ISSUER_URLS`), and the tile server's `-cors-allowed-origins`
-(and the SPA's tokens in `-oidc-access-token-audience` /
-`-oidc-access-token-issuers`).
+Each service must allow the SPA's origin in its `CORS_ALLOWED_ORIGINS`: the
+API, address-serv and the tile server. address-serv and the tile server must
+also list the issuer of the SPA's tokens in their `OIDC_READONLY_ISSUERS`.
 
 ## Quick start
 
@@ -67,18 +67,6 @@ The dev server calls the API at `VITE_API_BASE_URL` (`.env.development`;
 override it in `.env.development.local`). Register
 `http://localhost:5173/callback` as a redirect URI in Authentik and add
 `http://localhost:5173` to the services' CORS settings.
-
-| Command                      | What it does                                       |
-| ---------------------------- | -------------------------------------------------- |
-| `make build`                 | `tsc -b && vite build` into `dist/`                |
-| `make lint`                  | oxlint; warnings fail                              |
-| `make fmt`, `make fmt-check` | Prettier                                           |
-| `make test`                  | Vitest                                             |
-| `make vuln`                  | `npm audit` of the runtime dependencies            |
-| `make check`                 | Lint, format check, tests and build (what CI runs) |
-| `make hooks`                 | Enables the pre-commit hook in `.githooks/`        |
-| `make docker`                | Builds the nginx image                             |
-| `docker compose up --build`  | Builds the image and serves it on `localhost:5173` |
 
 ## Configuration
 
@@ -109,6 +97,34 @@ Build-time settings:
 
 `compose.yaml` also reads `SPA_PORT` (default `5173`), the local port it
 publishes.
+
+## Development
+
+| Command                      | What it does                                       |
+| ---------------------------- | -------------------------------------------------- |
+| `make build`                 | `tsc -b && vite build` into `dist/`                |
+| `make lint`                  | oxlint; warnings fail                              |
+| `make fmt`, `make fmt-check` | Prettier                                           |
+| `make test`                  | Vitest                                             |
+| `make vuln`                  | `npm audit` of the runtime dependencies            |
+| `make check`                 | Lint, format check, tests and build (what CI runs) |
+| `make hooks`                 | Enables the pre-commit hook in `.githooks/`        |
+| `make docker`                | Builds the nginx image                             |
+| `docker compose up --build`  | Builds the image and serves it on `localhost:5173` |
+
+`make hooks` once per clone runs Prettier, oxlint, `tsc -b` and the tests
+before each commit. Tests are Vitest files next to their module
+(`*.test.ts`) and cover logic without React or the DOM. Dependencies are
+pinned to exact versions; Dependabot raises them. How the code is laid out
+is in [CLAUDE.md](CLAUDE.md) and the `CLAUDE.md` of each `src/` directory.
+
+## Releasing
+
+Push a `v*` tag (for example `v1.4.0`). The Docker workflow builds the image
+with that version as `APP_VERSION`, scans it with Trivy (fixable HIGH and
+CRITICAL findings stop it) and pushes it to `ghcr.io/nils-witt/tmd-spa` with
+the semver tags. Pushes to `main` publish the `main` and `latest` tags, which
+the TMD deployment follows by default (`SPA_TAG`).
 
 ## License
 

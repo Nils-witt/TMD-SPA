@@ -7,7 +7,7 @@ import { useMissions } from '@/data/missionsContext';
 import { MissionCloseContext } from './missionCloseContext';
 
 // The dialog lives here, not in the menu item that opened it, so closing a menu
-// does not close it. universalGoApi has no reopen: closing is final.
+// does not close it. The API has no reopen: closing is final.
 function MissionCloseProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<Mission | null>(null);
   const missions = useMissions();

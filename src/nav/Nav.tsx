@@ -38,7 +38,7 @@ const adminMenuPermissions = [
 ];
 
 // Styled like the macOS menu bar; each status indicator on the right keeps its
-// own state. The menus follow missioncontroller's, without what universalGoApi
+// own state. The menus follow missioncontroller's, without what the API
 // lacks (units, nodes, roles, reopening). Items the caller may not use (by
 // permission) are disabled.
 function Nav() {

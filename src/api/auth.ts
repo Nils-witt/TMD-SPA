@@ -30,7 +30,7 @@ export type ApiSession = {
   last_seen: string;
 };
 
-// The caller as universalGoApi knows it, from the LDAP-synced user, with
+// The caller as the API knows it, from the LDAP-synced user, with
 // the effective permissions of the request.
 export type Principal = {
   sub: string;
