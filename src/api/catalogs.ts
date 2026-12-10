@@ -57,7 +57,8 @@ export const fetchFileTypes = listFetcher<FileType>('file_types');
 export const fetchScopes = listFetcher<MissionScope>('scopes');
 
 // What a create sends; group_id, description and transport_request are for
-// mission types only, chat_enabled and type for scopes only.
+// mission types only, chat_enabled and type for scopes only. The API fixes a
+// scope's type on create, so updates leave it out.
 export type CatalogInput = {
   name: string;
   chat_enabled?: boolean;
