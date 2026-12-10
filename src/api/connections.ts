@@ -105,10 +105,7 @@ function createProbe(service: string, check: () => Promise<ProbeResult>) {
   };
 }
 
-const addressProbe = createProbe(addressService, async () => ({
-  error: await probeAddressDirectory(),
-  version: null,
-}));
+const addressProbe = createProbe(addressService, () => probeAddressDirectory());
 
 const tilesProbe = createProbe(tilesService, () => probeTileServer());
 
