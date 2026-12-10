@@ -59,6 +59,7 @@ const PatientWidget = lazy(() => import('./Patient/Patient.tsx'));
 const LinkPatientWidget = lazy(() => import('./LinkPatient/LinkPatient.tsx'));
 const PatientsWidget = lazy(() => import('./Patients/Patients.tsx'));
 const MessagesWidget = lazy(() => import('./Messages/Messages.tsx'));
+const TokensWidget = lazy(() => import('./Tokens/Tokens.tsx'));
 
 const Example: Widget = {
   id: 'Example',
@@ -868,6 +869,17 @@ const Sessions: Widget = {
   Component: SessionsWidget,
 };
 
+const Tokens: Widget = {
+  ...adminWidget,
+  category: 'general',
+  adminOnly: false,
+  id: 'Tokens',
+  name: 'Tokens',
+  description: 'Your static API and MCP tokens: issue and revoke them.',
+  defaultWidth: 80,
+  Component: TokensWidget,
+};
+
 const MapStyles: Widget = {
   ...adminWidget,
   adminOnly: false,
@@ -1059,6 +1071,7 @@ export const widgets: Record<string, Widget> = Object.fromEntries(
     Permissions,
     UserFunctions,
     Sessions,
+    Tokens,
     AuditLog,
     BackupStatus,
     UnitStatus,

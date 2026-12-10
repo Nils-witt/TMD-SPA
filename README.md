@@ -31,6 +31,8 @@ To run it behind a reverse proxy (TLS, caching, headers, rate limiting), see
 - **Administration**: user functions, permissions, users, groups, scopes,
   catalogs, workflows, export templates, service URLs, audit log, sessions,
   backup status, configuration import and export.
+- **Tokens**: each user issues and revokes their own static API and MCP
+  tokens (user menu → Tokens), with an Authentik sign-in.
 - **Responsive view** under `/m` for phones and tablets.
 - **Sign-in** with Authentik (authorization code + PKCE, background token
   renewal) or a client certificate through an mTLS proxy; a session per user

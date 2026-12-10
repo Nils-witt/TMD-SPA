@@ -9,6 +9,7 @@ function UserMenu() {
   return (
     <Menu trigger={name} title={`Logged in as ${name}`} tourId="account">
       <NavMenuItem label="Account Details" action="about" />
+      <NavMenuItem label="Tokens" widget="Tokens" />
       <NavMenuItem label="Log Out" action="logout" />
     </Menu>
   );
