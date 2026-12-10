@@ -76,6 +76,7 @@ Each directory is its own Git repository with its own `main`. The TMD root does 
 - Comments explain why. Don't restate names.
 - The details of `src/api/`, `src/data/`, `src/nav/`, `src/responsive/`, `src/pages/dashboard/` and its `widgets/` are in each directory's own `CLAUDE.md`; a change there updates that file, and this one only when the summary changes.
 - Adding a widget: create `widgets/<Name>/<Name>.tsx` (default export taking `WidgetProps`), register it in `registry.ts`, and optionally add a `NavMenuItem` and shortcut.
+- Dependencies are pinned to exact versions (`npm install --save-exact`), as in every TMD frontend; Dependabot raises them.
 
 ## Commands
 
