@@ -12,7 +12,12 @@ import { useMissions } from '@/data/missionsContext';
 import { useSelectedMission } from '@/data/selectedMissionContext';
 import { useCatalogs } from '@/data/catalogContext';
 import type { MissionScope } from '@/api/catalogs';
-import { defaultScopeName, scopeOptions, useSelectedScope } from '@/data/selectedScope';
+import {
+  defaultScopeName,
+  scopeOptionLabel,
+  scopeOptions,
+  useSelectedScope,
+} from '@/data/selectedScope';
 import { useDashboard } from '@/pages/dashboard/dashboardContext';
 import type { AddressField } from '../shared/AddressSuggest';
 import { type MissionDraft, useRegisterMissionDraft } from './missionDrafts';
@@ -354,14 +359,15 @@ export function useMissionForm(mission: Mission | null, onSaved: (m: Mission) =>
 }
 
 // Default (null) first; a deleted scope the mission is still in is kept as an
-// option named by its ID, so it shows instead of silently changing.
+// option named by its ID (its type unknown), so it shows instead of silently
+// changing. name is the option's label, with the scope's type.
 function scopeChoices(
   scopes: readonly MissionScope[],
   current: string | null,
 ): { id: string | null; name: string }[] {
   const choices = [
-    { id: null, name: defaultScopeName },
-    ...scopeOptions(scopes).map((s) => ({ id: s.id, name: s.name })),
+    { id: null, name: scopeOptionLabel({ name: defaultScopeName }) },
+    ...scopeOptions(scopes).map((s) => ({ id: s.id, name: scopeOptionLabel(s) })),
   ];
   if (current && !scopes.some((s) => s.id === current))
     choices.push({ id: current, name: current });

@@ -8,7 +8,7 @@ import { useErrorState } from '@/api/resource';
 import { unitScopeOf, useUnitScopes } from '@/api/unitScopes';
 import { type Unit, unitFunctions, unitLabel, useUnits } from '@/api/units';
 import { useCatalogs } from '@/data/catalogContext';
-import { defaultScopeName, scopeOptions } from '@/data/selectedScope';
+import { defaultScopeName, scopeOptionLabel, scopeOptions } from '@/data/selectedScope';
 import tableStyles from '../shared/CatalogManager.module.scss';
 import FilterToggle from '../shared/FilterToggle';
 import FmsBadge from '../shared/FmsBadge';
@@ -105,10 +105,10 @@ function UnitScopes({ options }: WidgetProps) {
 
   const scopeChoices = (
     <>
-      <option value={defaultScope}>{defaultScopeName}</option>
+      <option value={defaultScope}>{scopeOptionLabel({ name: defaultScopeName })}</option>
       {sortedScopes.map((s) => (
         <option key={s.id} value={s.id}>
-          {s.name}
+          {scopeOptionLabel(s)}
         </option>
       ))}
     </>

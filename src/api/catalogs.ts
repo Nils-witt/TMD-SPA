@@ -26,8 +26,9 @@ export const scopeTypeLabels: Record<ScopeType, string> = {
   testing: 'Testing',
 };
 
-// Any value this SPA does not know counts as production, the API's default.
-export const scopeTypeOf = (s: CatalogEntry): ScopeType => {
+// Any value this SPA does not know counts as production, the API's default,
+// and so does a missing one (an older API, a deleted scope known by ID only).
+export const scopeTypeOf = (s: object): ScopeType => {
   const t = 'type' in s ? s.type : undefined;
   return typeof t === 'string' && (scopeTypes as readonly string[]).includes(t)
     ? (t as ScopeType)
