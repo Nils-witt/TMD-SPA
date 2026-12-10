@@ -52,11 +52,9 @@ To run it behind a reverse proxy (TLS, caching, headers, rate limiting), see
 | [TMD-Tiles](https://github.com/Nils-witt/TMD-Tiles)     | no       | Map overlays                                                       |
 | mTLS reverse proxy                                      | no       | Sign-in with a client certificate (`mtls*BaseUrl`)                 |
 
-Each service must allow the SPA's origin: the API's `CORS_ALLOWED_ORIGINS`,
-address-serv's `CORS_ALLOWED_ORIGIN` (and the SPA's issuer in its
-`OIDC_READONLY_ISSUER_URLS`), and the tile server's `-cors-allowed-origins`
-(and the SPA's tokens in `-oidc-access-token-audience` /
-`-oidc-access-token-issuers`).
+Each service must allow the SPA's origin in its `CORS_ALLOWED_ORIGINS`: the
+API, address-serv and the tile server. address-serv and the tile server must
+also list the issuer of the SPA's tokens in their `OIDC_READONLY_ISSUERS`.
 
 ## Quick start
 

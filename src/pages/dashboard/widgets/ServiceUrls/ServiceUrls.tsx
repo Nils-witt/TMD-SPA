@@ -32,14 +32,14 @@ const services: {
 }[] = [
   {
     legend: 'Address directory',
-    text: 'address-serv, asked for address suggestions. It must accept the users’ tokens read-only (OIDC_READONLY_AUDIENCES) and allow this app’s origin (CORS_ALLOWED_ORIGIN).',
+    text: 'address-serv, asked for address suggestions. It must accept the users’ tokens read-only (their issuer in OIDC_READONLY_ISSUERS) and allow this app’s origin (CORS_ALLOWED_ORIGINS).',
     oidc: 'address_url',
     mtls: 'mtls_address_url',
     placeholder: 'https://address.example.org',
   },
   {
     legend: 'Tile server',
-    text: 'tileserve-go, whose maps the map widgets offer as overlays. It must accept the users’ tokens (-oidc-access-token-audience) and allow this app’s origin (-cors-allowed-origins); its map permissions decide who sees which overlay.',
+    text: 'tileserve-go, whose maps the map widgets offer as overlays. It must accept the users’ tokens (their issuer in OIDC_READONLY_ISSUERS) and allow this app’s origin (CORS_ALLOWED_ORIGINS); its map permissions decide who sees which overlay.',
     oidc: 'tiles_url',
     mtls: 'mtls_tiles_url',
     placeholder: 'https://tiles.example.org',

@@ -32,4 +32,4 @@ EXPOSE 8080
 # 127.0.0.1, not localhost: nginx listens on IPv4 only, and localhost may
 # resolve to ::1. wget is busybox's.
 HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
-  CMD wget -q --spider http://127.0.0.1:8080/ || exit 1
+  CMD wget -q --spider http://127.0.0.1:8080/health || exit 1

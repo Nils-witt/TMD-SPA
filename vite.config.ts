@@ -60,7 +60,7 @@ export default defineConfig({
         navigateFallback: 'index.html',
         // With an empty apiBaseUrl the API shares the origin; its paths are
         // never the SPA.
-        navigateFallbackDenylist: [/^\/api\//, /^\/auth\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/auth\//, /^\/health$/],
         runtimeCaching: [
           {
             // Mounted at deploy time, so not precached; the last copy lets
