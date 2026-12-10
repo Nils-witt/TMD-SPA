@@ -1,6 +1,6 @@
 import { useResource } from './resource';
 
-// GET /api/version: the universalGoApi build.
+// GET /api/version: the API's build.
 export const apiVersionPath = '/api/version';
 
 export type BuildInfo = {

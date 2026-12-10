@@ -1,6 +1,6 @@
 import styles from './ExportTemplates.module.scss';
 
-// Nested lists name the fields of each item. As universalGoApi's
+// Nested lists name the fields of each item. As the API's
 // MissionReport.Context gives them (entities.md).
 const variables: { name: string; fields: string }[] = [
   {

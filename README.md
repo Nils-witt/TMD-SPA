@@ -1,4 +1,4 @@
-# Universam frontend
+# TMD-SPA (tmd-spa)
 
 The web app of Universam, a mission management system for emergency services:
 a Vite + React 19 (TypeScript) single-page application, served by nginx. It

@@ -6,7 +6,7 @@ import type { AuthConfig, Principal } from './auth';
 // cleared on logout, on a 401 and when someone else signs in.
 //
 // The mission domain is a replica of the API's tables (migration
-// 00004_missions.sql of universalGoApi): one store per table, named like it
+// 00004_missions.sql of the API): one store per table, named like it
 // (and like the entity types of the event stream), holding the rows as the
 // API returns them, with the table's indexes. api/replica.ts reads and syncs
 // them. File contents are blobs addressed by their digest, as in the API.

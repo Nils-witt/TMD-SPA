@@ -6,7 +6,7 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY . .
-# Fallback origin of universalGoApi, baked into the bundle. A config.json
+# Fallback origin of the API (TMD-API), baked into the bundle. A config.json
 # mounted at /usr/share/nginx/html/config.json overrides it at runtime.
 ARG VITE_API_BASE_URL=
 # The build the About dialog shows; .git is not in the build context.

@@ -1,6 +1,6 @@
-# universamFrontend
+# TMD-SPA (tmd-spa)
 
-Vite + React 19 (TypeScript) single-page application. Its base structure is copied from `missioncontroller/web`, without domain widgets. It is the frontend of `universalGoApi`, which runs on a separate origin.
+Vite + React 19 (TypeScript) single-page application. Its base structure is copied from `missioncontroller/web`, without domain widgets. It is the frontend of the API (TMD-API), which runs on a separate origin.
 
 <!-- BEGIN TMD SHARED: identical in every TMD repository's CLAUDE.md; change it in all of them at once. -->
 

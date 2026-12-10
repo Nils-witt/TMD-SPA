@@ -18,16 +18,16 @@
 # About shows the commit only when it is passed in, as .git is not in the
 # build context: APP_COMMIT=$(git rev-parse HEAD) docker compose up --build
 
-name: universam-frontend
+name: tmd-spa
 
 services:
-  frontend:
+  spa:
     build:
       context: .
       args:
         APP_VERSION: ${APP_VERSION:-}
         APP_COMMIT: ${APP_COMMIT:-}
-    image: universam-frontend:local
+    image: tmd-spa:local
     environment:
       API_BASE_URL: ${API_BASE_URL:-http://localhost:8080}
       MTLS_API_BASE_URL: ${MTLS_API_BASE_URL:-}

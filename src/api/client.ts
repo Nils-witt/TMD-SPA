@@ -87,7 +87,7 @@ const serviceUrl = (s: Service, path: string, t: ApiTarget): string | null => {
 };
 
 type RuntimeConfig = {
-  // Origin of universalGoApi for OIDC login. Empty or missing: keep
+  // Origin of the API (TMD-API) for OIDC login. Empty or missing: keep
   // VITE_API_BASE_URL.
   apiBaseUrl?: string;
   // Origin that requires a client certificate. Empty or missing: apiBaseUrl.
