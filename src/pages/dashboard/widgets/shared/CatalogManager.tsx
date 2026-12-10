@@ -386,7 +386,6 @@ function EntryRow({
     description: string;
     transport: boolean;
     chat: boolean;
-    type: ScopeType;
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const formId = useId();
@@ -404,7 +403,6 @@ function EntryRow({
     if (transport && edit.transport !== transportOf(entry))
       input.transport_request = edit.transport;
     if (chat && edit.chat !== chatOf(entry)) input.chat_enabled = edit.chat;
-    if (scopeType && edit.type !== scopeTypeOf(entry)) input.type = edit.type;
     if (Object.keys(input).length === 0) {
       setEdit(null);
       return;
@@ -502,22 +500,8 @@ function EntryRow({
           )}
         </td>
       )}
-      {scopeType && (
-        <td>
-          {edit ? (
-            <select
-              form={formId}
-              aria-label="Type"
-              value={edit.type}
-              onChange={(e) => setEdit({ ...edit, type: e.target.value as ScopeType })}
-            >
-              {scopeTypeOptions}
-            </select>
-          ) : (
-            scopeTypeLabels[scopeTypeOf(entry)]
-          )}
-        </td>
-      )}
+      {/* The API fixes a scope's type on create, so it is not editable here. */}
+      {scopeType && <td>{scopeTypeLabels[scopeTypeOf(entry)]}</td>}
       <td className={styles.meta}>
         {formatTime(entry.updated_at)} · {entry.updated_by}
       </td>
@@ -544,7 +528,6 @@ function EntryRow({
                   description: descriptionOf(entry),
                   transport: transportOf(entry),
                   chat: chatOf(entry),
-                  type: scopeTypeOf(entry),
                 })
               }
             >
