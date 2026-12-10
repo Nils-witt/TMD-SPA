@@ -11,7 +11,7 @@ import { useHasPermission } from '@/app/session';
 import { useMissions } from '@/data/missionsContext';
 import { useSelectedMission } from '@/data/selectedMissionContext';
 import { useCatalogs } from '@/data/catalogContext';
-import type { MissionScope } from '@/api/catalogs';
+import { type MissionScope, scopeTypeOf } from '@/api/catalogs';
 import {
   defaultScopeName,
   scopeOptionLabel,
@@ -354,23 +354,33 @@ export function useMissionForm(mission: Mission | null, onSaved: (m: Mission) =>
     id,
     scopeValue,
     setScope: setScopeEdit,
-    scopeChoices: scopeChoices(scopes.items, scopeValue),
+    scopeChoices: scopeChoices(scopes.items, baseScope, scopeValue),
   };
 }
 
 // Default (null) first; a deleted scope the mission is still in is kept as an
 // option named by its ID (its type unknown), so it shows instead of silently
-// changing. name is the option's label, with the scope's type.
+// changing. name is the option's label, with the scope's type. A mission moves
+// only to a scope of its current scope's type (the API answers 409 otherwise),
+// so only those are offered; Default counts as production, and so does a
+// scope this SPA does not know, so the API decides for a deleted one.
 function scopeChoices(
   scopes: readonly MissionScope[],
+  stored: string | null,
   current: string | null,
 ): { id: string | null; name: string }[] {
+  const storedScope = stored === null ? undefined : scopes.find((s) => s.id === stored);
+  const type = storedScope ? scopeTypeOf(storedScope) : 'production';
   const choices = [
-    { id: null, name: scopeOptionLabel({ name: defaultScopeName }) },
-    ...scopeOptions(scopes).map((s) => ({ id: s.id, name: scopeOptionLabel(s) })),
+    ...(type === 'production'
+      ? [{ id: null, name: scopeOptionLabel({ name: defaultScopeName }) }]
+      : []),
+    ...scopeOptions(scopes)
+      .filter((s) => scopeTypeOf(s) === type)
+      .map((s) => ({ id: s.id, name: scopeOptionLabel(s) })),
   ];
-  if (current && !scopes.some((s) => s.id === current))
-    choices.push({ id: current, name: current });
+  for (const id of [stored, current])
+    if (id && !choices.some((c) => c.id === id)) choices.push({ id, name: id });
   return choices;
 }
 
