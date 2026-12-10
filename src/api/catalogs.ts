@@ -12,7 +12,27 @@ export type FileType = CatalogEntry;
 // implicit Default scope, which has no entry (its chat flag is
 // global_chat_enabled of api/messageSettings.ts). chat_enabled is absent
 // from an API older than the chat and from rows replicated before it: off.
-export type MissionScope = CatalogEntry & { chat_enabled?: boolean };
+// type is absent likewise from an older API and older rows: production.
+export type MissionScope = CatalogEntry & { chat_enabled?: boolean; type?: ScopeType };
+
+// What a mission scope is used for; the API defaults to production.
+export type ScopeType = 'testing' | 'training' | 'production';
+
+export const scopeTypes: readonly ScopeType[] = ['production', 'training', 'testing'];
+
+export const scopeTypeLabels: Record<ScopeType, string> = {
+  production: 'Production',
+  training: 'Training',
+  testing: 'Testing',
+};
+
+// Any value this SPA does not know counts as production, the API's default.
+export const scopeTypeOf = (s: CatalogEntry): ScopeType => {
+  const t = 'type' in s ? s.type : undefined;
+  return typeof t === 'string' && (scopeTypes as readonly string[]).includes(t)
+    ? (t as ScopeType)
+    : 'production';
+};
 
 // Unique by name within its group only. description tells when to pick it;
 // transport_request offers it to UHS functions for transport requests. Rows
@@ -36,10 +56,11 @@ export const fetchFileTypes = listFetcher<FileType>('file_types');
 export const fetchScopes = listFetcher<MissionScope>('scopes');
 
 // What a create sends; group_id, description and transport_request are for
-// mission types only, chat_enabled for scopes only.
+// mission types only, chat_enabled and type for scopes only.
 export type CatalogInput = {
   name: string;
   chat_enabled?: boolean;
+  type?: ScopeType;
   group_id?: string;
   description?: string;
   transport_request?: boolean;

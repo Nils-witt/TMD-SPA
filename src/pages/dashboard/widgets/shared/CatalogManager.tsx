@@ -1,7 +1,15 @@
 import { type FormEvent, useId, useState } from 'react';
 import { useOffline } from '@/api/connectivity';
 import type { AuditEntityType } from '@/api/audit';
-import type { CatalogApi, CatalogEntry, CatalogInput } from '@/api/catalogs';
+import {
+  type CatalogApi,
+  type CatalogEntry,
+  type CatalogInput,
+  type ScopeType,
+  scopeTypeLabels,
+  scopeTypeOf,
+  scopeTypes,
+} from '@/api/catalogs';
 import type { Collection } from '@/api/collection';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import {
@@ -39,6 +47,8 @@ type Props<T extends CatalogEntry> = {
   transport?: boolean;
   // With the chat flag per entry (scopes).
   chat?: boolean;
+  // With the type per entry, testing, training or production (scopes).
+  scopeType?: boolean;
 };
 
 const parentId = (t: CatalogEntry) =>
@@ -50,6 +60,12 @@ const descriptionOf = (t: CatalogEntry) =>
 const transportOf = (t: CatalogEntry) => 'transport_request' in t && t.transport_request === true;
 
 const chatOf = (t: CatalogEntry) => 'chat_enabled' in t && t.chat_enabled === true;
+
+const scopeTypeOptions = scopeTypes.map((t) => (
+  <option key={t} value={t}>
+    {scopeTypeLabels[t]}
+  </option>
+));
 
 const byName = (a: CatalogEntry, b: CatalogEntry) => a.name.localeCompare(b.name);
 
@@ -67,6 +83,7 @@ function CatalogManager<T extends CatalogEntry>({
   describe = false,
   transport = false,
   chat = false,
+  scopeType = false,
 }: Props<T>) {
   const { openWidget } = useWidgetWindows();
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +102,13 @@ function CatalogManager<T extends CatalogEntry>({
     }
     return byName(a, b);
   });
-  const columns = 3 + (parents ? 1 : 0) + (describe ? 1 : 0) + (transport ? 1 : 0) + (chat ? 1 : 0);
+  const columns =
+    3 +
+    (parents ? 1 : 0) +
+    (describe ? 1 : 0) +
+    (transport ? 1 : 0) +
+    (chat ? 1 : 0) +
+    (scopeType ? 1 : 0);
 
   const write = async (fn: () => Promise<unknown>) => {
     try {
@@ -108,6 +131,7 @@ function CatalogManager<T extends CatalogEntry>({
         describe={describe}
         transport={transport}
         chat={chat}
+        scopeType={scopeType}
         create={async (input) => {
           await api.create(input);
           await collection.reload();
@@ -125,6 +149,7 @@ function CatalogManager<T extends CatalogEntry>({
                 {describe && <th>Description</th>}
                 {transport && <th title="Offered for UHS transport requests">Transport</th>}
                 {chat && <th title="Messages can be sent in the scope">Chat</th>}
+                {scopeType && <th>Type</th>}
                 <th>Changed</th>
                 <th>
                   <span className={styles.hidden}>Actions</span>
@@ -147,6 +172,7 @@ function CatalogManager<T extends CatalogEntry>({
                   describe={describe}
                   transport={transport}
                   chat={chat}
+                  scopeType={scopeType}
                   parentName={parentName(t)}
                   save={(input) => write(() => api.patch(t.id, input))}
                   onDelete={() => setDeleting(t)}
@@ -189,6 +215,7 @@ function CreateEntry({
   describe,
   transport,
   chat,
+  scopeType,
   create,
 }: {
   noun: string;
@@ -196,6 +223,7 @@ function CreateEntry({
   describe: boolean;
   transport: boolean;
   chat: boolean;
+  scopeType: boolean;
   create: (input: CatalogInput) => Promise<void>;
 }) {
   const [name, setName] = useState('');
@@ -203,6 +231,7 @@ function CreateEntry({
   const [description, setDescription] = useState('');
   const [transportRequest, setTransportRequest] = useState(false);
   const [chatEnabled, setChatEnabled] = useState(false);
+  const [type, setType] = useState<ScopeType>('production');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const id = useId();
@@ -218,11 +247,13 @@ function CreateEntry({
       if (describe) input.description = description.trim();
       if (transport) input.transport_request = transportRequest;
       if (chat) input.chat_enabled = chatEnabled;
+      if (scopeType) input.type = type;
       await create(input);
       setName('');
       setDescription('');
       setTransportRequest(false);
       setChatEnabled(false);
+      setType('production');
       setError(null);
     } catch (err) {
       setError((err as Error).message);
@@ -302,6 +333,18 @@ function CreateEntry({
             </label>
           </FieldRow>
         )}
+        {scopeType && (
+          <FieldRow id={`${id}-type`} label="Type">
+            <select
+              id={`${id}-type`}
+              className="grow"
+              value={type}
+              onChange={(e) => setType(e.target.value as ScopeType)}
+            >
+              {scopeTypeOptions}
+            </select>
+          </FieldRow>
+        )}
       </Section>
       <FormActions submitLabel="Create" busy={busy} canSubmit={name.trim() !== ''} />
       <FormError error={error} onClose={() => setError(null)} />
@@ -315,6 +358,7 @@ type EntryRowProps = {
   describe: boolean;
   transport: boolean;
   chat: boolean;
+  scopeType: boolean;
   parentName: string;
   // Sends only the changed fields; false keeps the row in edit mode.
   save: (input: Partial<CatalogInput>) => Promise<boolean>;
@@ -330,6 +374,7 @@ function EntryRow({
   describe,
   transport,
   chat,
+  scopeType,
   parentName,
   save,
   onDelete,
@@ -341,6 +386,7 @@ function EntryRow({
     description: string;
     transport: boolean;
     chat: boolean;
+    type: ScopeType;
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const formId = useId();
@@ -358,6 +404,7 @@ function EntryRow({
     if (transport && edit.transport !== transportOf(entry))
       input.transport_request = edit.transport;
     if (chat && edit.chat !== chatOf(entry)) input.chat_enabled = edit.chat;
+    if (scopeType && edit.type !== scopeTypeOf(entry)) input.type = edit.type;
     if (Object.keys(input).length === 0) {
       setEdit(null);
       return;
@@ -455,6 +502,22 @@ function EntryRow({
           )}
         </td>
       )}
+      {scopeType && (
+        <td>
+          {edit ? (
+            <select
+              form={formId}
+              aria-label="Type"
+              value={edit.type}
+              onChange={(e) => setEdit({ ...edit, type: e.target.value as ScopeType })}
+            >
+              {scopeTypeOptions}
+            </select>
+          ) : (
+            scopeTypeLabels[scopeTypeOf(entry)]
+          )}
+        </td>
+      )}
       <td className={styles.meta}>
         {formatTime(entry.updated_at)} · {entry.updated_by}
       </td>
@@ -481,6 +544,7 @@ function EntryRow({
                   description: descriptionOf(entry),
                   transport: transportOf(entry),
                   chat: chatOf(entry),
+                  type: scopeTypeOf(entry),
                 })
               }
             >
