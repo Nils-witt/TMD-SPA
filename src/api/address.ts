@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { addressUrl, apiTarget, freshAuthHeaders, subscribeServiceUrls } from './client';
 import type { Coordinates, MissionFields } from './missions';
+import { buildLabel } from './version';
 
 // Suggestions come from address-serv, which the browser calls itself (its
 // URLs are addressBaseUrl and mtlsAddressBaseUrl of config.json), and only
@@ -114,9 +115,21 @@ async function addressFetch(path: string, signal?: AbortSignal): Promise<Respons
 }
 
 // Checks that address-serv answers and takes the token: GET
-// /api/suggest/streets without a name answers [] without a lookup. null if
-// it does, else a short reason.
-export async function probeAddressDirectory(signal?: AbortSignal): Promise<string | null> {
+// /api/suggest/streets without a name answers [] without a lookup. error is
+// null if it does, else a short reason. version is its build from the public
+// GET /api/version, asked alongside; null when it tells none (an older
+// address-serv), which leaves the connection's state alone.
+export async function probeAddressDirectory(
+  signal?: AbortSignal,
+): Promise<{ error: string | null; version: string | null }> {
+  const [error, version] = await Promise.all([
+    checkAddressDirectory(signal),
+    addressVersion(signal),
+  ]);
+  return { error, version: error === null ? version : null };
+}
+
+async function checkAddressDirectory(signal?: AbortSignal): Promise<string | null> {
   try {
     await (await addressFetch('/api/suggest/streets', signal)).body?.cancel();
     return null;
@@ -124,6 +137,16 @@ export async function probeAddressDirectory(signal?: AbortSignal): Promise<strin
     if (err instanceof AddressError) return err.status === 0 ? err.message : `HTTP ${err.status}`;
     if (err instanceof DOMException && err.name === 'TimeoutError') return 'no answer';
     return 'unreachable';
+  }
+}
+
+async function addressVersion(signal?: AbortSignal): Promise<string | null> {
+  try {
+    const v = await addressRequest<{ version?: string; commit?: string }>('/api/version', signal);
+    if (!v.version && !v.commit) return null;
+    return buildLabel(v.version ?? '', v.commit ?? '');
+  } catch {
+    return null;
   }
 }
 

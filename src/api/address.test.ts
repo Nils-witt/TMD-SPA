@@ -112,20 +112,17 @@ describe('probeAddressDirectory', () => {
   });
 
   it('tells why address-serv is unusable', async () => {
-    expect(await probeAddressDirectory()).toBe('no address directory configured');
+    expect(await probeAddressDirectory()).toEqual({
+      error: 'no address directory configured',
+      version: null,
+    });
 
     setAddressBaseUrls('https://address.example');
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response(null, { status: 200 })),
-    );
-    expect(await probeAddressDirectory()).toBeNull();
-
-    vi.stubGlobal(
-      'fetch',
       vi.fn(async () => new Response(null, { status: 401 })),
     );
-    expect(await probeAddressDirectory()).toBe('HTTP 401');
+    expect(await probeAddressDirectory()).toEqual({ error: 'HTTP 401', version: null });
 
     vi.stubGlobal(
       'fetch',
@@ -133,7 +130,32 @@ describe('probeAddressDirectory', () => {
         throw new TypeError('Failed to fetch');
       }),
     );
-    expect(await probeAddressDirectory()).toBe('unreachable');
+    expect(await probeAddressDirectory()).toEqual({ error: 'unreachable', version: null });
+  });
+
+  it('reads the build from /api/version', async () => {
+    setAddressBaseUrls('https://address.example');
+    const build = (body: unknown) =>
+      vi.fn(async (url: string) =>
+        url.endsWith('/api/version') ? json(body) : new Response('[]', { status: 200 }),
+      );
+
+    vi.stubGlobal('fetch', build({ version: 'v1.4.0', commit: 'abcdef0123' }));
+    expect(await probeAddressDirectory()).toEqual({ error: null, version: 'v1.4.0' });
+
+    vi.stubGlobal('fetch', build({ version: 'dev', commit: 'abcdef0123' }));
+    expect(await probeAddressDirectory()).toEqual({ error: null, version: 'abcdef0' });
+
+    // An address-serv without /api/version is still connected.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.endsWith('/api/version')
+          ? new Response(null, { status: 404 })
+          : new Response('[]', { status: 200 }),
+      ),
+    );
+    expect(await probeAddressDirectory()).toEqual({ error: null, version: null });
   });
 });
 
