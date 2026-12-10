@@ -5,11 +5,13 @@ import {
   fetchChoices,
   fixedScopeOf,
   lastChoice,
+  type ScopeChoice,
   type SessionChoice,
   type SessionChoices,
 } from '@/api/sessions';
 import Alert from '@/components/Alert';
 import Spinner from '@/components/Spinner';
+import { defaultScopeName, scopeOptionLabel } from '@/data/selectedScope';
 import styles from './SessionPicker.module.scss';
 
 type Props = {
@@ -28,7 +30,8 @@ type Props = {
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 // An empty scope ID is the Default scope (missions and units without one).
-const scopeLabel = (s: { id: string; name: string }) => (s.id === '' ? 'Default' : s.name);
+const scopeLabel = (s: ScopeChoice) =>
+  scopeOptionLabel(s.id === '' ? { name: defaultScopeName } : s);
 
 // Picks the user function and mission scope to work as. Without any function
 // to choose the user cannot sign in.

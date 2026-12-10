@@ -1,4 +1,5 @@
 import type { ApiSession, Principal } from './auth';
+import type { ScopeType } from './catalogs';
 import { ApiError, request } from './client';
 
 // A user function the caller may work as, with its functional permissions.
@@ -43,8 +44,8 @@ export const fixedScopeOf = (
 ): string | null | undefined => (fn?.uhs ? fn.uhs.scope : undefined);
 
 // A mission scope a session can work in; id '' is the Default scope
-// (missions and units without one).
-export type ScopeChoice = { id: string; name: string };
+// (missions and units without one). An older API sends no type.
+export type ScopeChoice = { id: string; name: string; type?: ScopeType };
 
 export type SessionChoices = { functions: UserFunction[]; scopes: ScopeChoice[] };
 

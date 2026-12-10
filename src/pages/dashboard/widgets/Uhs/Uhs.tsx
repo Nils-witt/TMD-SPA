@@ -15,6 +15,7 @@ import {
 import Spinner from '@/components/Spinner';
 import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext';
 import { useCatalogs } from '@/data/catalogContext';
+import { defaultScopeName, scopeOptionLabel } from '@/data/selectedScope';
 import AddressFieldset from '../shared/AddressFieldset';
 import {
   type AddressValues,
@@ -93,12 +94,12 @@ function UhsWidget() {
         <span className="muted">Scope</span>
         <select value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value={allScopes}>All scopes</option>
-          <option value={defaultScope}>Default</option>
+          <option value={defaultScope}>{scopeOptionLabel({ name: defaultScopeName })}</option>
           {scopes.items
             .toSorted((a, b) => a.name.localeCompare(b.name))
             .map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {scopeOptionLabel(s)}
               </option>
             ))}
         </select>
@@ -223,12 +224,12 @@ function CreateUhs({
             value={scope}
             onChange={(e) => setScope(e.target.value)}
           >
-            <option value={defaultScope}>Default</option>
+            <option value={defaultScope}>{scopeOptionLabel({ name: defaultScopeName })}</option>
             {scopes.items
               .toSorted((a, b) => a.name.localeCompare(b.name))
               .map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name}
+                  {scopeOptionLabel(s)}
                 </option>
               ))}
           </select>

@@ -1,5 +1,5 @@
 import { createContext, use } from 'react';
-import type { MissionScope } from '@/api/catalogs';
+import { type MissionScope, scopeTypeLabels, scopeTypeOf } from '@/api/catalogs';
 
 export const defaultScopeName = 'Default';
 export const globalScopeName = 'Global';
@@ -45,6 +45,13 @@ export function scopeName(
 ): string {
   if (!id) return defaultScopeName;
   return scopes.get(id)?.name ?? id;
+}
+
+// How a scope is offered in a picker: its name and type, so a training or
+// testing scope is not taken for a real one. Default has no entry and counts
+// as production; pass it as { name }.
+export function scopeOptionLabel(scope: { name: string; type?: unknown }): string {
+  return `${scope.name} (${scopeTypeLabels[scopeTypeOf(scope)]})`;
 }
 
 // By name; Default is offered before them.

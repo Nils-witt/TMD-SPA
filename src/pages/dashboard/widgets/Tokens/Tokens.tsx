@@ -35,6 +35,7 @@ import {
 } from '@/components/form';
 import { CopyIcon, DeleteIcon } from '@/components/icons';
 import Spinner from '@/components/Spinner';
+import { scopeOptionLabel } from '@/data/selectedScope';
 import { formatTime } from '../shared/logbookEntries';
 import styles from '../shared/CatalogManager.module.scss';
 import own from './Tokens.module.scss';
@@ -485,7 +486,7 @@ function TokenForm({ kind, onCreated, onCancel }: TokenFormProps) {
                   >
                     {(choices.data?.scopes ?? [{ id: '', name: 'Default' }]).map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.name}
+                        {scopeOptionLabel(s)}
                       </option>
                     ))}
                   </select>
