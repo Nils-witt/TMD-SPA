@@ -2,17 +2,20 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- viewport-fit=cover: in a home-screen app the page draws under the
-         status bar itself (the bars pad for it with safe-area-inset-*), so
-         iOS does not blur the page into a band of its own above it. -->
+    <!-- viewport-fit=cover: the page draws under the status bar itself, and
+         the bars pad for it with safe-area-inset-*. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- --surface of src/styles/_tokens.scss, the color of the bars at the
-         top: iOS and Android tint the status bar with it. -->
+         top: browsers that still honour theme-color tint the status bar
+         with it (iOS 26 and later do not). -->
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1e1e1e" media="(prefers-color-scheme: dark)" />
     <title>TMD</title>
   </head>
   <body>
+    <!-- iOS 27 blurs the top of a home-screen app; a solid strip there is
+         what it samples instead (src/index.scss). -->
+    <div id="status-bar-backdrop" aria-hidden="true"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
@@ -22,6 +25,10 @@
       (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
     ) {
       document.documentElement.classList.add('is-ios');
+    }
+    // A home-screen app on iOS, for #status-bar-backdrop (src/index.scss).
+    if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) {
+      document.documentElement.classList.add('is-standalone');
     }
     // The responsive UI's Theme setting (src/responsive/themeSetting.ts), set
     // before the first paint so a forced scheme does not flash in the
