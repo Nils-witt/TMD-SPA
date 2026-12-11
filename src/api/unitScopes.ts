@@ -16,6 +16,10 @@ export type UnitScope = EntityMeta & {
 
 export const unitScopesPath = '/api/v1/unit-scopes';
 
+// The API lists the rows of the session's scope; all (which needs
+// units.manage) lists every row.
+const unitScopesListPath = (all: boolean) => (all ? `${unitScopesPath}?all=true` : unitScopesPath);
+
 const fetchUnitScopes = listFetcher<UnitScope>('unit_scopes');
 
 // scope null moves the unit to Default; the API then answers 204.
@@ -36,20 +40,22 @@ export function unitScopeOf(
   return id && scopes.has(id) ? id : null;
 }
 
-// Every unit's scope, by unit ID. set puts the answer into the cache, so the
-// writer sees it before the change event arrives.
-export function useUnitScopes() {
-  const res = useResource<UnitScope[]>(unitScopesPath, fetchUnitScopes);
+// The units' scopes, by unit ID: of the session's scope, or with all of every
+// unit. set puts the answer into the cache, so the writer sees it before the
+// change event arrives.
+export function useUnitScopes(all = false) {
+  const path = unitScopesListPath(all);
+  const res = useResource<UnitScope[]>(path, fetchUnitScopes);
   const cache = useResourceCache();
   const byUnit = useMemo(() => new Map((res.data ?? []).map((u) => [u.unit_id, u])), [res.data]);
   const set = useCallback(
     async (unitId: string, scope: string | null) => {
       const row = await putUnitScope(unitId, scope);
-      const current = (cache.state(unitScopesPath).data as UnitScope[] | undefined) ?? [];
+      const current = (cache.state(path).data as UnitScope[] | undefined) ?? [];
       const rest = current.filter((u) => u.unit_id !== unitId);
-      cache.put(unitScopesPath, row ? [row, ...rest] : rest);
+      cache.put(path, row ? [row, ...rest] : rest);
     },
-    [cache],
+    [cache, path],
   );
   return { ...res, byUnit, set };
 }

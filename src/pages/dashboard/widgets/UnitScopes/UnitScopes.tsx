@@ -29,12 +29,14 @@ const parseString = (v: unknown) => (typeof v === 'string' ? v : undefined);
 
 // Puts the units of the units server into mission scopes, one each; a unit in
 // none is in Default. The unit widgets show the units of the tab's scope.
+// With units.manage it lists every unit, since moving units into a scope means
+// seeing those outside the session's; without, those of the session's scope.
 function UnitScopes({ options }: WidgetProps) {
-  const units = useUnits();
-  const unitScopes = useUnitScopes();
+  const move = useCan('units.manage');
+  const units = useUnits(move.allowed);
+  const unitScopes = useUnitScopes(move.allowed);
   const scopes = useCatalogs().scopes;
   const offline = useOffline();
-  const move = useCan('units.manage');
   const fns = useUnitFunctionFilter(options);
   const [query, setQuery] = useState('');
   const [scopeFilter, setScopeFilter] = useWidgetState('scope', allScopes, parseString);
@@ -158,7 +160,9 @@ function UnitScopes({ options }: WidgetProps) {
         <EmptyState>
           {query || fns.activeFilters > 0 || scopeFilter !== allScopes
             ? 'No unit matches.'
-            : 'The units server has no units.'}
+            : move.allowed
+              ? 'The units server has no units.'
+              : 'No unit is in the scope of your session.'}
         </EmptyState>
       ) : (
         <div className={tableStyles.tableWrap}>
