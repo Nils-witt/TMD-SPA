@@ -8,6 +8,7 @@ import DataProvider from '@/data/DataProvider';
 import Spinner from '@/components/Spinner';
 import AppFrame from './AppFrame';
 import { homePath } from './sections';
+import { useApplyThemeSetting } from './themeSetting';
 import ArchivePage from './pages/ArchivePage';
 import MessagePage from './pages/MessagePage';
 import MessagesPage from './pages/MessagesPage';
@@ -34,6 +35,7 @@ const ThemeScope = lazy(() => import('./widgets/ThemeScope'));
 // already set the page up.
 function ResponsiveShell() {
   const { mode } = useSession();
+  useApplyThemeSetting();
   // Only the pages of the session's user function are routed; a hidden one
   // leads to the first shown section. A mission's page stays reachable, as
   // the map and archive link to it.

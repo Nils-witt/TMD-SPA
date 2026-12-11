@@ -1,9 +1,10 @@
 import { createTheme } from '@mui/material/styles';
 
 // The colors of src/styles/_tokens.scss, so the MUI widgets match the rest of
-// the responsive UI. The scheme follows the system, as the tokens do.
+// the responsive UI. The scheme is the Theme setting's (ThemeScope sets it),
+// so MUI keeps it on <html> as data-mui-color-scheme, resolving System itself.
 export const theme = createTheme({
-  cssVariables: { colorSchemeSelector: 'media' },
+  cssVariables: { colorSchemeSelector: 'data-mui-color-scheme' },
   colorSchemes: {
     light: {
       palette: {

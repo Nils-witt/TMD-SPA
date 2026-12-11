@@ -6,6 +6,7 @@ import Alert from '@/components/Alert';
 import SymbolIcon from '@/components/symbols/SymbolIcon';
 import { defaultOverlayState } from '@/pages/dashboard/widgets/Map/overlayState';
 import { setOverlay, useOverlaySettings } from '../overlaySettings';
+import { setThemeSetting, type ThemeSetting, useThemeSetting } from '../themeSetting';
 import styles from './SettingsPage.module.scss';
 
 // What the Map tab draws over its base map, from the tile server. Hidden
@@ -63,6 +64,45 @@ function OverlaySettings() {
   );
 }
 
+const themeOptions: readonly { value: ThemeSetting; label: string; icon: string }[] = [
+  { value: 'system', label: 'System', icon: 'brightness_auto' },
+  { value: 'light', label: 'Light', icon: 'light_mode' },
+  { value: 'dark', label: 'Dark', icon: 'dark_mode' },
+];
+
+// Radios rather than buttons, so arrow keys move between them as in any
+// single choice.
+function ThemeSettings() {
+  const setting = useThemeSetting();
+  return (
+    <section className={styles.section} aria-labelledby="settings-appearance">
+      <h2 id="settings-appearance" className={styles.legend}>
+        Appearance
+      </h2>
+      <div className={styles.list}>
+        <fieldset className={styles.theme}>
+          <legend className={styles.themeLegend}>Theme</legend>
+          <div className={styles.segments}>
+            {themeOptions.map((o) => (
+              <label key={o.value} className={styles.segment}>
+                <input
+                  type="radio"
+                  name="theme"
+                  value={o.value}
+                  checked={setting === o.value}
+                  onChange={() => setThemeSetting(o.value)}
+                />
+                <SymbolIcon name={o.icon} />
+                <span>{o.label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+    </section>
+  );
+}
+
 function SettingsPage() {
   const { principal, mode, logout } = useSession();
   const navigate = useNavigate();
@@ -109,6 +149,8 @@ function SettingsPage() {
           )}
         </dl>
       </section>
+
+      <ThemeSettings />
 
       <OverlaySettings />
 
