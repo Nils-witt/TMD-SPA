@@ -28,6 +28,7 @@ const typePaths: Record<string, string[]> = {
   // always_cc).
   user_functions: ['/api/v1/user-functions', '/api/v1/me/functions', '/api/v1/message-receivers'],
   medical_categories: ['/api/v1/medical-categories'],
+  text_blocks: ['/api/v1/text-blocks'],
   // A patient's closed_at follows its missions; the UHS statistics count
   // patients assigned from them.
   missions: ['/api/v1/missions', '/api/v1/patients', '/api/v1/uhs-statistics'],

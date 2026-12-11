@@ -13,6 +13,7 @@ export const auditEntityTypes = [
   'file_types',
   'scopes',
   'medical_categories',
+  'text_blocks',
   'uhs',
   'patient_uhs',
   'log_entries',

@@ -38,6 +38,7 @@ const MapAdminWidget = lazy(() => import('./MapAdmin/MapAdmin.tsx'));
 const MessageSettingsWidget = lazy(() => import('./MessageSettings/MessageSettings.tsx'));
 const ServiceUrlsWidget = lazy(() => import('./ServiceUrls/ServiceUrls.tsx'));
 const MessageTagsWidget = lazy(() => import('./MessageTags/MessageTags.tsx'));
+const TextBlocksWidget = lazy(() => import('./TextBlocks/TextBlocks.tsx'));
 const TransmissionWaysWidget = lazy(() => import('./TransmissionWays/TransmissionWays.tsx'));
 const LayoutsWidget = lazy(() => import('./Layouts/Layouts.tsx'));
 const ExportTemplatesWidget = lazy(() => import('./ExportTemplates/ExportTemplates.tsx'));
@@ -789,6 +790,17 @@ const MedicalCategories: Widget = {
   Component: MedicalCategoriesWidget,
 };
 
+const TextBlocks: Widget = {
+  ...adminWidget,
+  adminOnly: false,
+  permission: 'catalogs.manage',
+  id: 'TextBlocks',
+  name: 'Text blocks',
+  description:
+    'Manages the text blocks /block offers in the logbook entry, each optionally with a logbook type.',
+  Component: TextBlocksWidget,
+};
+
 const Scopes: Widget = {
   ...adminWidget,
   adminOnly: false,
@@ -1049,6 +1061,7 @@ export const widgets: Record<string, Widget> = Object.fromEntries(
     LogbookTypes,
     FileTypes,
     MedicalCategories,
+    TextBlocks,
     Scopes,
     Uhs,
     AssignUhs,

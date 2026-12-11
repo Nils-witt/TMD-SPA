@@ -14,12 +14,14 @@ import {
   useState,
 } from 'react';
 import {
+  type CommandAction,
   type CommandContext,
   type Commands,
   commands as allCommands,
   completionAt,
   type Suggestion,
   valueCompletion,
+  withoutActions,
 } from '@/pages/dashboard/widgets/shared/logbookCommands';
 
 type FieldElement = HTMLTextAreaElement | HTMLInputElement;
@@ -33,6 +35,9 @@ type Props = {
   multiline?: boolean;
   commands?: Commands;
   values?: string[];
+  // Runs a picked command's action (/block) at the position the command was
+  // typed, which it has removed; without it such commands are not offered.
+  onAction?: (action: CommandAction, at: number) => void;
   rows?: number;
   placeholder?: string;
   disabled?: boolean;
@@ -49,6 +54,7 @@ function CommandFieldMUI({
   multiline = true,
   commands = allCommands,
   values,
+  onAction,
   rows,
   placeholder,
   disabled,
@@ -65,7 +71,7 @@ function CommandFieldMUI({
   const completion =
     caret === null || dismissed
       ? null
-      : (completionAt(value, caret, ctx, commands) ??
+      : (withoutActions(completionAt(value, caret, ctx, commands), onAction !== undefined) ??
         (values ? valueCompletion(value, values) : null));
   const open = completion !== null && !disabled;
   const activeIndex = completion ? Math.min(active, completion.suggestions.length - 1) : 0;
@@ -93,6 +99,12 @@ function CommandFieldMUI({
     pendingCaret.current = pos;
     setCaret(pos);
     change(text);
+    if (s.action && onAction) {
+      // What the action opens takes the focus.
+      setDismissed(true);
+      onAction(s.action, pos);
+      return;
+    }
     inner.current?.focus();
   };
 
@@ -154,7 +166,7 @@ function CommandFieldMUI({
           <MenuList id={listId} role="listbox" dense autoFocusItem={false}>
             {completion?.suggestions.map((s, i) => (
               <MenuItem
-                key={s.value}
+                key={s.label}
                 id={optionId(i)}
                 role="option"
                 selected={i === activeIndex}

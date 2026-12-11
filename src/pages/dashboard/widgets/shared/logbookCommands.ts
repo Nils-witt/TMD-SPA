@@ -3,7 +3,8 @@
 // was picked; any command still typed out is replaced when the entry is added.
 // A command starts a word ("/" after the start, whitespace or an opening
 // bracket), so "and/or" or a URL are left alone, as is any "/<name>" that names
-// no command.
+// no command. A command with an action (/block) inserts nothing: picking it
+// removes the typed word and lets the field open what the action names.
 
 import type { Principal } from '@/api/auth';
 import type { Mission } from '@/api/missions';
@@ -14,8 +15,12 @@ export type CommandContext = {
   principal: Principal | null;
 };
 
-// value replaces the word being typed.
-export type Suggestion = { value: string; label: string; detail?: string };
+// value replaces the word being typed; with an action, the field runs it
+// where the word was.
+export type Suggestion = { value: string; label: string; detail?: string; action?: CommandAction };
+
+// What the field opens for a command with an action.
+export type CommandAction = 'block';
 
 type Expansion = { text: string } | { error: string };
 
@@ -23,6 +28,7 @@ type LogbookCommand = {
   name: string;
   description: string;
   expand: (ctx: CommandContext) => Expansion;
+  action?: CommandAction;
 };
 
 const maxSuggestions = 8;
@@ -62,11 +68,21 @@ const me: LogbookCommand = {
   },
 };
 
+// Only picking it from the suggestions opens the text blocks; typed out, it
+// stays an error, so the entry is not added with "/block" in it.
+const block: LogbookCommand = {
+  name: 'block',
+  description: 'Insert a text block',
+  action: 'block',
+  expand: () => ({ error: '/block: pick it from the suggestions to choose a text block.' }),
+};
+
 export type Commands = Map<string, LogbookCommand>;
 
 const byName = (list: LogbookCommand[]): Commands => new Map(list.map((c) => [c.name, c]));
 
-export const commands: Commands = byName([now, callee, me]);
+// The entry field's.
+export const commands: Commands = byName([now, callee, me, block]);
 
 // The commands naming a person, for sender and receiver.
 export const partyCommands: Commands = byName([callee, me]);
@@ -115,7 +131,10 @@ export function completionAt(
   const query = word.slice(1);
   const suggestions = [...available.values()]
     .filter((c) => c.name.startsWith(query))
-    .map((c) => {
+    .map((c): Suggestion => {
+      if (c.action) {
+        return { value: '', label: `/${c.name}`, detail: c.description, action: c.action };
+      }
       // Inserted as what it expands to; one that cannot expand now is inserted
       // as typed, so adding the entry reports why.
       const result = c.expand(ctx);
@@ -126,6 +145,13 @@ export function completionAt(
       };
     });
   return suggestions.length > 0 ? { from, to, suggestions } : null;
+}
+
+// Leaves out the commands with an action unless the field can run them.
+export function withoutActions(c: Completion | null, actions: boolean): Completion | null {
+  if (!c || actions) return c;
+  const suggestions = c.suggestions.filter((s) => !s.action);
+  return suggestions.length > 0 ? { ...c, suggestions } : null;
 }
 
 // Earlier values containing text, ignoring case, replacing all of it; null if

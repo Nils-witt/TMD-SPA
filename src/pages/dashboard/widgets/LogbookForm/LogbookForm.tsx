@@ -9,9 +9,11 @@ import type { WidgetProps } from '../widgetOptions';
 import FileAttachments from './FileAttachments';
 import { noType, useLogbookFormWidget } from './LogbookForm.ts';
 import styles from './LogbookForm.module.scss';
+import TextBlockPicker from './TextBlockPicker';
 
 // In the entry field Enter starts a new line and Cmd+Enter adds the entry; "/"
-// starts a command with completion (see logbookCommands). Sender and receiver
+// starts a command with completion (see logbookCommands); /block opens the
+// text block picker. Sender and receiver
 // complete /me and /callee and the senders and receivers already in the
 // logbook. Files are uploaded with the entry.
 function LogbookFormWidget({ options }: WidgetProps) {
@@ -31,6 +33,7 @@ function LogbookFormWidget({ options }: WidgetProps) {
     receiver,
     setReceiver,
     files,
+    blocks,
     error,
     setError,
     readOnly,
@@ -111,7 +114,8 @@ function LogbookFormWidget({ options }: WidgetProps) {
           value={text}
           onChange={setText}
           ctx={ctx}
-          placeholder="Entry (type / for commands: /now, /callee, /me)"
+          onAction={blocks.onAction}
+          placeholder="Entry (type / for commands: /now, /callee, /me, /block)"
           aria-label="Entry"
           disabled={disabled}
         />
@@ -120,6 +124,7 @@ function LogbookFormWidget({ options }: WidgetProps) {
         <FileAttachments files={files} disabled={disabled} />
       </Section>
       <FormError error={error} onClose={() => setError(null)} />
+      {blocks.open && <TextBlockPicker onPick={blocks.pick} onCancel={blocks.close} />}
     </WidgetForm>
   );
 }
