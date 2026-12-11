@@ -41,14 +41,16 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       // Icons (and their <link>s) generated from public/favicon.svg at build.
-      pwaAssets: { image: 'public/favicon.svg' },
+      // index.html sets theme-color itself, per color scheme.
+      pwaAssets: { image: 'public/favicon.svg', injectThemeColor: false },
       manifest: {
         name: 'TMD',
         short_name: 'TMD',
         start_url: '/m',
         scope: '/',
         display: 'standalone',
-        theme_color: '#1976d2',
+        // --surface, as index.html's theme-color for light.
+        theme_color: '#ffffff',
         background_color: '#ffffff',
       },
       workbox: {

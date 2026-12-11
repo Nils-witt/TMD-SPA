@@ -8,23 +8,3 @@
 @use 'styles/chips';
 @use 'styles/lists';
 @use 'styles/logbook';
-
-#status-bar-tint {
-  display: none;
-}
-
-/* counteract colored drop shadow on iOS 27 beta status bar */
-@media (display-mode: standalone) {
-  .is-ios #status-bar-tint {
-    display: block;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 10px;
-    z-index: 2000;
-    pointer-events: none;
-    background-color: var(--surface);
-    transition: background-color 0.5ms ease-in-out;
-  }
-}

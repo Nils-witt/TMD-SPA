@@ -45,6 +45,18 @@ export function useThemeSetting(): ThemeSetting {
   return useSyncExternalStore(subscribe, () => current);
 }
 
+// index.html's theme-color per scheme: --surface, which tints the status bar.
+const surface = { light: '#ffffff', dark: '#1e1e1e' } as const;
+
+// A forced scheme gives both theme-color tags (one per media query) its
+// color; 'system' gives each its own back.
+function applyThemeColor(setting: ThemeSetting) {
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
+    const scheme = m.media.includes('dark') ? 'dark' : 'light';
+    m.content = surface[setting === 'system' ? scheme : setting];
+  });
+}
+
 // Forces the tokens of _tokens.scss to a scheme through data-theme on <html>
 // while the responsive UI is mounted. Without the attribute they follow the
 // system, which is what the desktop keeps when one leaves /m.
@@ -54,8 +66,10 @@ export function useApplyThemeSetting() {
     const root = document.documentElement;
     if (setting === 'system') delete root.dataset.theme;
     else root.dataset.theme = setting;
+    applyThemeColor(setting);
     return () => {
       delete root.dataset.theme;
+      applyThemeColor('system');
     };
   }, [setting]);
 }
