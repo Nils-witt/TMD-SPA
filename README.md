@@ -10,6 +10,8 @@ for map overlays.
 To run it behind a reverse proxy (TLS, caching, headers, rate limiting), see
 [docs/REVERSE-PROXY.md](docs/REVERSE-PROXY.md).
 
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
 ## Features
 
 - **Desktop dashboard** of resizable widget windows in a macOS-style menu bar
