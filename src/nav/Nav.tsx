@@ -56,8 +56,8 @@ function Nav() {
           <NavShortcuts />
           <MenuBar className={styles.bar}>
             <nav className={styles.left} aria-label="Main">
-              <TopLevelMenu label="Universam menu" icon={<LocationIcon />}>
-                <NavMenuItem label="About Universam" action="about" icon={<InfoIcon />} />
+              <TopLevelMenu label="TMD-SPA menu" icon={<LocationIcon />}>
+                <NavMenuItem label="About TMD-SPA" action="about" icon={<InfoIcon />} />
                 <MenuSeparator />
                 <NavMenuItem label="Reload" action="reload" keys="Mod+R" />
                 <NavMenuItem label="Responsive View" action="mobileView" />

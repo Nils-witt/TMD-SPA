@@ -75,7 +75,7 @@ const Example: Widget = {
   maxHeight: 800,
   defaultWidth: 30,
   defaultHeight: 20,
-  options: [{ key: 'greeting', label: 'Greeting', type: 'text', default: 'Hello from Universam' }],
+  options: [{ key: 'greeting', label: 'Greeting', type: 'text', default: 'Hello from TMD-SPA' }],
   Component: ExampleWidget,
 };
 

@@ -1,6 +1,6 @@
 # TMD-SPA (tmd-spa)
 
-The web app of Universam, a mission management system for emergency services:
+TMD-SPA is the web app of a mission management system for emergency services:
 a Vite + React 19 (TypeScript) single-page application, served by nginx. It
 runs on its own origin and calls the [TMD-API](https://github.com/Nils-witt/TMD-API),
 and directly [TMD-Address](https://github.com/Nils-witt/TMD-Address) for

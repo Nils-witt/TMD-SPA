@@ -37,7 +37,7 @@ function UpdatePrompt() {
 function UpdatePromptDesktop({ onReload, onDismiss }: UpdatePromptViewProps) {
   return (
     <div role="status" className={styles.prompt}>
-      <span className={styles.message}>A new version of Universam is available.</span>
+      <span className={styles.message}>A new version of TMD-SPA is available.</span>
       <button type="button" className="btn" onClick={onDismiss}>
         Later
       </button>

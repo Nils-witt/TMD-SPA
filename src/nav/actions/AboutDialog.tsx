@@ -30,7 +30,7 @@ function AboutDialog({ ref }: { ref: Ref<HTMLDialogElement> }) {
           <div className={styles.logo}>
             <LocationIcon />
           </div>
-          <h2 id="about-dialog-title">Universam</h2>
+          <h2 id="about-dialog-title">TMD-SPA</h2>
         </div>
         <Section legend="Logged in as">
           <SectionText>

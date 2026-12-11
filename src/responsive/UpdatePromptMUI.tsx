@@ -10,7 +10,7 @@ function UpdatePromptMUI({ onReload, onDismiss }: UpdatePromptViewProps) {
       <Snackbar
         open
         anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-        message="A new version of Universam is available."
+        message="A new version of TMD-SPA is available."
         action={
           <>
             <Button color="inherit" size="small" onClick={onDismiss}>
