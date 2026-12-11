@@ -116,6 +116,7 @@ function Nav() {
                 <TopLevelMenu label="Admin">
                   <NavMenuItem label="Mission Types" widget="MissionTypes" />
                   <NavMenuItem label="Logbook Types" widget="LogbookTypes" />
+                  <NavMenuItem label="Text Blocks" widget="TextBlocks" />
                   <NavMenuItem label="File Types" widget="FileTypes" />
                   <NavMenuItem label="Medical Categories" widget="MedicalCategories" />
                   <NavMenuItem label="Scopes" widget="Scopes" />

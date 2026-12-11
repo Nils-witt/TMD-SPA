@@ -10,12 +10,14 @@ import {
   useState,
 } from 'react';
 import {
+  type CommandAction,
   type CommandContext,
   type Commands,
   commands as allCommands,
   completionAt,
   type Suggestion,
   valueCompletion,
+  withoutActions,
 } from './logbookCommands';
 import { dropdownClass, dropdownItemClass } from '@/components/menu/menuClasses';
 import styles from './CommandField.module.scss';
@@ -33,6 +35,9 @@ type Props = {
   commands?: Commands;
   // Suggested while typing anything but a command, replacing the whole field.
   values?: string[];
+  // Runs a picked command's action (/block) at the position the command was
+  // typed, which it has removed; without it such commands are not offered.
+  onAction?: (action: CommandAction, at: number) => void;
   id?: string;
   className?: string;
   rows?: number;
@@ -52,6 +57,7 @@ function CommandField({
   multiline = true,
   commands = allCommands,
   values,
+  onAction,
   rows,
   ...rest
 }: Props) {
@@ -68,7 +74,7 @@ function CommandField({
   const completion =
     caret === null || dismissed
       ? null
-      : (completionAt(value, caret, ctx, commands) ??
+      : (withoutActions(completionAt(value, caret, ctx, commands), onAction !== undefined) ??
         (values ? valueCompletion(value, values) : null));
   const open = completion !== null && !rest.disabled;
   const activeIndex = completion ? Math.min(active, completion.suggestions.length - 1) : 0;
@@ -107,6 +113,12 @@ function CommandField({
     pendingCaret.current = pos;
     setCaret(pos);
     change(text);
+    if (s.action && onAction) {
+      // What the action opens takes the focus.
+      setDismissed(true);
+      onAction(s.action, pos);
+      return;
+    }
     inner.current?.focus();
   };
 
@@ -160,7 +172,7 @@ function CommandField({
         >
           {completion.suggestions.map((s, i) => (
             <div
-              key={s.value}
+              key={s.label}
               id={optionId(i)}
               role="option"
               aria-selected={i === activeIndex}

@@ -9,9 +9,11 @@ import { FormActionBarMUI } from '../shared/ActionsMUI';
 import CommandFieldMUI from '../shared/CommandFieldMUI';
 import { FieldRowMUI, FormErrorMUI, FormMUI, FormSectionMUI, MutedMUI } from '../shared/FormMUI';
 import FileAttachmentsMUI from './FileAttachmentsMUI';
+import TextBlockPickerMUI from './TextBlockPickerMUI';
 
 // The LogbookForm widget in MUI, with useLogbookFormWidget's behavior: "/"
-// starts a command with completion, Cmd+Enter adds the entry, files are
+// starts a command with completion (/block opens the text block picker),
+// Cmd+Enter adds the entry, files are
 // uploaded with it.
 function LogbookFormMUI({ options }: WidgetProps) {
   const showMission = options.showMission !== false;
@@ -30,6 +32,7 @@ function LogbookFormMUI({ options }: WidgetProps) {
     receiver,
     setReceiver,
     files,
+    blocks,
     error,
     setError,
     readOnly,
@@ -107,7 +110,8 @@ function LogbookFormMUI({ options }: WidgetProps) {
           value={text}
           onChange={setText}
           ctx={ctx}
-          placeholder="Type / for commands: /now, /callee, /me"
+          onAction={blocks.onAction}
+          placeholder="Type / for commands: /now, /callee, /me, /block"
           disabled={disabled}
         />
       </FormSectionMUI>
@@ -115,6 +119,7 @@ function LogbookFormMUI({ options }: WidgetProps) {
         <FileAttachmentsMUI files={files} disabled={disabled} />
       </FormSectionMUI>
       <FormErrorMUI error={error} onClose={() => setError(null)} />
+      {blocks.open && <TextBlockPickerMUI onPick={blocks.pick} onCancel={blocks.close} />}
     </FormMUI>
   );
 }

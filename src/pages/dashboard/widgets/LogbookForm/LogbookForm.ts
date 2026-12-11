@@ -1,10 +1,11 @@
-import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createLogEntry, maxUploadBytes } from '@/api/logbook';
+import type { TextBlock } from '@/api/textBlocks';
 import { useSession } from '@/app/session';
 import { useCloseWidgetWindow } from '@/components/widgetWindow/widgetWindowContext';
 import { useCatalogs } from '@/data/catalogContext';
 import { useSelectedMission } from '@/data/selectedMissionContext';
-import { expandCommands, partyCommands } from '../shared/logbookCommands';
+import { type CommandAction, expandCommands, partyCommands } from '../shared/logbookCommands';
 import { formatSize, partyValues } from '../shared/logbookEntries';
 import { ocrKind, recognizeFile } from '../shared/ocr';
 
@@ -152,6 +153,48 @@ function useAttachments(setError: (e: string | null) => void) {
 
 export type Attachments = ReturnType<typeof useAttachments>;
 
+// /block opens the text block picker where it was typed (the field removed
+// it); a picked block's text goes there, and its logbook type, unless
+// deleted, is chosen. Either way the caret returns to the entry field.
+function useTextBlockInsert(
+  text: string,
+  setText: (update: (text: string) => string) => void,
+  field: { readonly current: HTMLTextAreaElement | HTMLInputElement | null },
+  chooseType: (id: string) => void,
+) {
+  // The picker is open while set.
+  const [at, setAt] = useState<number | null>(null);
+  const caret = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    const el = field.current;
+    if (at !== null || caret.current === null || !el) return;
+    el.focus();
+    el.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [at, text, field]);
+
+  // block is the only action so far.
+  const onAction = (_action: CommandAction, pos: number) => setAt(pos);
+
+  const close = () => {
+    caret.current = at;
+    setAt(null);
+  };
+
+  const pick = (b: TextBlock) => {
+    const pos = Math.min(at ?? text.length, text.length);
+    setText((t) => t.slice(0, pos) + b.text + t.slice(pos));
+    caret.current = pos + b.text.length;
+    if (b.logbook_type_id !== null) chooseType(b.logbook_type_id);
+    setAt(null);
+  };
+
+  return { open: at !== null, onAction, pick, close };
+}
+
+export type TextBlockInsert = ReturnType<typeof useTextBlockInsert>;
+
 // The form is disabled while no mission is selected, and for a closed one.
 // Commands in the sender, receiver and entry fields are expanded on adding.
 // initialSender prefills the sender (the widget's sender option).
@@ -176,6 +219,9 @@ export function useLogbookFormWidget(initialSender = '') {
   const parties = useMemo(() => partyValues(logEntries.items), [logEntries.items]);
   const closeWindow = useCloseWidgetWindow();
   const files = useAttachments(setError);
+  const blocks = useTextBlockInsert(text, setText, textRef, (id) => {
+    if (types.some((t) => t.id === id)) setTypeChoice(id);
+  });
 
   const disabled = mission === null || readOnly;
   const canAdd = !disabled && !busy && text.trim() !== '' && files.ready;
@@ -250,6 +296,7 @@ export function useLogbookFormWidget(initialSender = '') {
     receiver,
     setReceiver,
     files,
+    blocks,
     error,
     setError,
     readOnly,
