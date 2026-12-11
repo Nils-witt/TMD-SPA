@@ -59,7 +59,7 @@ export function parseLayoutFile(text: string): LayoutFile {
     throw new Error('The file is not an exported layout.');
   }
   if (!isNumber(v.version) || v.version > layoutFileVersion) {
-    throw new Error('The layout was exported by a newer version of Universam.');
+    throw new Error('The layout was exported by a newer version of TMD-SPA.');
   }
   const { name, monitors, channels = [] } = v;
   if (typeof name !== 'string') throw new Error('The layout has no name.');

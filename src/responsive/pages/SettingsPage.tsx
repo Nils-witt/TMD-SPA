@@ -108,7 +108,7 @@ function SettingsPage() {
   const navigate = useNavigate();
 
   // Remembered in this browser, so opening / on this phone no longer sends it
-  // back here; the desktop's Universam → Responsive View undoes it.
+  // back here; the desktop's TMD-SPA → Responsive View undoes it.
   const toDesktop = () => {
     preferDesktop(true);
     void navigate('/');

@@ -338,7 +338,7 @@ export function parseBundle(text: string): ConfigBundle {
     throw new Error('The file is not JSON');
   }
   if (!isObject(data) || data.format !== bundleFormat) {
-    throw new Error('The file is not a Universam configuration export');
+    throw new Error('The file is not a TMD-SPA configuration export');
   }
   if (typeof data.version !== 'number' || data.version > bundleVersion) {
     throw new Error(

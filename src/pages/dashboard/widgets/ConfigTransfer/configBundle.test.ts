@@ -22,7 +22,7 @@ describe('parseBundle', () => {
 
   it('rejects other files', () => {
     expect(() => parseBundle('nope')).toThrow('not JSON');
-    expect(() => parseBundle('{"format":"other"}')).toThrow('not a Universam configuration');
+    expect(() => parseBundle('{"format":"other"}')).toThrow('not a TMD-SPA configuration');
     expect(() => parseBundle(file({ version: 3 }))).toThrow('Unsupported version 3');
   });
 
