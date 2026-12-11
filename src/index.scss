@@ -8,3 +8,29 @@
 @use 'styles/chips';
 @use 'styles/lists';
 @use 'styles/logbook';
+
+#status-bar-backdrop {
+  display: none;
+}
+
+// iOS 27 draws a blur over the top of a home-screen app, reaching below the
+// status bar, and no meta tag turns it off. A solid fixed element at the very
+// top (at least 6px high and 80% wide, within 4px of the edge) is what it
+// samples instead: the status bar takes its color and the blur goes. It
+// covers the status bar's own height, which the top bars leave empty in their
+// own color (the desktop's translucent menu bar comes close), so it does not
+// show. It must be opaque. .is-standalone (index.html) also checks
+// navigator.standalone; -webkit-touch-callout: iOS only.
+@supports (-webkit-touch-callout: none) {
+  .is-standalone #status-bar-backdrop {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: max(env(safe-area-inset-top), 11px);
+    z-index: 2000;
+    pointer-events: none;
+    background: var(--surface);
+  }
+}
