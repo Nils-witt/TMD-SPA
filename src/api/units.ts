@@ -110,8 +110,12 @@ export const maxUnitStatusChanges = 500;
 export const unitStatusChangesPath = (limit: number) =>
   `${unitsPath}/status-changes?limit=${limit}`;
 
-export function useUnits() {
-  return useResource<UnitList>(unitsPath);
+// The API lists the units of the session's scope; all (which needs
+// units.manage) lists every unit, whichever scope it is in.
+export const unitsListPath = (all: boolean) => (all ? `${unitsPath}?all=true` : unitsPath);
+
+export function useUnits(all = false) {
+  return useResource<UnitList>(unitsListPath(all));
 }
 
 export const isPendingRequest = (r: UnitStatusRequest) => r.acknowledged_at === null;
