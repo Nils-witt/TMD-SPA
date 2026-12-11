@@ -11,7 +11,7 @@
 .floating {
   position: fixed;
   left: 50%;
-  bottom: 1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
   z-index: 20;
   transform: translateX(-50%);
   max-width: calc(100vw - 32px);
