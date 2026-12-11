@@ -18,5 +18,17 @@
     ) {
       document.documentElement.classList.add('is-ios');
     }
+    // The responsive UI's Theme setting (src/responsive/themeSetting.ts), set
+    // before the first paint so a forced scheme does not flash in the
+    // system's. data-mui-color-scheme is what MUI sets once it renders.
+    if (location.pathname === '/m' || location.pathname.startsWith('/m/')) {
+      try {
+        var theme = localStorage.getItem('universam.theme');
+        var root = document.documentElement;
+        if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+        else theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        root.setAttribute('data-mui-color-scheme', theme);
+      } catch (e) {}
+    }
   </script>
 </html>

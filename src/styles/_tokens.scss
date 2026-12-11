@@ -1,4 +1,5 @@
-// Follows the system light/dark preference.
+// Follows the system light/dark preference, unless data-theme on <html>
+// forces one (the responsive UI's Theme setting, src/responsive/themeSetting.ts).
 
 :root {
   color-scheme: light dark;
@@ -42,37 +43,54 @@
   line-height: 1.5;
 }
 
+@mixin dark-base {
+  --bg: #121212;
+  --surface: #1e1e1e;
+  --text: #fff;
+  --text-secondary: rgba(255, 255, 255, 0.7);
+  --text-disabled: rgba(255, 255, 255, 0.5);
+  --divider: rgba(255, 255, 255, 0.12);
+  --hover: rgba(255, 255, 255, 0.08);
+  --chip: rgba(255, 255, 255, 0.16);
+  --primary: #90caf9;
+  --primary-hover: #42a5f5;
+  --on-primary: rgba(0, 0, 0, 0.87);
+  --menubar: rgba(30, 30, 30, 0.72);
+  --on-menubar: #fff;
+  --menubar-highlight: rgba(255, 255, 255, 0.2);
+  --dropdown: rgba(40, 40, 40, 0.75);
+  --dropdown-border: rgba(0, 0, 0, 0.6);
+  --dropdown-inner: rgba(255, 255, 255, 0.15);
+  --dropdown-separator: rgba(255, 255, 255, 0.12);
+  --dropdown-highlight: rgba(255, 255, 255, 0.12);
+  --success: #66bb6a;
+  --warning: #ffa726;
+  --error: #f44336;
+  --alert-error-bg: #160b0b;
+  --alert-error-fg: #f4c7c7;
+  --alert-warning-bg: #191207;
+  --alert-warning-fg: #ffe2b7;
+  --alert-success-bg: #0c130d;
+  --alert-success-fg: #cce8cd;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #121212;
-    --surface: #1e1e1e;
-    --text: #fff;
-    --text-secondary: rgba(255, 255, 255, 0.7);
-    --text-disabled: rgba(255, 255, 255, 0.5);
-    --divider: rgba(255, 255, 255, 0.12);
-    --hover: rgba(255, 255, 255, 0.08);
-    --chip: rgba(255, 255, 255, 0.16);
-    --primary: #90caf9;
-    --primary-hover: #42a5f5;
-    --on-primary: rgba(0, 0, 0, 0.87);
-    --menubar: rgba(30, 30, 30, 0.72);
-    --on-menubar: #fff;
-    --menubar-highlight: rgba(255, 255, 255, 0.2);
-    --dropdown: rgba(40, 40, 40, 0.75);
-    --dropdown-border: rgba(0, 0, 0, 0.6);
-    --dropdown-inner: rgba(255, 255, 255, 0.15);
-    --dropdown-separator: rgba(255, 255, 255, 0.12);
-    --dropdown-highlight: rgba(255, 255, 255, 0.12);
-    --success: #66bb6a;
-    --warning: #ffa726;
-    --error: #f44336;
-    --alert-error-bg: #160b0b;
-    --alert-error-fg: #f4c7c7;
-    --alert-warning-bg: #191207;
-    --alert-warning-fg: #ffe2b7;
-    --alert-success-bg: #0c130d;
-    --alert-success-fg: #cce8cd;
+  :root:not([data-theme='light']) {
+    @include dark-base;
   }
+}
+
+:root[data-theme='dark'] {
+  @include dark-base;
+}
+
+// So scrollbars and form controls follow a forced scheme, not the system's.
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 // A patient's critical (triage) category, as badge backgrounds.
@@ -82,12 +100,20 @@
   --triage-green: #2e7d32;
 }
 
+@mixin dark-triage {
+  --triage-red: #f44336;
+  --triage-yellow: #fdd835;
+  --triage-green: #66bb6a;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
-    --triage-red: #f44336;
-    --triage-yellow: #fdd835;
-    --triage-green: #66bb6a;
+  :root:not([data-theme='light']) {
+    @include dark-triage;
   }
+}
+
+:root[data-theme='dark'] {
+  @include dark-triage;
 }
 
 // The names are those stored with a channel (see pages/dashboard/monitors/channels.ts).
@@ -102,15 +128,23 @@
   --channel-indigo: #3949ab;
 }
 
+@mixin dark-channel {
+  --channel-blue: #64b5f6;
+  --channel-green: #81c784;
+  --channel-orange: #ffb74d;
+  --channel-purple: #ce93d8;
+  --channel-teal: #4db6ac;
+  --channel-pink: #f48fb1;
+  --channel-brown: #bcaaa4;
+  --channel-indigo: #9fa8da;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
-    --channel-blue: #64b5f6;
-    --channel-green: #81c784;
-    --channel-orange: #ffb74d;
-    --channel-purple: #ce93d8;
-    --channel-teal: #4db6ac;
-    --channel-pink: #f48fb1;
-    --channel-brown: #bcaaa4;
-    --channel-indigo: #9fa8da;
+  :root:not([data-theme='light']) {
+    @include dark-channel;
   }
+}
+
+:root[data-theme='dark'] {
+  @include dark-channel;
 }
