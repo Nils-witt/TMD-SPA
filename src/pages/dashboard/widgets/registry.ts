@@ -46,6 +46,10 @@ const WorkflowsWidget = lazy(() => import('./Workflows/Workflows.tsx'));
 const BackupStatusWidget = lazy(() => import('./BackupStatus/BackupStatus.tsx'));
 const UnitStatusWidget = lazy(() => import('./UnitStatus/UnitStatus.tsx'));
 const MissionUnitsWidget = lazy(() => import('./MissionUnits/MissionUnits.tsx'));
+const ProposedUnitsWidget = lazy(() => import('./ProposedUnits/ProposedUnits.tsx'));
+const UnitTypesWidget = lazy(() => import('./UnitTypes/UnitTypes.tsx'));
+const AaoRulesWidget = lazy(() => import('./AaoRules/AaoRules.tsx'));
+const AaoSettingsWidget = lazy(() => import('./AaoSettings/AaoSettings.tsx'));
 const TasksWidget = lazy(() => import('./Tasks/Tasks.tsx'));
 const AddUnitWidget = lazy(() => import('./AddUnit/AddUnit.tsx'));
 const UnitRequestsWidget = lazy(() => import('./UnitRequests/UnitRequests.tsx'));
@@ -471,6 +475,26 @@ const MissionUnits: Widget = {
   Component: MissionUnitsWidget,
 };
 
+// The AAO's proposal for the selected mission: per unit type of its rule the
+// nearest free units, substitutes and what is missing; assigning needs
+// missions.edit.
+const ProposedUnits: Widget = {
+  id: 'ProposedUnits',
+  name: 'Proposed units',
+  category: 'missions',
+  permission: 'missions.view',
+  description:
+    'The units the AAO proposes for the selected mission, nearest first, with Assign and Assign All.',
+  consumes: ['selection'],
+  minWidth: 20,
+  maxWidth: 120,
+  minHeight: 8,
+  maxHeight: 800,
+  defaultWidth: 30,
+  defaultHeight: 30,
+  Component: ProposedUnitsWidget,
+};
+
 const Tasks: Widget = {
   id: 'Tasks',
   name: 'Tasks',
@@ -892,6 +916,44 @@ const Tokens: Widget = {
   Component: TokensWidget,
 };
 
+// The AAO's catalogs: unit types, a rule per mission type and the global
+// settings with the global substitutions.
+const UnitTypes: Widget = {
+  ...adminWidget,
+  adminOnly: false,
+  permission: 'aao.manage',
+  id: 'UnitTypes',
+  name: 'Unit types',
+  description: 'Manages the unit types of the AAO, each named after a function code.',
+  defaultWidth: 60,
+  Component: UnitTypesWidget,
+};
+
+const AaoRules: Widget = {
+  ...adminWidget,
+  adminOnly: false,
+  permission: 'aao.manage',
+  id: 'AaoRules',
+  name: 'AAO rules',
+  description: 'Manages the AAO rule of each mission type and its substitutions.',
+  defaultWidth: 60,
+  defaultHeight: 60,
+  options: [{ key: 'missionTypeId', label: 'Mission type ID', type: 'text', default: '' }],
+  Component: AaoRulesWidget,
+};
+
+const AaoSettings: Widget = {
+  ...adminWidget,
+  adminOnly: false,
+  permission: 'aao.manage',
+  id: 'AaoSettings',
+  name: 'AAO settings',
+  description: 'The FMS statuses a proposed unit may have, and the global substitutions.',
+  defaultWidth: 50,
+  defaultHeight: 55,
+  Component: AaoSettingsWidget,
+};
+
 const MapStyles: Widget = {
   ...adminWidget,
   adminOnly: false,
@@ -1064,6 +1126,9 @@ export const widgets: Record<string, Widget> = Object.fromEntries(
     TextBlocks,
     Scopes,
     Uhs,
+    UnitTypes,
+    AaoRules,
+    AaoSettings,
     AssignUhs,
     PatientHistory,
     UhsPatients,
@@ -1091,6 +1156,7 @@ export const widgets: Record<string, Widget> = Object.fromEntries(
     UnitRequests,
     UnitScopes,
     MissionUnits,
+    ProposedUnits,
     Tasks,
     AddUnit,
     MissionPatients,

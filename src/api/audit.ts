@@ -27,6 +27,11 @@ export const auditEntityTypes = [
   'message_tags',
   'message_settings',
   'transmission_ways',
+  'unit_types',
+  'aao_rules',
+  'aao_rule_items',
+  'aao_substitutions',
+  'aao_settings',
 ] as const;
 
 export type AuditEntityType = (typeof auditEntityTypes)[number];

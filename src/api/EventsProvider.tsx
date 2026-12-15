@@ -8,7 +8,14 @@ import {
   websocketUrl,
 } from './client';
 import { setSocketLive } from './connectivity';
-import { changedPaths, eventsPath, everything, LiveContext, type ServerEvent } from './events';
+import {
+  changedPaths,
+  eventsPath,
+  everything,
+  LiveContext,
+  replicaTables,
+  type ServerEvent,
+} from './events';
 import { useReplica } from './replica';
 import { useResourceCache } from './resource';
 
@@ -68,7 +75,7 @@ function EventsProvider({ mode, children }: { mode: AuthMode; children: ReactNod
           readyBefore = true;
         } else if (ev.type === 'changed') {
           cache.reloadShown(changedPaths(ev.types));
-          replica.syncShown(ev.types);
+          replica.syncShown(replicaTables(ev.types));
         } else if (ev.type === 'resync') {
           cache.reloadShown(everything);
           replica.syncShown('all');

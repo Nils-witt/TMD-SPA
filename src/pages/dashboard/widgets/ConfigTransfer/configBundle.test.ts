@@ -23,7 +23,47 @@ describe('parseBundle', () => {
   it('rejects other files', () => {
     expect(() => parseBundle('nope')).toThrow('not JSON');
     expect(() => parseBundle('{"format":"other"}')).toThrow('not a TMD-SPA configuration');
-    expect(() => parseBundle(file({ version: 3 }))).toThrow('Unsupported version 3');
+    expect(() => parseBundle(file({ version: 4 }))).toThrow('Unsupported version 4');
+  });
+
+  it('reads the AAO sections', () => {
+    const b = parseBundle(
+      file({
+        version: 3,
+        unit_types: [{ name: 'RTW', function_code: '83', description: '' }],
+        aao_rules: [
+          {
+            mission_type: { group: 'Rescue', type: 'Emergency' },
+            max_distance_m: null,
+            description: '',
+            items: [{ unit_type: 'RTW', count: 2 }],
+          },
+        ],
+        aao_substitutions: [{ rule: null, unit_type: 'RTW', substitute: 'KTW', priority: 0 }],
+        aao_settings: { proposable_statuses: [1, 2] },
+      }),
+    );
+    expect(bundleSections(b)).toEqual([
+      'unit_types',
+      'aao_rules',
+      'aao_substitutions',
+      'aao_settings',
+    ]);
+  });
+
+  it('rejects invalid AAO entries', () => {
+    expect(() =>
+      parseBundle(
+        file({
+          unit_types: [{ name: 'RTW' }],
+          aao_rules: [{ mission_type: 'Rescue', max_distance_m: 0, description: '', items: [] }],
+          aao_substitutions: [{ rule: null, unit_type: 'RTW', substitute: 'KTW', priority: -1 }],
+          aao_settings: { proposable_statuses: ['1'] },
+        }),
+      ),
+    ).toThrow(
+      'Invalid file: unit_types[0] is invalid; aao_rules[0] is invalid; aao_substitutions[0] is invalid; aao_settings is invalid',
+    );
   });
 
   it('names every invalid entry', () => {

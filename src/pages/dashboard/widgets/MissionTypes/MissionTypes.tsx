@@ -4,6 +4,8 @@ import { missionTypeGroupsApi, missionTypesApi } from '@/api/catalogs';
 import Alert from '@/components/Alert';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { FieldRow, Section, SectionText, sectionStack } from '@/components/form';
+import { useHasPermission } from '@/app/session';
+import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext';
 import { useCatalogs } from '@/data/catalogContext';
 import CatalogManager from '../shared/CatalogManager';
 import {
@@ -17,7 +19,11 @@ import {
 
 // The groups first, as a type needs one.
 function MissionTypesWidget() {
-  const { missionTypeGroups, missionTypes } = useCatalogs();
+  const { missionTypeGroups, missionTypes, aaoRules } = useCatalogs();
+  const { openWidget } = useWidgetWindows();
+  // The AAO is managed with its own permission; without it there is no link.
+  const aao = useHasPermission('aao.manage');
+  const ruled = new Set(aaoRules.items.map((r) => r.mission_type_id));
   return (
     <div className={sectionStack}>
       <CsvActions />
@@ -39,6 +45,20 @@ function MissionTypesWidget() {
         parents={{ label: 'Group', collection: missionTypeGroups }}
         describe
         transport
+        rowActions={
+          aao
+            ? (t) => (
+                <button
+                  type="button"
+                  className="btn"
+                  title={ruled.has(t.id) ? 'Edit its AAO rule' : 'Create its AAO rule'}
+                  onClick={() => openWidget('AaoRules', { missionTypeId: t.id })}
+                >
+                  {ruled.has(t.id) ? 'AAO rule' : 'Add AAO rule'}
+                </button>
+              )
+            : undefined
+        }
       />
     </div>
   );

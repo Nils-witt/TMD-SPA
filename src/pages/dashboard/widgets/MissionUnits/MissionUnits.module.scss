@@ -4,6 +4,17 @@
   gap: 6px;
 }
 
+.unit {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.aao {
+  font-size: 0.75em;
+}
+
 .released td {
   color: var(--text-secondary);
 }

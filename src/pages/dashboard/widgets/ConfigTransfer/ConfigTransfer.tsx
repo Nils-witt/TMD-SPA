@@ -206,6 +206,9 @@ function ImportSection() {
         touched.has('logbook_types') && catalogs.logbookTypes.reload(),
         touched.has('file_types') && catalogs.fileTypes.reload(),
         touched.has('scopes') && catalogs.scopes.reload(),
+        touched.has('unit_types') && catalogs.unitTypes.reload(),
+        touched.has('aao_rules') && catalogs.aaoRules.reload(),
+        touched.has('aao_substitutions') && catalogs.aaoSubstitutions.reload(),
       ].filter((x) => x !== false),
     );
     setBusy(false);

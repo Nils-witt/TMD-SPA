@@ -28,6 +28,7 @@ const adminMenuPermissions = [
   'catalogs.manage',
   'scopes.manage',
   'uhs.manage',
+  'aao.manage',
   'maps.manage',
   'export-templates.manage',
   'workflows.view',
@@ -97,6 +98,7 @@ function Nav() {
                 <NavMenuItem label="Unit Scopes" widget="UnitScopes" />
                 <MenuSeparator />
                 <NavMenuItem label="Units in Mission" widget="MissionUnits" />
+                <NavMenuItem label="Proposed Units" widget="ProposedUnits" />
                 <NavMenuItem label="Add Unit" widget="AddUnit" />
               </TopLevelMenu>
               <TopLevelMenu label="Logbook">
@@ -121,6 +123,9 @@ function Nav() {
                   <NavMenuItem label="Medical Categories" widget="MedicalCategories" />
                   <NavMenuItem label="Scopes" widget="Scopes" />
                   <NavMenuItem label="UHS" widget="Uhs" />
+                  <NavMenuItem label="Unit Types" widget="UnitTypes" />
+                  <NavMenuItem label="AAO Rules" widget="AaoRules" />
+                  <NavMenuItem label="AAO Settings" widget="AaoSettings" />
                   <NavMenuItem label="Map Defaults" widget="MapAdmin" />
                   <NavMenuItem label="Map Styles" widget="MapStyles" />
                   <NavMenuItem label="Message Settings" widget="MessageSettings" />

@@ -1,4 +1,19 @@
 import {
+  type AaoRule,
+  type AaoRuleInput,
+  aaoRulesApi,
+  aaoRulesPath,
+  type AaoSettings,
+  aaoSettingsApi,
+  aaoSettingsPath,
+  type AaoSubstitution,
+  aaoSubstitutionsApi,
+  aaoSubstitutionsPath,
+  type UnitType,
+  unitTypesApi,
+  unitTypesPath,
+} from '@/api/aao';
+import {
   fileTypesApi,
   fileTypesPath,
   type CatalogEntry,
@@ -58,14 +73,19 @@ import {
 // deletes. Workflows name logbook types instead of giving their IDs, and
 // permissions name their directory group. Backup servers leave out their
 // tokens, which the API never returns: an import updates the ones that exist
-// and skips the rest.
+// and skips the rest. AAO rules name their mission type by group and type,
+// and rules and substitutions their unit types by name.
 
 export const bundleFormat = 'universam-config';
-// 2: mission types are objects with a description.
-export const bundleVersion = 2;
+// 2: mission types are objects with a description. 3: the AAO sections.
+export const bundleVersion = 3;
 
 export const sections = [
   { key: 'mission_types', label: 'Mission types' },
+  { key: 'unit_types', label: 'Unit types' },
+  { key: 'aao_rules', label: 'AAO rules' },
+  { key: 'aao_substitutions', label: 'AAO substitutions' },
+  { key: 'aao_settings', label: 'AAO settings' },
   { key: 'logbook_types', label: 'Logbook types' },
   { key: 'file_types', label: 'File types' },
   { key: 'scopes', label: 'Scopes' },
@@ -89,6 +109,21 @@ export type BundleBackupInstance = { name: string; url: string; jobs: string[] }
 export type BundleTemplate = { name: string; source: string };
 export type BundleWorkflow = { name: string; enabled: boolean; graph: WorkflowGraph };
 export type BundlePermissions = { group: string; permissions: string[] };
+export type BundleUnitType = { name: string; function_code: string; description: string };
+export type BundleMissionTypeRef = { group: string; type: string };
+export type BundleAaoRule = {
+  mission_type: BundleMissionTypeRef;
+  max_distance_m: number | null;
+  description: string;
+  items: { unit_type: string; count: number }[];
+};
+// rule null: a global substitution.
+export type BundleAaoSubstitution = {
+  rule: BundleMissionTypeRef | null;
+  unit_type: string;
+  substitute: string;
+  priority: number;
+};
 
 // Functional permissions (granted to user functions) and the names an older
 // API used (missions.closed.*, patients.archive.view).
@@ -103,6 +138,10 @@ export type ConfigBundle = {
   version: number;
   exported_at: string;
   mission_types?: BundleMissionTypeGroup[];
+  unit_types?: BundleUnitType[];
+  aao_rules?: BundleAaoRule[];
+  aao_substitutions?: BundleAaoSubstitution[];
+  aao_settings?: { proposable_statuses: number[] };
   logbook_types?: string[];
   file_types?: string[];
   scopes?: string[];
@@ -117,6 +156,9 @@ export type ConfigBundle = {
 const fold = (s: string) => s.trim().toLocaleLowerCase();
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 const names = (entries: readonly CatalogEntry[]) => entries.map((e) => e.name).toSorted();
+// A mission type's key in the maps below: its group and name, folded.
+const typeKey = (group: string, type: string) => `${fold(group)}\u0000${fold(type)}`;
+const typeLabel = (t: BundleMissionTypeRef) => `${t.group.trim()} / ${t.type.trim()}`;
 
 // --- What the API holds ---
 
@@ -134,6 +176,10 @@ type Current = {
   workflows: Workflow[];
   workflowCatalog: WorkflowCatalog | null;
   backupInstances: BackupInstance[];
+  unitTypes: UnitType[];
+  aaoRules: AaoRule[];
+  aaoSubstitutions: AaoSubstitution[];
+  aaoSettings: AaoSettings | null;
   // Group name, folded → ID and the permissions it holds.
   groups: Map<string, { id: string; name: string; permissions: string[] }>;
 };
@@ -156,11 +202,15 @@ async function loadCurrent(wanted: ReadonlySet<SectionKey>): Promise<Current> {
     workflowCatalog,
     backupInstances,
     groups,
+    unitTypes,
+    aaoRules,
+    aaoSubstitutions,
+    aaoSettings,
   ] = await Promise.all([
-    needs(wanted, 'mission_types')
+    needs(wanted, 'mission_types', 'aao_rules', 'aao_substitutions')
       ? requestAll<MissionTypeGroup>(missionTypeGroupsPath, 'mission_type_groups')
       : none,
-    needs(wanted, 'mission_types')
+    needs(wanted, 'mission_types', 'aao_rules', 'aao_substitutions')
       ? requestAll<MissionType>(missionTypesPath, 'mission_types')
       : none,
     needs(wanted, 'logbook_types', 'workflows')
@@ -181,6 +231,16 @@ async function loadCurrent(wanted: ReadonlySet<SectionKey>): Promise<Current> {
       ? requestAll<BackupInstance>(backupInstancesPath, 'backup_instances')
       : none,
     needs(wanted, 'permissions') ? loadGroupPermissions() : Promise.resolve(new Map()),
+    needs(wanted, 'unit_types', 'aao_rules', 'aao_substitutions')
+      ? requestAll<UnitType>(unitTypesPath, 'unit_types')
+      : none,
+    needs(wanted, 'aao_rules', 'aao_substitutions')
+      ? requestAll<AaoRule>(aaoRulesPath, 'aao_rules')
+      : none,
+    needs(wanted, 'aao_substitutions')
+      ? requestAll<AaoSubstitution>(aaoSubstitutionsPath, 'aao_substitutions')
+      : none,
+    needs(wanted, 'aao_settings') ? request<AaoSettings>(aaoSettingsPath) : Promise.resolve(null),
   ]);
   return {
     missionTypeGroups,
@@ -195,6 +255,10 @@ async function loadCurrent(wanted: ReadonlySet<SectionKey>): Promise<Current> {
     workflowCatalog,
     backupInstances,
     groups,
+    unitTypes,
+    aaoRules,
+    aaoSubstitutions,
+    aaoSettings,
   };
 }
 
@@ -262,6 +326,46 @@ function portableGraph(c: Current, graph: WorkflowGraph): WorkflowGraph {
   return mapLogbookTypes(graph, logbookTypeParams(c.workflowCatalog), (id) => byId.get(id) ?? id);
 }
 
+// --- AAO: IDs ↔ names ---
+
+// Mission type ID → group and name; undefined for one that is gone.
+function missionTypeRefs(c: Current): Map<string, BundleMissionTypeRef> {
+  const groups = new Map(c.missionTypeGroups.map((g) => [g.id, g.name]));
+  return new Map(
+    c.missionTypes.flatMap((t) => {
+      const group = groups.get(t.group_id);
+      return group === undefined ? [] : [[t.id, { group, type: t.name }] as const];
+    }),
+  );
+}
+
+// A rule as the file holds it; undefined when its mission type or a unit
+// type is gone.
+function portableRule(
+  rule: AaoRule,
+  types: ReadonlyMap<string, BundleMissionTypeRef>,
+  unitTypes: ReadonlyMap<string, string>,
+): BundleAaoRule | undefined {
+  const mission_type = types.get(rule.mission_type_id);
+  const items = rule.items.map((i) => ({
+    unit_type: unitTypes.get(i.unit_type_id),
+    count: i.count,
+  }));
+  if (!mission_type || items.some((i) => i.unit_type === undefined)) return undefined;
+  return {
+    mission_type,
+    max_distance_m: rule.max_distance_m,
+    description: rule.description,
+    items: items as BundleAaoRule['items'],
+  };
+}
+
+const sameRule = (a: BundleAaoRule, b: BundleAaoRule) =>
+  a.max_distance_m === b.max_distance_m &&
+  a.description.trim() === b.description.trim() &&
+  stableJson(a.items.map((i) => [fold(i.unit_type), i.count])) ===
+    stableJson(b.items.map((i) => [fold(i.unit_type), i.count]));
+
 // --- Export ---
 
 export async function exportBundle(wanted: ReadonlySet<SectionKey>): Promise<ConfigBundle> {
@@ -279,6 +383,33 @@ export async function exportBundle(wanted: ReadonlySet<SectionKey>): Promise<Con
         .toSorted(byName)
         .map((t) => ({ name: t.name, description: t.description ?? '' })),
     }));
+  }
+  const unitTypeNames = new Map(c.unitTypes.map((t) => [t.id, t.name]));
+  const typeRefs = missionTypeRefs(c);
+  const ruleTypes = new Map(c.aaoRules.map((r) => [r.id, typeRefs.get(r.mission_type_id)]));
+  if (wanted.has('unit_types')) {
+    bundle.unit_types = c.unitTypes
+      .toSorted(byName)
+      .map(({ name, function_code, description }) => ({ name, function_code, description }));
+  }
+  if (wanted.has('aao_rules')) {
+    bundle.aao_rules = c.aaoRules
+      .flatMap((r) => portableRule(r, typeRefs, unitTypeNames) ?? [])
+      .toSorted((a, b) => typeLabel(a.mission_type).localeCompare(typeLabel(b.mission_type)));
+  }
+  if (wanted.has('aao_substitutions')) {
+    bundle.aao_substitutions = c.aaoSubstitutions.flatMap((s) => {
+      const rule = s.rule_id === null ? null : ruleTypes.get(s.rule_id);
+      const unit_type = unitTypeNames.get(s.unit_type_id);
+      const substitute = unitTypeNames.get(s.substitute_id);
+      if (rule === undefined || unit_type === undefined || substitute === undefined) return [];
+      return [{ rule, unit_type, substitute, priority: s.priority }];
+    });
+  }
+  if (wanted.has('aao_settings')) {
+    bundle.aao_settings = {
+      proposable_statuses: (c.aaoSettings?.proposable_statuses ?? []).toSorted((a, b) => a - b),
+    };
   }
   if (wanted.has('logbook_types')) bundle.logbook_types = names(c.logbookTypes);
   if (wanted.has('file_types')) bundle.file_types = names(c.fileTypes);
@@ -384,6 +515,39 @@ export function parseBundle(text: string): ConfigBundle {
   );
   list('backup_instances', (x) => named(x) && isString(x.url) && isStringList(x.jobs));
   list('permissions', (x) => isObject(x) && isString(x.group) && isStringList(x.permissions));
+  const typeRef = (x: unknown) => isObject(x) && isString(x.group) && isString(x.type);
+  const count = (x: unknown) => Number.isInteger(x) && (x as number) >= 0;
+  list('unit_types', (x) => named(x) && isString(x.function_code) && isString(x.description));
+  list(
+    'aao_rules',
+    (x) =>
+      isObject(x) &&
+      typeRef(x.mission_type) &&
+      (x.max_distance_m === null ||
+        (typeof x.max_distance_m === 'number' && x.max_distance_m > 0)) &&
+      isString(x.description) &&
+      Array.isArray(x.items) &&
+      x.items.every((i) => isObject(i) && isString(i.unit_type) && count(i.count)),
+  );
+  list(
+    'aao_substitutions',
+    (x) =>
+      isObject(x) &&
+      (x.rule === null || typeRef(x.rule)) &&
+      isString(x.unit_type) &&
+      isString(x.substitute) &&
+      count(x.priority),
+  );
+  if (
+    data.aao_settings !== undefined &&
+    !(
+      isObject(data.aao_settings) &&
+      Array.isArray(data.aao_settings.proposable_statuses) &&
+      data.aao_settings.proposable_statuses.every(count)
+    )
+  ) {
+    problems.push('aao_settings is invalid');
+  }
   if (
     data.map_settings !== undefined &&
     !(isObject(data.map_settings) && isStringList(data.map_settings.default_overlays))
@@ -423,6 +587,12 @@ type ImportContext = {
   missionTypeGroups: Map<string, string>;
   // Name, folded → ID.
   logbookTypes: Map<string, string>;
+  // typeKey → ID.
+  missionTypes: Map<string, string>;
+  // Name, folded → ID.
+  unitTypes: Map<string, string>;
+  // The mission type's typeKey → the rule's ID.
+  aaoRules: Map<string, string>;
 };
 
 export async function planImport(
@@ -437,7 +607,16 @@ export async function planImport(
   const context: ImportContext = {
     missionTypeGroups: new Map(c.missionTypeGroups.map((g) => [fold(g.name), g.id])),
     logbookTypes: new Map(c.logbookTypes.map((t) => [fold(t.name), t.id])),
+    missionTypes: new Map(),
+    unitTypes: new Map(c.unitTypes.map((t) => [fold(t.name), t.id])),
+    aaoRules: new Map(),
   };
+  const typeRefs = missionTypeRefs(c);
+  for (const [id, t] of typeRefs) context.missionTypes.set(typeKey(t.group, t.type), id);
+  for (const r of c.aaoRules) {
+    const t = typeRefs.get(r.mission_type_id);
+    if (t) context.aaoRules.set(typeKey(t.group, t.type), r.id);
+  }
 
   if (wanted.has('mission_types') && bundle.mission_types) {
     const existing = new Map(c.missionTypes.map((t) => [`${t.group_id}\u0000${fold(t.name)}`, t]));
@@ -489,7 +668,12 @@ export async function planImport(
           run: async (ctx) => {
             const id = ctx.missionTypeGroups.get(key);
             if (id === undefined) throw new Error(`group “${groupName}” was not created`);
-            await missionTypesApi.create({ name, group_id: id, description: description ?? '' });
+            const created = await missionTypesApi.create({
+              name,
+              group_id: id,
+              description: description ?? '',
+            });
+            ctx.missionTypes.set(typeKey(groupName, name), created.id);
           },
         });
       }
@@ -528,6 +712,8 @@ export async function planImport(
   );
   catalog('file_types', c.fileTypes, (name) => fileTypesApi.create({ name }));
   catalog('scopes', c.scopes, (name) => scopesApi.create({ name }));
+
+  planAao(bundle, wanted, c, context, steps, skipped, same);
 
   if (wanted.has('map_styles') && bundle.map_styles) {
     const byNameFolded = new Map(c.mapStyles.map((s) => [fold(s.name), s]));
@@ -743,6 +929,223 @@ export async function planImport(
   return { plan: { steps, skipped, unchanged }, context };
 }
 
+// Unit types, then rules (after mission types), then substitutions (after
+// both), then the settings. What the same import creates counts as there.
+function planAao(
+  bundle: ConfigBundle,
+  wanted: ReadonlySet<SectionKey>,
+  c: Current,
+  context: ImportContext,
+  steps: ImportStep[],
+  skipped: ImportSkip[],
+  same: (section: SectionKey) => void,
+) {
+  const unitTypesComing = new Set(context.unitTypes.keys());
+  if (wanted.has('unit_types') && bundle.unit_types) {
+    const byNameFolded = new Map(c.unitTypes.map((t) => [fold(t.name), t]));
+    const seen = new Set<string>();
+    for (const t of bundle.unit_types) {
+      const name = t.name.trim();
+      if (seen.has(fold(name))) continue;
+      seen.add(fold(name));
+      unitTypesComing.add(fold(name));
+      const function_code = t.function_code.trim();
+      const description = t.description.trim();
+      const current = byNameFolded.get(fold(name));
+      if (!current) {
+        steps.push({
+          section: 'unit_types',
+          kind: 'create',
+          label: `“${name}” (${function_code})`,
+          run: async (ctx) => {
+            const created = await unitTypesApi.create({ name, function_code, description });
+            ctx.unitTypes.set(fold(name), created.id);
+          },
+        });
+        continue;
+      }
+      const patch = {
+        ...(current.function_code !== function_code && { function_code }),
+        ...(current.description !== description && { description }),
+      };
+      if (Object.keys(patch).length === 0) same('unit_types');
+      else {
+        steps.push({
+          section: 'unit_types',
+          kind: 'update',
+          label: `“${current.name}”`,
+          run: async () => {
+            await unitTypesApi.patch(current.id, patch);
+          },
+        });
+      }
+    }
+  }
+
+  const typesComing = new Set(context.missionTypes.keys());
+  if (wanted.has('mission_types')) {
+    for (const g of bundle.mission_types ?? []) {
+      for (const t of g.types) typesComing.add(typeKey(g.name, isString(t) ? t : t.name));
+    }
+  }
+  const missingUnitTypes = (names: string[]) => [
+    ...new Set(names.filter((n) => !unitTypesComing.has(fold(n)))),
+  ];
+  const unitTypeId = (ctx: ImportContext, name: string) => {
+    const id = ctx.unitTypes.get(fold(name));
+    if (id === undefined) throw new Error(`unit type “${name}” was not created`);
+    return id;
+  };
+
+  const rulesComing = new Set(context.aaoRules.keys());
+  if (wanted.has('aao_rules') && bundle.aao_rules) {
+    const unitTypeNames = new Map(c.unitTypes.map((t) => [t.id, t.name]));
+    const refs = missionTypeRefs(c);
+    const current = new Map(
+      c.aaoRules.flatMap((r) => {
+        const p = portableRule(r, refs, unitTypeNames);
+        return p
+          ? [[typeKey(p.mission_type.group, p.mission_type.type), { rule: r, p }] as const]
+          : [];
+      }),
+    );
+    const seen = new Set<string>();
+    for (const r of bundle.aao_rules) {
+      const key = typeKey(r.mission_type.group, r.mission_type.type);
+      const label = `“${typeLabel(r.mission_type)}”`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (!typesComing.has(key)) {
+        skipped.push({ section: 'aao_rules', label, reason: 'its mission type does not exist' });
+        continue;
+      }
+      const missing = missingUnitTypes(r.items.map((i) => i.unit_type));
+      if (missing.length > 0) {
+        skipped.push({
+          section: 'aao_rules',
+          label,
+          reason: `names unit types that do not exist: ${missing.join(', ')}`,
+        });
+        continue;
+      }
+      rulesComing.add(key);
+      const input = (ctx: ImportContext): AaoRuleInput => {
+        const missionTypeId = ctx.missionTypes.get(key);
+        if (missionTypeId === undefined) throw new Error(`mission type ${label} was not created`);
+        return {
+          mission_type_id: missionTypeId,
+          max_distance_m: r.max_distance_m,
+          description: r.description.trim(),
+          items: r.items.map((i) => ({
+            unit_type_id: unitTypeId(ctx, i.unit_type),
+            count: i.count,
+          })),
+        };
+      };
+      const existing = current.get(key);
+      const ruleId = context.aaoRules.get(key);
+      if (existing && sameRule(existing.p, r)) same('aao_rules');
+      else if (ruleId !== undefined) {
+        steps.push({
+          section: 'aao_rules',
+          kind: 'update',
+          label,
+          run: async (ctx) => {
+            await aaoRulesApi.replace(ruleId, input(ctx));
+          },
+        });
+      } else {
+        steps.push({
+          section: 'aao_rules',
+          kind: 'create',
+          label,
+          run: async (ctx) => {
+            const created = await aaoRulesApi.create(input(ctx));
+            ctx.aaoRules.set(key, created.id);
+          },
+        });
+      }
+    }
+  }
+
+  if (wanted.has('aao_substitutions') && bundle.aao_substitutions) {
+    const unitTypeNames = new Map(c.unitTypes.map((t) => [t.id, t.name]));
+    const ruleKeys = new Map([...context.aaoRules].map(([k, id]) => [id, k]));
+    const subKey = (rule: string | null, unitType: string, substitute: string) =>
+      `${rule ?? ''}\u0001${fold(unitType)}\u0001${fold(substitute)}`;
+    const current = new Map(
+      c.aaoSubstitutions.flatMap((s) => {
+        const rule = s.rule_id === null ? null : ruleKeys.get(s.rule_id);
+        const u = unitTypeNames.get(s.unit_type_id);
+        const sub = unitTypeNames.get(s.substitute_id);
+        if (rule === undefined || u === undefined || sub === undefined) return [];
+        return [[subKey(rule, u, sub), s] as const];
+      }),
+    );
+    const seen = new Set<string>();
+    for (const s of bundle.aao_substitutions) {
+      const rule = s.rule === null ? null : typeKey(s.rule.group, s.rule.type);
+      const key = subKey(rule, s.unit_type, s.substitute);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const label = `${s.unit_type.trim()} → ${s.substitute.trim()} (${s.rule === null ? 'global' : typeLabel(s.rule)})`;
+      if (rule !== null && !rulesComing.has(rule)) {
+        skipped.push({ section: 'aao_substitutions', label, reason: 'its rule does not exist' });
+        continue;
+      }
+      const missing = missingUnitTypes([s.unit_type, s.substitute]);
+      if (missing.length > 0) {
+        skipped.push({
+          section: 'aao_substitutions',
+          label,
+          reason: `names unit types that do not exist: ${missing.join(', ')}`,
+        });
+        continue;
+      }
+      const existing = current.get(key);
+      if (existing?.priority === s.priority) {
+        same('aao_substitutions');
+        continue;
+      }
+      const input = (ctx: ImportContext) => {
+        const ruleId = rule === null ? null : ctx.aaoRules.get(rule);
+        if (ruleId === undefined) throw new Error(`the rule of ${label} was not created`);
+        return {
+          rule_id: ruleId,
+          unit_type_id: unitTypeId(ctx, s.unit_type),
+          substitute_id: unitTypeId(ctx, s.substitute),
+          priority: s.priority,
+        };
+      };
+      steps.push({
+        section: 'aao_substitutions',
+        kind: existing ? 'update' : 'create',
+        label,
+        run: async (ctx) => {
+          if (existing) await aaoSubstitutionsApi.replace(existing.id, input(ctx));
+          else await aaoSubstitutionsApi.create(input(ctx));
+        },
+      });
+    }
+  }
+
+  if (wanted.has('aao_settings') && bundle.aao_settings) {
+    const want = [...new Set(bundle.aao_settings.proposable_statuses)].toSorted((a, b) => a - b);
+    const have = (c.aaoSettings?.proposable_statuses ?? []).toSorted((a, b) => a - b);
+    if (stableJson(want) === stableJson(have)) same('aao_settings');
+    else {
+      steps.push({
+        section: 'aao_settings',
+        kind: 'update',
+        label: `proposable statuses: ${want.join(', ')}`,
+        run: async () => {
+          await aaoSettingsApi.replace(want);
+        },
+      });
+    }
+  }
+}
+
 // Runs every step even after one failed; returns the failures.
 export async function runImport(
   plan: ImportPlan,
@@ -765,6 +1168,10 @@ export async function runImport(
 // The resource paths an import of these sections may change.
 export const sectionPaths: Record<SectionKey, string[]> = {
   mission_types: [missionTypeGroupsPath, missionTypesPath],
+  unit_types: [unitTypesPath],
+  aao_rules: [aaoRulesPath],
+  aao_substitutions: [aaoSubstitutionsPath],
+  aao_settings: [aaoSettingsPath],
   logbook_types: [logbookTypesPath],
   file_types: [fileTypesPath],
   scopes: [scopesPath],

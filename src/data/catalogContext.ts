@@ -6,6 +6,7 @@ import type {
   MissionType,
   MissionTypeGroup,
 } from '@/api/catalogs';
+import type { AaoRule, AaoSubstitution, UnitType } from '@/api/aao';
 import type { Collection } from '@/api/collection';
 import type { Uhs } from '@/api/uhs';
 
@@ -18,6 +19,10 @@ export type Catalogs = {
   scopes: Collection<MissionScope>;
   // The session scope's UHS, inactive ones included.
   uhs: Collection<Uhs>;
+  // The AAO's: rules and substitutions refer to unit types by ID.
+  unitTypes: Collection<UnitType>;
+  aaoRules: Collection<AaoRule>;
+  aaoSubstitutions: Collection<AaoSubstitution>;
 };
 
 export const CatalogContext = createContext<Catalogs | null>(null);

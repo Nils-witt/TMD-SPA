@@ -5,13 +5,8 @@ import MenuSeparator from '@/components/menu/MenuSeparator';
 import type { Point } from '@/components/menu/useContextMenu';
 import SymbolIcon from '@/components/symbols/SymbolIcon';
 import type { TextKey } from '../MissionDetails/MissionDetails.ts';
-import {
-  formatDistance,
-  type NearbyPlace,
-  placeDetail,
-  placeLabel,
-  useNearbyPlaces,
-} from './NearbyPlaces';
+import { formatDistance } from './distance';
+import { type NearbyPlace, placeDetail, placeLabel, useNearbyPlaces } from './NearbyPlaces';
 import styles from './NearbyPlacesButton.module.scss';
 
 // Beside the coordinates: picks the address of a geo object or house number

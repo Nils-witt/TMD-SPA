@@ -28,9 +28,6 @@ export function typedPosition(lat: string, lon: string): Coordinates | null {
     : null;
 }
 
-export const formatDistance = (m: number) =>
-  m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`;
-
 // The place's address without its object name, as the list shows that
 // as the label.
 export const placeDetail = (p: NearbyPlace) =>

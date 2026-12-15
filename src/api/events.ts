@@ -35,7 +35,9 @@ const typePaths: Record<string, string[]> = {
   log_entries: ['/api/v1/log-entries'],
   log_files: ['/api/v1/log-files'],
   tasks: ['/api/v1/tasks'],
-  mission_units: ['/api/v1/mission-units'],
+  // A mission's AAO proposal (`/api/v1/missions/{id}/aao-proposal`) counts
+  // its assigned units.
+  mission_units: ['/api/v1/mission-units', '/api/v1/missions'],
   // The API lists only the session scope's units and their status changes,
   // so a unit moved into or out of it changes those lists too.
   unit_scopes: ['/api/v1/unit-scopes', '/api/v1/units'],
@@ -58,6 +60,14 @@ const typePaths: Record<string, string[]> = {
   message_settings: ['/api/v1/message-settings'],
   // Deleting a way keeps its name on messages.
   transmission_ways: ['/api/v1/transmission-ways'],
+  // The AAO's catalogs, and the proposals made from them (below the mission's
+  // path; the units' changes reload them in the widget, not here, as positions
+  // change all the time).
+  unit_types: ['/api/v1/unit-types', '/api/v1/missions'],
+  aao_rules: ['/api/v1/aao-rules', '/api/v1/missions'],
+  aao_rule_items: ['/api/v1/aao-rules', '/api/v1/missions'],
+  aao_substitutions: ['/api/v1/aao-substitutions', '/api/v1/missions'],
+  aao_settings: ['/api/v1/aao-settings', '/api/v1/missions'],
   map_styles: ['/api/v1/map-styles'],
   map_settings: ['/api/v1/map-settings'],
   service_urls: ['/api/v1/service-urls'],
@@ -96,6 +106,13 @@ export function changedPaths(types: string[]): (path: string) => boolean {
   }
   return (path) => prefixes.some((p) => under(path, p));
 }
+
+// Child tables whose rows the replica keeps inside their parent's: a rule's
+// items are part of the rule.
+const replicaParents: Record<string, string> = { aao_rule_items: 'aao_rules' };
+
+// The replica tables (offlineStore.ts) to sync for the changed types.
+export const replicaTables = (types: string[]) => types.map((t) => replicaParents[t] ?? t);
 
 // live: the event stream is connected, so what is shown follows changes made
 // elsewhere. Starts true, so nothing warns before the first attempt failed.

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Link, useParams } from 'react-router';
+import { useHasPermission } from '@/app/session';
 import Alert from '@/components/Alert';
 import Spinner from '@/components/Spinner';
 import SymbolIcon from '@/components/symbols/SymbolIcon';
@@ -18,14 +19,15 @@ const MissionFormMUI = lazy(() =>
   })),
 );
 
-// The Mission Details form, then the Logbook Form and Logbook widgets, all in
-// their MUI variants (widgets/).
+// The Mission Details form, then the Logbook Form, Logbook and Proposed Units
+// widgets, all in their MUI variants (widgets/).
 // The widgets read the selected mission, which here is the one in the URL.
 function MissionPage() {
   const { id = '' } = useParams();
   const lookup = useMission(id);
   const { mission } = lookup;
   const data = useMissionData(id);
+  const canView = useHasPermission('missions.view');
 
   const back = (
     <Link to={responsivePaths.missions} className={styles.back}>
@@ -82,6 +84,8 @@ function MissionPage() {
             <EmbeddedWidget widgetId="LogbookForm" options={{ showMission: false }} />
             {/* Its Create action would open the form shown just above. */}
             <EmbeddedWidget widgetId="Logbook" options={{ showCreate: false }} />
+            {/* Hidden from functions without missions.view, as on the desktop. */}
+            {canView && <EmbeddedWidget widgetId="ProposedUnits" />}
           </div>
         </SelectedMissionContext>
       </div>
