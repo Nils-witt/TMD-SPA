@@ -14,6 +14,7 @@ const channelColors = [
 
 export const channelEvents: { event: ChannelEvent; label: string }[] = [
   { event: 'selection', label: 'Selection' },
+  { event: 'drafts', label: 'Unsaved changes' },
 ];
 
 // The limit per layout.
