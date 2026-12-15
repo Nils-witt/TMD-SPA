@@ -19,6 +19,9 @@ describe('changedPaths', () => {
     expect(changedPaths(['patient_missions'])('/api/v1/patients')).toBe(true);
     expect(changedPaths(['missions'])('/api/v1/patients?closed=true')).toBe(true);
     expect(changedPaths(['units'])('/api/v1/connections')).toBe(true);
+    // The units lists are of the session's scope.
+    expect(changedPaths(['unit_scopes'])('/api/v1/units')).toBe(true);
+    expect(changedPaths(['unit_scopes'])('/api/v1/units/status-changes?limit=50')).toBe(true);
     expect(changedPaths(['connections'])('/api/v1/connections')).toBe(true);
     expect(changedPaths(['report_shared_users', 'report_signatures'])('/api/v1/reports/r1')).toBe(
       true,
