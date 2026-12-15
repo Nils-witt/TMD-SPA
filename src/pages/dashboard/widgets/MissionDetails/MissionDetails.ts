@@ -103,6 +103,10 @@ const blank: FormBase = {
   callee_phone: '',
 };
 
+// The API creates a mission as draft; the form proposes open, so a mission is
+// live unless kept as draft on purpose.
+const blankNew: FormBase = { ...blank, status: 'open' };
+
 // Edits are kept until save sends them in one request. A closed mission is
 // read-only. The occurred event can never be saved empty. Closing is final, so
 // a save that closes the mission waits for confirmClose.
@@ -136,7 +140,7 @@ export function useMissionForm(mission: Mission | null, onSaved: (m: Mission) =>
   const scopeLocked = creating || !canMove;
   const readOnly = closed || offline || !canEdit;
   // Missions replicated before the API had a destination lack it.
-  const base: FormBase = mission ? { ...blank, ...mission } : blank;
+  const base: FormBase = mission ? { ...blank, ...mission } : blankNew;
 
   const value = (k: TextKey) => edits[k] ?? base[k];
   const storedCoord = (m: FormBase, k: CoordKey) => {
@@ -216,7 +220,8 @@ export function useMissionForm(mission: Mission | null, onSaved: (m: Mission) =>
     setBusy(true);
     try {
       if (creating) {
-        const { status, scope: _scope, ...fields } = body;
+        // An unchanged status is not in body: the form's default still applies.
+        const { status = base.status, scope: _scope, ...fields } = body;
         const draft = await createMission({
           ...fields,
           occurred_event: value('occurred_event'),
@@ -331,7 +336,8 @@ export function useMissionForm(mission: Mission | null, onSaved: (m: Mission) =>
     readOnly,
     value,
     status: value('status') as MissionStatus,
-    storedStatus: base.status,
+    // A new mission is stored as draft first, so it can still be kept as one.
+    storedStatus: creating ? 'draft' : base.status,
     coordValue,
     set,
     typeValue,
