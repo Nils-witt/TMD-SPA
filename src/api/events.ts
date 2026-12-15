@@ -49,6 +49,8 @@ const typePaths: Record<string, string[]> = {
   messages: ['/api/v1/messages'],
   // An acknowledgement changes its message.
   message_receivers: ['/api/v1/messages'],
+  // A message's tags.
+  message_tag_links: ['/api/v1/messages'],
   // Deleting a tag keeps it on messages, which show its name.
   message_tags: ['/api/v1/message-tags'],
   message_settings: ['/api/v1/message-settings'],
@@ -61,6 +63,9 @@ const typePaths: Record<string, string[]> = {
   user_preferences: ['/api/v1/me/preferences'],
   export_templates: ['/api/v1/export-templates'],
   reports: ['/api/v1/reports'],
+  // A report's shares and signatures.
+  report_shared_users: ['/api/v1/reports'],
+  report_signatures: ['/api/v1/reports'],
   workflows: ['/api/v1/workflows'],
   backup_instances: ['/api/v1/backup-instances', '/api/v1/backup-status'],
   // Not a table: the units the API follows on the units server, their status

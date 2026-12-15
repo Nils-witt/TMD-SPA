@@ -1,7 +1,8 @@
 import type { Timestamp } from './entity';
 
 // The table names the API records changes for. user_groups entries are
-// membership changes, with the user's ID as entity_id.
+// membership changes, with the user's ID as entity_id; message_tag_links
+// entries are tag changes, with the message's.
 export const auditEntityTypes = [
   'users',
   'groups',
@@ -22,6 +23,7 @@ export const auditEntityTypes = [
   'map_styles',
   'messages',
   'message_receivers',
+  'message_tag_links',
   'message_tags',
   'message_settings',
   'transmission_ways',
