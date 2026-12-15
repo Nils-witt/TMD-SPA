@@ -1,17 +1,27 @@
 import type { ChannelEvent } from '@/api/layouts';
+import type { MissionDrafts } from '../widgets/MissionDetails/missionDrafts';
 
+// The events with one value for the whole channel. drafts is per window
+// instead: each window shares its own, and every window shows them all.
 type ChannelState = { selection: string | null };
+type StateEvent = keyof ChannelState;
 
 // A window that opens sends hello; every window that knows the channel's state
-// answers with state. event shares a change.
+// answers with state, and every window with drafts answers with them. event
+// shares a change; drafts replaces the drafts of the window from, and bye
+// drops them (the window closed or left the channel).
 type ChannelMessage =
   | { type: 'hello' }
   | { type: 'state'; state: Partial<ChannelState> }
-  | { type: 'event'; event: ChannelEvent; value: string | null };
+  | { type: 'event'; event: StateEvent; value: string | null }
+  | { type: 'drafts'; from: string; drafts: MissionDrafts }
+  | { type: 'bye'; from: string };
 
 // Connects the windows of one channel of a layout in this browser.
 export type ChannelBus = {
-  send: <E extends ChannelEvent>(event: E, value: ChannelState[E]) => void;
+  send: <E extends StateEvent>(event: E, value: ChannelState[E]) => void;
+  // This window's drafts, after they changed.
+  sendDrafts: (drafts: MissionDrafts) => void;
   close: () => void;
 };
 
@@ -21,22 +31,33 @@ type Options = {
   // Answered to windows that open.
   current: () => ChannelState;
   // A change made in another window, or the channel's state on opening.
-  onEvent: <E extends ChannelEvent>(event: E, value: ChannelState[E]) => void;
+  onEvent: <E extends StateEvent>(event: E, value: ChannelState[E]) => void;
+  // This window's drafts, answered to windows that open.
+  currentDrafts: () => MissionDrafts;
+  // The drafts of the window from; null when it closed or left.
+  onDrafts: (from: string, drafts: MissionDrafts | null) => void;
 };
 
 const channelName = (layoutId: string, channelId: string) =>
   `universam.layout-channel.${layoutId}.${channelId}`;
+
+// Tells this window's drafts from another's; new on each load.
+const windowId = crypto.randomUUID();
+
+const isEmpty = (d: MissionDrafts) => Object.keys(d).length === 0;
 
 // Asks the other windows for the state. null without BroadcastChannel; the
 // window then works on its own.
 export function openChannelBus(
   layoutId: string,
   channelId: string,
-  { events, current, onEvent }: Options,
+  { events, current, onEvent, currentDrafts, onDrafts }: Options,
 ): ChannelBus | null {
   if (typeof BroadcastChannel === 'undefined') return null;
   const bc = new BroadcastChannel(channelName(layoutId, channelId));
   const shared = new Set(events);
+  const sharesDrafts = shared.has('drafts');
+  const stateEvents = [...shared].filter((e): e is StateEvent => e !== 'drafts');
   // known is whether this window knows the channel's state: it got the
   // state from another window, or an event was sent or taken. A window
   // that does not know it does not answer hello, so it never passes on
@@ -44,17 +65,33 @@ export function openChannelBus(
   let known = false;
   // Only the first answer is taken.
   let stated = false;
+  // Whether the others hold drafts of this window, so empty ones are sent
+  // only to clear them.
+  let sentDrafts = false;
 
   const post = (m: ChannelMessage) => bc.postMessage(m);
+
+  const postDrafts = (drafts: MissionDrafts) => {
+    if (isEmpty(drafts) && !sentDrafts) return;
+    sentDrafts = !isEmpty(drafts);
+    post({ type: 'drafts', from: windowId, drafts });
+  };
 
   bc.onmessage = (e: MessageEvent<ChannelMessage>) => {
     const m = e.data;
     switch (m?.type) {
       case 'hello': {
-        if (!known) return;
+        if (sharesDrafts) {
+          const drafts = currentDrafts();
+          if (!isEmpty(drafts)) {
+            sentDrafts = true;
+            post({ type: 'drafts', from: windowId, drafts });
+          }
+        }
+        if (!known || stateEvents.length === 0) return;
         const now = current();
         const state: Partial<ChannelState> = {};
-        for (const ev of shared) state[ev] = now[ev];
+        for (const ev of stateEvents) state[ev] = now[ev];
         post({ type: 'state', state });
         return;
       }
@@ -63,17 +100,31 @@ export function openChannelBus(
         if (known || stated) return;
         stated = true;
         known = true;
-        for (const ev of shared) if (ev in m.state) onEvent(ev, m.state[ev] ?? null);
+        for (const ev of stateEvents) if (ev in m.state) onEvent(ev, m.state[ev] ?? null);
         return;
       case 'event':
         if (!shared.has(m.event)) return;
         known = true;
         onEvent(m.event, m.value);
         return;
+      case 'drafts':
+        if (sharesDrafts) onDrafts(m.from, m.drafts);
+        return;
+      case 'bye':
+        if (sharesDrafts) onDrafts(m.from, null);
+        return;
     }
   };
 
+  // React does not unmount when the window closes.
+  const bye = () => {
+    if (sentDrafts) post({ type: 'bye', from: windowId });
+    sentDrafts = false;
+  };
+  window.addEventListener('pagehide', bye);
+
   post({ type: 'hello' });
+  if (sharesDrafts) postDrafts(currentDrafts());
 
   return {
     send: (event, value) => {
@@ -81,6 +132,13 @@ export function openChannelBus(
       known = true;
       post({ type: 'event', event, value });
     },
-    close: () => bc.close(),
+    sendDrafts: (drafts) => {
+      if (sharesDrafts) postDrafts(drafts);
+    },
+    close: () => {
+      window.removeEventListener('pagehide', bye);
+      bye();
+      bc.close();
+    },
   };
 }

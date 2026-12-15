@@ -25,7 +25,9 @@ export type Monitor = {
   widgets: LayoutItem[];
 };
 
-export type ChannelEvent = 'selection';
+// selection: the selected item. drafts: the unsaved edits of mission forms
+// (MissionDetails/missionDrafts.ts), so a Map shows them on another monitor.
+export type ChannelEvent = 'selection' | 'drafts';
 
 // A group of monitors sharing the events it names, such as the selected
 // item. A monitor may be in several channels; color names a color of the
