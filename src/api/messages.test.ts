@@ -97,6 +97,7 @@ describe('messages', () => {
     const acked = changedPaths(['message_receivers']);
     expect(acked('/api/v1/messages?box=sent')).toBe(true);
     expect(acked('/api/v1/patients')).toBe(false);
+    expect(changedPaths(['message_tag_links'])('/api/v1/messages')).toBe(true);
     expect(changedPaths(['user_functions'])('/api/v1/message-receivers')).toBe(true);
     expect(changedPaths(['scopes'])('/api/v1/message-receivers')).toBe(true);
   });

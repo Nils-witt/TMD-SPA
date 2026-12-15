@@ -20,6 +20,9 @@ describe('changedPaths', () => {
     expect(changedPaths(['missions'])('/api/v1/patients?closed=true')).toBe(true);
     expect(changedPaths(['units'])('/api/v1/connections')).toBe(true);
     expect(changedPaths(['connections'])('/api/v1/connections')).toBe(true);
+    expect(changedPaths(['report_shared_users', 'report_signatures'])('/api/v1/reports/r1')).toBe(
+      true,
+    );
   });
 
   it('reloads everything for an unknown type', () => {
