@@ -1,0 +1,49 @@
+.alarm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.results {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0;
+
+  ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+}
+
+.failed {
+  color: var(--error);
+}
+
+.item {
+  margin: 12px 0;
+}
+
+.heading {
+  margin: 0 0 6px;
+  font-size: 1em;
+}
+
+.missing {
+  color: var(--warning);
+  font-weight: normal;
+}
+
+.unit {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.shortfall {
+  margin: 6px 0;
+  color: var(--text-secondary);
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changedPaths, everything } from './events';
+import { changedPaths, everything, replicaTables } from './events';
 
 describe('changedPaths', () => {
   it('matches the paths of the changed types and the audit log', () => {
@@ -28,7 +28,28 @@ describe('changedPaths', () => {
     );
   });
 
+  it('reloads the AAO proposals of missions on AAO and assignment changes', () => {
+    const proposal = '/api/v1/missions/m1/aao-proposal';
+    for (const t of [
+      'mission_units',
+      'unit_types',
+      'aao_rules',
+      'aao_rule_items',
+      'aao_substitutions',
+      'aao_settings',
+    ]) {
+      expect(changedPaths([t])(proposal)).toBe(true);
+    }
+    expect(changedPaths(['aao_rule_items'])('/api/v1/aao-rules')).toBe(true);
+  });
+
   it('reloads everything for an unknown type', () => {
     expect(changedPaths(['missions', 'new_table'])).toBe(everything);
+  });
+});
+
+describe('replicaTables', () => {
+  it('syncs a rule when its items change', () => {
+    expect(replicaTables(['aao_rule_items', 'missions'])).toEqual(['aao_rules', 'missions']);
   });
 });

@@ -12,6 +12,7 @@ const variants: Record<string, Widget['Component']> = {
   PdfViewer: lazy(() => import('./PdfViewerMUI/PdfViewerMUI.tsx')),
   MissionArchive: lazy(() => import('./MissionArchiveMUI/MissionArchiveMUI.tsx')),
   Reports: lazy(() => import('./ReportsMUI/ReportsMUI.tsx')),
+  ProposedUnits: lazy(() => import('./ProposedUnitsMUI/ProposedUnitsMUI.tsx')),
 };
 
 const muiWidgets: Record<string, Widget> = Object.fromEntries(

@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import { useOffline } from '@/api/connectivity';
 import type { AuditEntityType } from '@/api/audit';
 import {
@@ -49,6 +49,8 @@ type Props<T extends CatalogEntry> = {
   chat?: boolean;
   // With the type per entry, testing, training or production (scopes).
   scopeType?: boolean;
+  // Further buttons per entry, before History (mission types' AAO rule).
+  rowActions?: (entry: T) => ReactNode;
 };
 
 const parentId = (t: CatalogEntry) =>
@@ -84,6 +86,7 @@ function CatalogManager<T extends CatalogEntry>({
   transport = false,
   chat = false,
   scopeType = false,
+  rowActions,
 }: Props<T>) {
   const { openWidget } = useWidgetWindows();
   const [error, setError] = useState<string | null>(null);
@@ -177,6 +180,7 @@ function CatalogManager<T extends CatalogEntry>({
                   save={(input) => write(() => api.patch(t.id, input))}
                   onDelete={() => setDeleting(t)}
                   onHistory={() => openWidget('AuditLog', { entityType, entityId: t.id })}
+                  extraActions={rowActions?.(t)}
                 />
               ))}
             </tbody>
@@ -364,6 +368,7 @@ type EntryRowProps = {
   save: (input: Partial<CatalogInput>) => Promise<boolean>;
   onDelete: () => void;
   onHistory: () => void;
+  extraActions?: ReactNode;
 };
 
 // While edited, the inputs belong to a form placed in the actions cell, as a
@@ -379,6 +384,7 @@ function EntryRow({
   save,
   onDelete,
   onHistory,
+  extraActions,
 }: EntryRowProps) {
   const [edit, setEdit] = useState<{
     name: string;
@@ -533,6 +539,7 @@ function EntryRow({
             >
               Edit
             </button>
+            {extraActions}
             <button type="button" className="btn" onClick={onHistory}>
               History
             </button>

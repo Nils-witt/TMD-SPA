@@ -1,11 +1,13 @@
 import { missionUnitLabel } from '@/api/missionUnits';
 import { fmsStatusLabels } from '@/api/units';
+import Chip from '@/components/Chip';
 import { FormError } from '@/components/form';
 import { LinkOffIcon } from '@/components/icons';
 import ContextMenu from '@/components/menu/ContextMenu';
 import MenuItem from '@/components/menu/MenuItem';
 import { useContextMenu } from '@/components/menu/useContextMenu';
 import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext';
+import { useCatalogs } from '@/data/catalogContext';
 import { useSelectedMission } from '@/data/selectedMissionContext';
 import tableStyles from '../shared/CatalogManager.module.scss';
 import FmsBadge from '../shared/FmsBadge';
@@ -111,6 +113,8 @@ function Row({ row: { assignment: a, unit }, canRelease, releasing, onRelease }:
   const label = unit ? unit.call_sign || unit.name : missionUnitLabel(a);
   const name = unit ? unit.name : a.unit_name;
   const menu = useContextMenu();
+  const { unitTypes } = useCatalogs();
+  const substitutes = a.aao_substitutes ? unitTypes.byId.get(a.aao_substitutes)?.name : undefined;
   const hasMenu = active && canRelease;
   return (
     <tr
@@ -119,7 +123,17 @@ function Row({ row: { assignment: a, unit }, canRelease, releasing, onRelease }:
       tabIndex={hasMenu ? 0 : undefined}
       onContextMenu={hasMenu ? menu.onContextMenu : undefined}
     >
-      <td>{label ?? name}</td>
+      <td>
+        <span className={styles.unit}>
+          {label ?? name}
+          {a.aao_assigned && (
+            <Chip label="AAO" title="Assigned from the AAO proposal" className={styles.aao} />
+          )}
+          {a.aao_substitutes && (
+            <span className="muted">instead of {substitutes ?? 'a deleted unit type'}</span>
+          )}
+        </span>
+      </td>
       <td>
         {active && unit?.status ? (
           <span className={styles.status} title={fmsStatusLabels[unit.status.code]}>

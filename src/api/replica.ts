@@ -1,4 +1,5 @@
 import { createContext, use, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { aaoRulesPath, aaoSubstitutionsPath, unitTypesPath } from './aao';
 import {
   fileTypesPath,
   logbookTypesPath,
@@ -47,6 +48,9 @@ const listOf: Record<ReplicaTable, { path: string; key: string }> = {
   log_files: { path: '/api/v1/log-files', key: 'log_files' },
   tasks: { path: '/api/v1/tasks', key: 'tasks' },
   mission_units: { path: missionUnitsPath, key: 'mission_units' },
+  unit_types: { path: unitTypesPath, key: 'unit_types' },
+  aao_rules: { path: aaoRulesPath, key: 'aao_rules' },
+  aao_substitutions: { path: aaoSubstitutionsPath, key: 'aao_substitutions' },
 };
 
 // A whole table, or for a scoped one the rows of one mission (log_entries,

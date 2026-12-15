@@ -7,8 +7,8 @@ import MenuItem from '@mui/material/MenuItem';
 import { useState } from 'react';
 import SymbolIcon from '@/components/symbols/SymbolIcon';
 import type { TextKey } from '@/pages/dashboard/widgets/MissionDetails/MissionDetails.ts';
+import { formatDistance } from '@/pages/dashboard/widgets/shared/distance';
 import {
-  formatDistance,
   type NearbyPlace,
   placeDetail,
   placeLabel,

@@ -41,6 +41,10 @@ export const tableIndex = {
   scopes: null,
   // The session scope's UHS (a session switch clears the replica).
   uhs: null,
+  // The AAO's catalogs, so a mission's proposal can be explained offline.
+  unit_types: null,
+  aao_rules: null,
+  aao_substitutions: null,
   log_entries: 'mission',
   log_files: 'mission',
   tasks: 'mission',
@@ -71,6 +75,9 @@ interface OfflineDB extends DBSchema {
   file_types: Table;
   scopes: Table;
   uhs: Table;
+  unit_types: Table;
+  aao_rules: Table;
+  aao_substitutions: Table;
   log_entries: Table<{ mission: string }>;
   log_files: Table<{ mission: string; entry: string; digest: string }>;
   tasks: Table<{ mission: string }>;
@@ -110,9 +117,15 @@ function createUhs(d: IDBPDatabase<OfflineDB>) {
   d.createObjectStore('uhs', { keyPath: 'id' });
 }
 
+function createAao(d: IDBPDatabase<OfflineDB>) {
+  d.createObjectStore('unit_types', { keyPath: 'id' });
+  d.createObjectStore('aao_rules', { keyPath: 'id' });
+  d.createObjectStore('aao_substitutions', { keyPath: 'id' });
+}
+
 // Null where IndexedDB is blocked (some private windows): no offline data.
 function open(): Promise<IDBPDatabase<OfflineDB> | null> {
-  db ??= openDB<OfflineDB>('universam-offline', 6, {
+  db ??= openDB<OfflineDB>('universam-offline', 7, {
     upgrade(d, oldVersion, _newVersion, tx) {
       if (oldVersion >= 2) {
         // Version 2 synced missions whole. Its record would clear the store
@@ -127,6 +140,8 @@ function open(): Promise<IDBPDatabase<OfflineDB> | null> {
         if (oldVersion < 5) createScopes(d);
         // Version 6 added the UHS.
         if (oldVersion < 6) createUhs(d);
+        // Version 7 added the AAO's catalogs.
+        if (oldVersion < 7) createAao(d);
         return;
       }
       // Version 1 kept the mission domain per path and blobs per path. It
@@ -139,6 +154,7 @@ function open(): Promise<IDBPDatabase<OfflineDB> | null> {
       d.createObjectStore('file_types', { keyPath: 'id' });
       createScopes(d);
       createUhs(d);
+      createAao(d);
       d.createObjectStore('log_entries', { keyPath: 'id' }).createIndex('mission', 'mission');
       const files = d.createObjectStore('log_files', { keyPath: 'id' });
       files.createIndex('mission', 'mission');

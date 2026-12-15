@@ -22,6 +22,9 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
   patients.
 - **Units**: FMS statuses, status requests to acknowledge, unit scopes, and
   units on the map.
+- **AAO** (Alarm- und Ausrückeordnung): unit types, a rule per mission type
+  and substitutions; the nearest matching units proposed for a mission,
+  assigned (and alarmed) one by one or all at once.
 - **Map** (MapLibre) with configurable styles and the tile server's map
   overlays.
 - **Patients and UHS**: patient records, UHS assignment, arrivals,

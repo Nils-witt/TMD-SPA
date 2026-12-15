@@ -20,6 +20,11 @@ export type MissionUnit = EntityMeta & {
   released_at: Timestamp | null;
   // Empty while assigned.
   released_by: string;
+  // Assigned from the AAO's proposal; aao_substitutes is the unit type it
+  // stands in for, null when it is of the required type or not from the AAO.
+  // Absent from an older API's (or a stored older) answer.
+  aao_assigned?: boolean;
+  aao_substitutes?: string | null;
 };
 
 export const missionUnitsPath = '/api/v1/mission-units';
