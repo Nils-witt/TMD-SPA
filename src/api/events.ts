@@ -36,7 +36,9 @@ const typePaths: Record<string, string[]> = {
   log_files: ['/api/v1/log-files'],
   tasks: ['/api/v1/tasks'],
   mission_units: ['/api/v1/mission-units'],
-  unit_scopes: ['/api/v1/unit-scopes'],
+  // The API lists only the session scope's units and their status changes,
+  // so a unit moved into or out of it changes those lists too.
+  unit_scopes: ['/api/v1/unit-scopes', '/api/v1/units'],
   patients: ['/api/v1/patients', '/api/v1/uhs-statistics'],
   patient_missions: ['/api/v1/patients', '/api/v1/uhs-statistics'],
   // An UHS names its user function.
