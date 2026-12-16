@@ -10,6 +10,7 @@ import Nav from '@/nav/Nav';
 import Dashboard from '@/pages/dashboard/Dashboard';
 import DashboardProvider from '@/pages/dashboard/DashboardProvider';
 import LayoutProvider from '@/pages/dashboard/LayoutProvider';
+import DashboardTitle from './DashboardTitle';
 
 function Shell() {
   const { mode } = useSession();
@@ -19,6 +20,7 @@ function Shell() {
         <ServiceUrlsSync />
         <DataProvider>
           <LayoutProvider>
+            <DashboardTitle />
             <DashboardProvider>
               <SelectedMissionProvider>
                 <WidgetWindows>

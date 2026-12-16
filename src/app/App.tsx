@@ -26,6 +26,7 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import Spinner from '@/components/Spinner';
 import Login from '@/pages/Login';
 import ResponsiveShell from '@/responsive/ResponsiveShell';
+import { formatDocumentTitle } from './pageTitle';
 import { SessionContext } from './session';
 import { SessionPage } from './SessionPicker';
 import Shell from './Shell';
@@ -227,6 +228,18 @@ function Session() {
     }
     if (result === 'local') setState({ status: 'signedOut', error: null });
   }, []);
+
+  // Once a session runs, the desktop's Shell and the responsive shell set it.
+  const screen =
+    state.status === 'signedOut'
+      ? 'Login'
+      : state.status === 'signedIn' && !state.principal.session
+        ? 'Choose function'
+        : undefined;
+  const routed = state.status === 'signedIn' && !!state.principal.session;
+  useEffect(() => {
+    if (!routed) document.title = formatDocumentTitle(screen);
+  }, [routed, screen]);
 
   const session = useMemo(
     () =>
