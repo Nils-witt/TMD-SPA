@@ -108,7 +108,7 @@ export function MissionFormMUI({
 
   return (
     <>
-      <FormMUI ref={setForm} onSubmit={(e) => void save(e)}>
+      <FormMUI id={formId} ref={setForm} onSubmit={(e) => void save(e)}>
         {closed && (
           <Alert severity="warning">Closed: this mission and its logbook are read-only.</Alert>
         )}
