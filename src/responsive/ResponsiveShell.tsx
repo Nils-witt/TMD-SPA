@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import EventsProvider from '@/api/EventsProvider';
 import ResourceProvider from '@/api/ResourceProvider';
 import { ServiceUrlsSync } from '@/api/serviceUrls';
+import DocumentTitle from '@/app/DocumentTitle';
 import { useAllowedViews, useSession } from '@/app/session';
 import DataProvider from '@/data/DataProvider';
 import Spinner from '@/components/Spinner';
@@ -49,6 +50,7 @@ function ResponsiveShell() {
             <ServiceUrlsSync />
             <DataProvider>
               <WidgetSheets>
+                <DocumentTitle />
                 <Routes>
                   <Route element={<AppFrame />}>
                     <Route index element={<Navigate to={home} replace />} />
