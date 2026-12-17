@@ -18,9 +18,11 @@ RUN VITE_API_BASE_URL=$VITE_API_BASE_URL APP_VERSION=$APP_VERSION APP_COMMIT=$AP
 # unprivileged nginx image runs as the nginx user (101), so it listens on 8080.
 FROM nginxinc/nginx-unprivileged:alpine
 # The image is rebuilt less often than Alpine fixes packages: take the fixes,
-# so Trivy's scan in the Docker workflow passes.
+# so Trivy's scan in the Docker workflow passes. APK_REFRESH changes with every
+# workflow run, so the layer cache never serves an upgrade older than the run.
 USER root
-RUN apk upgrade --no-cache
+ARG APK_REFRESH
+RUN echo "apk refresh ${APK_REFRESH}" && apk upgrade --no-cache
 USER 101
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY nginx-headers.conf /etc/nginx/snippets/headers.conf
