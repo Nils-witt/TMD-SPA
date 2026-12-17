@@ -113,6 +113,7 @@ publishes.
 | `make test`                  | Vitest                                             |
 | `make vuln`                  | `npm audit` of the runtime dependencies            |
 | `make check`                 | Lint, format check, tests and build (what CI runs) |
+| `./actions.sh`               | The CI workflow's jobs, locally (`-l` lists them)  |
 | `make hooks`                 | Enables the pre-commit hook in `.githooks/`        |
 | `make docker`                | Builds the nginx image                             |
 | `docker compose up --build`  | Builds the image and serves it on `localhost:5173` |
