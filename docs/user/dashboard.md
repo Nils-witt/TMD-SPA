@@ -1,0 +1,34 @@
+# The dashboard
+
+The desktop view is a dashboard of widget windows under a macOS-style menu bar.
+
+## Widgets
+
+Open a widget from the menu bar or the widget picker, which lists them by category: Missions, Logbook, Files, Map, General and Admin. Windows can be moved and resized. Many widgets work on the **selected mission**: pick one in Missions, Mission archive or the Map, and the others follow.
+
+| Category | Widgets                                                                                                                                                                                                                       |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Missions | Missions, Mission archive, Mission, Active missions, Tasks, Units in mission, Proposed units, Add unit, Patients in mission, Patient, Link patient, Assign to UHS, Patients, Patients in UHS, Patient history, UHS statistics |
+| Logbook  | Logbook, New logbook entry                                                                                                                                                                                                    |
+| Files    | Files, Attachment, Reports, Create report, Document                                                                                                                                                                           |
+| Map      | Map                                                                                                                                                                                                                           |
+| General  | Messages, Unit status, Unit requests, Unit scopes, Backup status, Tokens                                                                                                                                                      |
+| Admin    | See [Admin widgets](../runtime/README.md)                                                                                                                                                                                     |
+
+Some widgets have options (in the widget's menu), such as the time frames of Active missions or the start position of the Map.
+
+## Layouts
+
+The View menu switches between the layouts you can see, and holds their actions: edit, save, use as your default, and (for admins) share. In edit mode you add, arrange and remove widgets, with undo and redo, and you can export and import a layout as a file. How layouts are shared is in [Layouts](../runtime/layouts.md).
+
+## Several windows and monitors
+
+A layout can span several browser windows, one per monitor. Windows joined to the same **channel** share the selected mission, so selecting it on one monitor updates the widgets on the others. The menu bar shows the channel. Unsaved edits of a mission in another window of the channel are shown too, so you don't overwrite them.
+
+## Menu bar indicators
+
+- **Live**: whether the app receives live updates from the API.
+- **Connections**: green when every connected service (units server, tile server, address-serv) is reachable, warning-colored when some and red when none are.
+- **Unit requests**: pending FMS requests to acknowledge.
+- **Messages**: unread messages.
+- **Backup**: the state of the backup jobs, for users who may see it.

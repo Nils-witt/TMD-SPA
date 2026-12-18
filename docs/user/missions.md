@@ -1,0 +1,32 @@
+# Missions
+
+## Finding a mission
+
+- **Missions** lists the active missions by status; pick one to work on it. Its options choose which statuses start collapsed or are hidden.
+- **Mission archive** searches all missions by their fields and lists the matches in a table.
+- **Map** shows missions and units; click a mission, or a unit on one, to select it.
+- **Active missions** counts the missions that were active within recent time frames.
+
+A closed mission is read-only in every widget.
+
+## Mission details
+
+**Mission** shows and edits the selected mission, or creates a new one in your session's scope. Address fields suggest addresses from address-serv, where it is configured.
+
+## Logbook and files
+
+- **Logbook** is the selected mission's logbook. Entries can't be changed; attachments can only be revoked.
+- **New logbook entry** writes an entry, with a logbook type and files. Type `/block` to insert a text block.
+- **Files** lists the files attached to the logbook, and **Attachment** shows one: PDFs and images in the viewer, with text recognition (OCR) for scans.
+
+## Tasks
+
+**Tasks** lists the selected mission's tasks: create, edit, mark done and archive them. Workflows can create **action tasks**; execute their action once from here, and a success is final.
+
+## Reports
+
+- **Create report** makes a report of a done or closed mission from an export template.
+- **Reports** lists the mission reports: share them, download them, and upload the signed PDF.
+- **Document** shows one PDF, an intermediate report or a report.
+
+The templates and the rules behind them are in the [API's Reports page](https://nils-witt.github.io/TMD-API/#/user/reports).

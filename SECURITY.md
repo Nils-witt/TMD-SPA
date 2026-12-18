@@ -44,7 +44,7 @@ In scope is this repository: the single-page app, its nginx image `ghcr.io/nils-
 Out of scope:
 
 - Access the API should refuse. The API enforces permissions, so report those to TMD-API, even when the SPA shows the data.
-- Issues that need a misconfigured deployment, such as a `config.json` pointing at an untrusted server. See [docs/REVERSE-PROXY.md](docs/REVERSE-PROXY.md) for the required setup.
+- Issues that need a misconfigured deployment, such as a `config.json` pointing at an untrusted server. See [the reverse proxy docs](docs/external/reverse-proxy.md) for the required setup.
 - Vulnerabilities in dependencies without a way to reach them through the app. Dependabot and `npm audit` (`make vuln`) cover those.
 - Attacks that need a compromised device or browser.
 - The rest of the TMD stack: the API (TMD-API), tmd-kit (TMD-Kit), the tile server (TMD-Tiles), address-serv (TMD-Address), address-collectors and the units server (TMD-Units). Report to the repository concerned. If you are unsure which one, report here.

@@ -18,23 +18,23 @@ This section is the same in the CLAUDE.md of every TMD repository: the TMD root 
 
 ### The stack
 
-| Directory             | Repository         | What                                                                             |
-| --------------------- | ------------------ | -------------------------------------------------------------------------------- |
-| `./` (TMD)            | TMD                | Deployment: `compose.yaml`, `.env.example`, `docs/REVERSE-PROXY.md`, `Backup.md` |
-| `kit/`                | TMD-Kit            | tmd-kit: the Go packages every service shares (`nilswitt.dev/tmd-kit`)           |
-| `api/`                | TMD-API            | Universam's API (Go, clean architecture, PostgreSQL)                             |
-| `frontend/`           | TMD-SPA            | Universam's SPA (Vite, React 19, TypeScript)                                     |
-| `Tiles/`              | TMD-Tiles          | tileserve-go: map tiles, geo objects, layers (Go + embedded React UI)            |
-| `address-serv/`       | TMD-Address        | Addresses, geo objects, suggestions, collectors (Go + embedded React UI)         |
-| `address-collectors/` | address-collectors | Collector executables for address-serv (Go standard library only)                |
-| `unitsServe/`         | TMD-Units          | go-unit-mangement: units, FMS status, positions (Go + embedded React UI)         |
+| Directory             | Repository         | What                                                                        |
+| --------------------- | ------------------ | --------------------------------------------------------------------------- |
+| `./` (TMD)            | TMD                | Deployment: `compose.yaml`, `.env.example`, `docs/` (reverse proxy, backup) |
+| `kit/`                | TMD-Kit            | tmd-kit: the Go packages every service shares (`nilswitt.dev/tmd-kit`)      |
+| `api/`                | TMD-API            | Universam's API (Go, clean architecture, PostgreSQL)                        |
+| `frontend/`           | TMD-SPA            | Universam's SPA (Vite, React 19, TypeScript)                                |
+| `Tiles/`              | TMD-Tiles          | tileserve-go: map tiles, geo objects, layers (Go + embedded React UI)       |
+| `address-serv/`       | TMD-Address        | Addresses, geo objects, suggestions, collectors (Go + embedded React UI)    |
+| `address-collectors/` | address-collectors | Collector executables for address-serv (Go standard library only)           |
+| `unitsServe/`         | TMD-Units          | go-unit-mangement: units, FMS status, positions (Go + embedded React UI)    |
 
-Each directory is its own Git repository with its own `main`. The TMD root does not track the others (they show as untracked there), so commit in the repository you changed. How the services depend on each other is in the TMD root's `README.md`.
+Each directory is its own Git repository with its own `main`. The TMD root does not track the others (they show as untracked there), so commit in the repository you changed. How the services depend on each other is in the TMD root's `docs/external/dependencies.md`.
 
 ### Working rules
 
 - Commit messages carry no `Co-Authored-By` or other Claude/AI attribution trailers.
-- Keep the docs true in the same change: this repository's `CLAUDE.md` (and any nested `CLAUDE.md`), `README.md`, `docs/` and the API spec it serves. A new or renamed environment variable, port or service URL also goes into the TMD root's `compose.yaml`, `.env.example` and `README.md`. A changed public path or header also goes into this repository's and the TMD root's `docs/REVERSE-PROXY.md`.
+- Keep the docs true in the same change: this repository's `CLAUDE.md` (and any nested `CLAUDE.md`), `README.md`, `docs/` and the API spec it serves. A new or renamed environment variable, port or service URL also goes into the TMD root's `compose.yaml`, `.env.example` and `docs/`. A changed public path or header also goes into this repository's reverse-proxy guide and the TMD root's (`docs/external/reverse-proxy.md`).
 - Contracts between repositories: when you change one side, check the other.
   - Service discovery (`servicebus`, RabbitMQ topic exchange `tmd.services`), OIDC back-channel logouts (`logoutbus`, fanout exchange `oidc.logout`) and user events (`userbus`, fanout exchange `tmd.users`) live in tmd-kit, whose contract tests pin their wire formats. Services that have not adopted tmd-kit yet keep their own copies of servicebus and logoutbus: those must stay compatible with tmd-kit's.
   - Static API and MCP tokens (`tmd_<service>_<kind>_…`), their tables and routes come from tmd-kit `tokens`.
@@ -78,6 +78,7 @@ Each directory is its own Git repository with its own `main`. The TMD root does 
 - The details of `src/api/`, `src/data/`, `src/nav/`, `src/responsive/`, `src/pages/dashboard/` and its `widgets/` are in each directory's own `CLAUDE.md`; a change there updates that file, and this one only when the summary changes.
 - Adding a widget: create `widgets/<Name>/<Name>.tsx` (default export taking `WidgetProps`), register it in `registry.ts`, and optionally add a `NavMenuItem` and shortcut.
 - Dependencies are pinned to exact versions (`npm install --save-exact`), as in every TMD frontend; Dependabot raises them.
+- The documentation for operators, admins and users is the docsify site in `docs/` (published with GitHub Pages from `main`, `/docs`): `external/` (the services the app calls, the reverse proxy), `configuration/` (`config.json`, build settings), `runtime/` (the admin widgets, layouts), `user/` (the user guide), `operations/`, `development/`. The README only points there. A new or renamed widget, setting or user-facing feature updates the matching page.
 
 ## Commands
 

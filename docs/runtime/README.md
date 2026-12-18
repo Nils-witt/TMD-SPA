@@ -1,0 +1,70 @@
+# Admin widgets
+
+Everything the app can be configured with while it runs is stored by the API, and set in widgets of the **Admin** category. Open them from the menu bar, or add them to a layout. A widget is listed only for users who hold its permission. Those marked _admin group_ are for members of the API's `ADMIN_GROUP`.
+
+What each setting does in the API, and the permissions themselves, are in the [API's runtime configuration](https://nils-witt.github.io/TMD-API/#/runtime/).
+
+## Access
+
+| Widget         | Permission      | What                                                                                                                                     |
+| -------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| User functions | admin group     | The user functions users work as, their permissions, who may choose them, their views (desktop, responsive) and the `/m` pages they show |
+| Permissions    | admin group     | The personal permissions granted to each group and user                                                                                  |
+| Users          | admin group     | The users synced from LDAP, with their groups                                                                                            |
+| Groups         | admin group     | The LDAP groups and their members                                                                                                        |
+| Sessions       | `sessions.view` | Who works as which function in which scope, with End to end a session                                                                    |
+| Scopes         | `scopes.manage` | The mission scopes users select to create missions in                                                                                    |
+| UHS            | `uhs.manage`    | The UHS (Unfallhilfsstellen) of every scope and their user functions                                                                     |
+
+## Catalogs
+
+| Widget             | Permission        | What                                                                                    |
+| ------------------ | ----------------- | --------------------------------------------------------------------------------------- |
+| Mission types      | `catalogs.manage` | Mission type groups and mission types, with CSV import and export                       |
+| Logbook types      | `catalogs.manage` | The types of logbook entries                                                            |
+| File types         | `catalogs.manage` | The types of attached files                                                             |
+| Medical categories | `catalogs.manage` | The medical categories of patients, each optionally below a parent                      |
+| Text blocks        | `catalogs.manage` | The text blocks `/block` offers in a logbook entry, each optionally with a logbook type |
+
+## AAO
+
+| Widget       | Permission   | What                                                                    |
+| ------------ | ------------ | ----------------------------------------------------------------------- |
+| Unit types   | `aao.manage` | The unit types of the AAO, each named after a function code             |
+| AAO rules    | `aao.manage` | The AAO rule of each mission type and its substitutions                 |
+| AAO settings | `aao.manage` | The FMS statuses a proposed unit may have, and the global substitutions |
+
+## Messages
+
+| Widget            | Permission      | What                                                                                                             |
+| ----------------- | --------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Message settings  | admin group     | The labels of the message priorities I–IV, and the chat in the Default scope (other scopes turn it on in Scopes) |
+| Transmission ways | admin group     | The ways a message can be marked as transmitted, such as Tetra or Email                                          |
+| Message tags      | `messages.view` | The tags messages can be given: global ones (admins) and the scope's                                             |
+
+## Maps
+
+| Widget     | Permission    | What                                                         |
+| ---------- | ------------- | ------------------------------------------------------------ |
+| Map styles | `maps.manage` | The map styles the Map widget can show                       |
+| Map admin  | `maps.manage` | The default map style and the overlays every map starts with |
+
+## Service URLs
+
+The **Service URLs** widget (admin group) sets the URLs of address-serv and the tile server, and their mTLS variants. Once signed in, they win over the fallbacks in [`config.json`](../configuration/environment.md). The API's URL itself comes from `config.json` only.
+
+## Missions and reports
+
+| Widget           | Permission                | What                                                      |
+| ---------------- | ------------------------- | --------------------------------------------------------- |
+| Workflows        | `workflows.view`          | The workflows the API runs when missions and tasks change |
+| Export templates | `export-templates.manage` | The templates missions are printed and reports made with  |
+
+## Operations
+
+| Widget                        | Permission       | What                                                                                                                              |
+| ----------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Layouts                       | `layouts.manage` | Every user's dashboard layouts, and which are shared ([Layouts](layouts.md))                                                      |
+| Backup servers                | `backups.view`   | The backup servers whose jobs the menu bar shows                                                                                  |
+| Import / export configuration | admin group      | Exports the catalogs, map styles and defaults, export templates, workflows and group permissions as JSON, and imports such a file |
+| Audit log                     | `audit.view`     | Every recorded change, newest first, filterable by entity and actor                                                               |
