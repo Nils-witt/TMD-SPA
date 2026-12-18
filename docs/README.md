@@ -6,7 +6,7 @@ To report a vulnerability, see [SECURITY.md](https://github.com/Nils-witt/TMD-SP
 
 ## Features
 
-- **Desktop dashboard** of resizable widget windows in a macOS-style menu bar app: layouts stored by the API, edit mode, multi-monitor arrangements and channels that share a selection between widgets ([The dashboard](user/dashboard.md)).
+- **Desktop dashboard** of resizable widget windows under a menu bar: layouts stored by the API, edit mode, multi-monitor arrangements and channels that share a selection between widgets ([The dashboard](user/dashboard.md)).
 - **Missions**: list, archive and search, mission details, the logbook with file attachments (PDF and image viewer, OCR), tasks, mission units and patients ([Missions](user/missions.md)).
 - **Units**: FMS statuses, status requests to acknowledge, unit scopes, and units on the map ([Units and the AAO](user/units.md)).
 - **AAO** (Alarm- und Ausrückeordnung): unit types, a rule per mission type and substitutions; the nearest matching units proposed for a mission, assigned (and alarmed) one by one or all at once.
