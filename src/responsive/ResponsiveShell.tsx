@@ -28,6 +28,8 @@ import WidgetSheets from './WidgetSheets';
 // MapLibre is large; only the map tab loads it.
 const MapPage = lazy(() => import('./pages/MapPage'));
 const ThemeScope = lazy(() => import('./widgets/ThemeScope'));
+// MUI, kept out of the desktop's bundle like ThemeScope.
+const ProposedDownloadsMUI = lazy(() => import('./ProposedDownloadsMUI'));
 
 // Shares the data layer and some widgets with the desktop Shell, but no
 // dashboard, layouts or selection. WidgetSheets shows what widgets open in a
@@ -51,6 +53,9 @@ function ResponsiveShell() {
             <DataProvider>
               <WidgetSheets>
                 <DocumentTitle />
+                <Suspense fallback={null}>
+                  <ProposedDownloadsMUI />
+                </Suspense>
                 <Routes>
                   <Route element={<AppFrame />}>
                     <Route index element={<Navigate to={home} replace />} />

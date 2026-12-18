@@ -48,6 +48,7 @@ import { requestAll } from '@/api/list';
 import {
   type MapSettings,
   mapSettingsApi,
+  type MapSettingsInput,
   mapSettingsPath,
   type MapStyle,
   mapStylesApi,
@@ -146,7 +147,8 @@ export type ConfigBundle = {
   file_types?: string[];
   scopes?: string[];
   map_styles?: BundleMapStyle[];
-  map_settings?: { default_overlays: string[] };
+  // proposed_downloads is absent from files of an SPA older than it.
+  map_settings?: { default_overlays: string[]; proposed_downloads?: string[] };
   export_templates?: BundleTemplate[];
   workflows?: BundleWorkflow[];
   backup_instances?: BundleBackupInstance[];
@@ -420,7 +422,10 @@ export async function exportBundle(wanted: ReadonlySet<SectionKey>): Promise<Con
       .map(({ name, url, is_default }) => ({ name, url, is_default }));
   }
   if (wanted.has('map_settings')) {
-    bundle.map_settings = { default_overlays: c.mapSettings?.default_overlays ?? [] };
+    bundle.map_settings = {
+      default_overlays: c.mapSettings?.default_overlays ?? [],
+      proposed_downloads: c.mapSettings?.proposed_downloads ?? [],
+    };
   }
   if (wanted.has('export_templates')) {
     bundle.export_templates = c.templates.toSorted(byName).map(({ name, source }) => ({
@@ -550,7 +555,12 @@ export function parseBundle(text: string): ConfigBundle {
   }
   if (
     data.map_settings !== undefined &&
-    !(isObject(data.map_settings) && isStringList(data.map_settings.default_overlays))
+    !(
+      isObject(data.map_settings) &&
+      isStringList(data.map_settings.default_overlays) &&
+      (data.map_settings.proposed_downloads === undefined ||
+        isStringList(data.map_settings.proposed_downloads))
+    )
   ) {
     problems.push('map_settings is invalid');
   }
@@ -791,16 +801,32 @@ export async function planImport(
   }
 
   if (wanted.has('map_settings') && bundle.map_settings) {
-    const want = [...new Set(bundle.map_settings.default_overlays)].toSorted();
-    const have = (c.mapSettings?.default_overlays ?? []).toSorted();
-    if (stableJson(want) === stableJson(have)) same('map_settings');
+    const sortedSet = (ids: readonly string[]) => [...new Set(ids)].toSorted();
+    const list = (ids: readonly string[]) => (ids.length === 0 ? 'none' : ids.join(', '));
+    const want = sortedSet(bundle.map_settings.default_overlays);
+    const have = sortedSet(c.mapSettings?.default_overlays ?? []);
+    // A file without the proposal leaves it as it is.
+    const wantProposed =
+      bundle.map_settings.proposed_downloads && sortedSet(bundle.map_settings.proposed_downloads);
+    const haveProposed = sortedSet(c.mapSettings?.proposed_downloads ?? []);
+    const patch: Partial<MapSettingsInput> = {};
+    const changes: string[] = [];
+    if (stableJson(want) !== stableJson(have)) {
+      patch.default_overlays = want;
+      changes.push(`overlays on by default: ${list(want)}`);
+    }
+    if (wantProposed && stableJson(wantProposed) !== stableJson(haveProposed)) {
+      patch.proposed_downloads = wantProposed;
+      changes.push(`overlays proposed for download: ${list(wantProposed)}`);
+    }
+    if (changes.length === 0) same('map_settings');
     else {
       steps.push({
         section: 'map_settings',
         kind: 'update',
-        label: `overlays on by default: ${want.length === 0 ? 'none' : want.join(', ')}`,
+        label: changes.join('; '),
         run: async () => {
-          await mapSettingsApi.replace({ default_overlays: want });
+          await mapSettingsApi.patch(patch);
         },
       });
     }

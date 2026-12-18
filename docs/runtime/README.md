@@ -44,10 +44,10 @@ What each setting does in the API, and the permissions themselves, are in the [A
 
 ## Maps
 
-| Widget     | Permission    | What                                                         |
-| ---------- | ------------- | ------------------------------------------------------------ |
-| Map styles | `maps.manage` | The map styles the Map widget can show                       |
-| Map admin  | `maps.manage` | The default map style and the overlays every map starts with |
+| Widget     | Permission    | What                                                                                                                         |
+| ---------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Map styles | `maps.manage` | The map styles the Map widget can show                                                                                       |
+| Map admin  | `maps.manage` | The default map style, the overlays every map starts with and the overlays every client is asked to download for offline use |
 
 ## Service URLs
 

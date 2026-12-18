@@ -2,6 +2,7 @@ import { type FormEvent, useId, useState } from 'react';
 import { useOffline } from '@/api/connectivity';
 import {
   mapSettingsApi,
+  type MapSettingsInput,
   mapSettingsPath,
   mapStylesApi,
   resolveMapStyle,
@@ -25,7 +26,8 @@ import { formatTime } from '../shared/logbookEntries';
 // What every map starts with: the basemap (the default map style, also set in
 // Map Styles) and the overlays switched on. A map whose options pick a style
 // keeps it; overlays a map or /m's Settings switched themselves stay as they
-// are.
+// are. Also the overlays every client is asked to download for offline use
+// (api/proposedDownloads.ts).
 function MapAdminWidget() {
   return (
     <div>
@@ -36,7 +38,12 @@ function MapAdminWidget() {
         </span>
       </SectionText>
       <DefaultStyle />
-      <DefaultOverlays />
+      <OverlayList field="default_overlays" legend="Overlays on by default" />
+      <OverlayList
+        field="proposed_downloads"
+        legend="Overlays proposed for download"
+        hint="After signing in and choosing a user function, every browser that lacks the current version of one of these is asked to download it for offline use."
+      />
     </div>
   );
 }
@@ -103,7 +110,14 @@ function DefaultStyle() {
   );
 }
 
-function DefaultOverlays() {
+type OverlayListProps = {
+  field: keyof MapSettingsInput;
+  legend: string;
+  hint?: string;
+};
+
+// One list of overlay IDs of the map settings, saved on its own with a patch.
+function OverlayList({ field, legend, hint }: OverlayListProps) {
   const { settings, error: loadError } = useMapSettings();
   const { overlays, error: overlaysError } = useOverlays();
   const cache = useResourceCache();
@@ -116,7 +130,7 @@ function DefaultOverlays() {
 
   if (overlaysError) {
     return (
-      <Section legend="Overlays">
+      <Section legend={legend}>
         <FormError error={`Overlays: ${overlaysError}`} onClose={() => undefined} />
       </Section>
     );
@@ -124,7 +138,7 @@ function DefaultOverlays() {
   if (!overlays || (!settings && !loadError)) return <Spinner compact />;
   if (!overlays.enabled) {
     return (
-      <Section legend="Overlays">
+      <Section legend={legend}>
         <SectionText>
           <span className="muted">The API has no tile server, so there are no overlays.</span>
         </SectionText>
@@ -132,7 +146,7 @@ function DefaultOverlays() {
     );
   }
 
-  const stored = settings?.default_overlays ?? [];
+  const stored = settings?.[field] ?? [];
   const selected = draft ?? stored;
   const listedIds = new Set(overlays.overlays.map((o) => o.id));
   // Kept by the API when the tile server dropped them; unchecking removes them.
@@ -148,7 +162,7 @@ function DefaultOverlays() {
     if (busy || draft === null) return;
     setBusy(true);
     try {
-      cache.put(mapSettingsPath, await mapSettingsApi.replace({ default_overlays: draft }));
+      cache.put(mapSettingsPath, await mapSettingsApi.patch({ [field]: draft }));
       setDraft(null);
       setError(null);
     } catch (err) {
@@ -160,7 +174,12 @@ function DefaultOverlays() {
 
   return (
     <WidgetForm onSubmit={(e) => void submit(e)}>
-      <Section legend="Overlays on by default" disabled={offline || busy || loadError !== null}>
+      <Section legend={legend} disabled={offline || busy || loadError !== null}>
+        {hint && (
+          <SectionText>
+            <span className="muted">{hint}</span>
+          </SectionText>
+        )}
         {overlays.overlays.length === 0 && gone.length === 0 && (
           <SectionText>
             <span className="muted">The tile server has no overlays.</span>

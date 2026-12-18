@@ -16,6 +16,16 @@ describe('parseBundle', () => {
     expect(bundleSections(b)).toEqual(['mission_types', 'logbook_types', 'map_settings']);
   });
 
+  it('reads the overlays proposed for download, absent from older files', () => {
+    const b = parseBundle(
+      file({ map_settings: { default_overlays: ['a'], proposed_downloads: ['b'] } }),
+    );
+    expect(b.map_settings?.proposed_downloads).toEqual(['b']);
+    expect(() =>
+      parseBundle(file({ map_settings: { default_overlays: [], proposed_downloads: 'b' } })),
+    ).toThrow('map_settings is invalid');
+  });
+
   it('accepts a version 1 file', () => {
     expect(() => parseBundle(file({ version: 1 }))).not.toThrow();
   });

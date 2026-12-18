@@ -217,10 +217,16 @@ export async function probeTileServer(
 }
 
 // The defaults every map starts with, set by admins: the overlays switched on
-// until a map (or /m's Settings) switches them itself. The metadata is absent
-// before the first change. The default basemap is the map style marked
-// is_default.
-export type MapSettings = { default_overlays: string[] } & Partial<EntityMeta>;
+// until a map (or /m's Settings) switches them itself, and the overlays every
+// client is asked to download (proposedDownloads.ts; absent from an API older
+// than the proposal). The metadata is absent before the first change. The
+// default basemap is the map style marked is_default.
+export type MapSettings = {
+  default_overlays: string[];
+  proposed_downloads?: string[];
+} & Partial<EntityMeta>;
+
+export type MapSettingsInput = { default_overlays: string[]; proposed_downloads: string[] };
 
 export const mapSettingsPath = '/api/v1/map-settings';
 
@@ -229,10 +235,11 @@ export function useMapSettings() {
   return { settings: data, error, reload };
 }
 
-// Writing them needs the admin group.
+// Writing them needs the admin group. A patch changes only the lists it
+// names.
 export const mapSettingsApi = {
-  replace: (input: { default_overlays: string[] }) =>
-    request<MapSettings>(mapSettingsPath, { method: 'PUT', body: JSON.stringify(input) }),
+  patch: (input: Partial<MapSettingsInput>) =>
+    request<MapSettings>(mapSettingsPath, { method: 'PATCH', body: JSON.stringify(input) }),
 };
 
 const noDefaults: Readonly<Record<string, OverlayState>> = {};
