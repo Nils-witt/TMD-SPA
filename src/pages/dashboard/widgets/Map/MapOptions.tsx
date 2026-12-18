@@ -1,8 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Overlay } from '@/api/maps';
+import { storageSupported } from '@/api/storageEstimate';
+import StorageUsage from '@/components/StorageUsage';
 import { FieldRow, FormActions, Section, WidgetForm } from '@/components/form';
 import WidgetActionBar, { WidgetAction } from '../shared/WidgetActionBar';
 import styles from './Map.module.scss';
+import OverlayDownloadButton from './OverlayDownloadButton';
 import { defaultOverlayState, type OverlayState } from './overlayState';
 import { maxZoom, minZoom, parseZoom } from './selectionZoom';
 
@@ -103,14 +106,17 @@ function MapOptionsDialog({
                 const s = overlayState[o.id] ?? defaultOverlayState;
                 return (
                   <li key={o.id} className={styles.overlayItem}>
-                    <label className={styles.overlayName} title={o.description || undefined}>
-                      <input
-                        type="checkbox"
-                        checked={s.on}
-                        onChange={(e) => onOverlayChange(o.id, { ...s, on: e.target.checked })}
-                      />
-                      <span>{o.name || o.id}</span>
-                    </label>
+                    <div className={styles.overlayHead}>
+                      <label className={styles.overlayName} title={o.description || undefined}>
+                        <input
+                          type="checkbox"
+                          checked={s.on}
+                          onChange={(e) => onOverlayChange(o.id, { ...s, on: e.target.checked })}
+                        />
+                        <span>{o.name || o.id}</span>
+                      </label>
+                      <OverlayDownloadButton overlay={o} name={o.name || o.id} />
+                    </div>
                     <input
                       type="range"
                       min={0}
@@ -127,6 +133,11 @@ function MapOptionsDialog({
                 );
               })}
             </ul>
+          </Section>
+        )}
+        {storageSupported() && (
+          <Section legend="Storage">
+            <StorageUsage />
           </Section>
         )}
         <FormActions submitLabel="Done" />

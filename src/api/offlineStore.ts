@@ -1,5 +1,6 @@
 import { type DBSchema, type IDBPDatabase, openDB, type StoreNames } from 'idb';
 import type { AuthConfig, Principal } from './auth';
+import { deleteOverlayCaches } from './mapCaches';
 
 // What the app last loaded, so it can still be read while the API cannot be
 // reached, a reload or a new tab included. It belongs to one user: it is
@@ -16,8 +17,6 @@ import type { AuthConfig, Principal } from './auth';
 const maxAge = 24 * 60 * 60 * 1000;
 // File contents (attachments, report PDFs); the oldest go first.
 const maxBlobBytes = 100 * 1024 * 1024;
-// The service worker's cache of map styles and tiles (vite.config.ts).
-export const mapTilesCache = 'map-tiles';
 
 export type SavedSession = {
   principal: Principal;
@@ -357,6 +356,71 @@ async function evictBlobs(d: IDBPDatabase<OfflineDB>) {
   await tx.done;
 }
 
+// Closes the database for good, so it can be deleted (the app reset):
+// anything that would open it again until the reload finds no storage.
+export async function closeOffline(): Promise<void> {
+  const open = db;
+  db = Promise.resolve(null);
+  try {
+    (await open)?.close();
+  } catch {
+    // It never opened.
+  }
+}
+
+export type OfflineUsagePart = 'missions' | 'files' | 'other';
+export type OfflineUsage = Record<OfflineUsagePart, { items: number; bytes: number }>;
+
+// What the offline data takes, for the Storage widget. Files have their
+// sizes; rows are counted by their JSON length, close to what IndexedDB
+// stores, not exact. Undefined without IndexedDB.
+export const offlineUsage = () =>
+  attempt(async (d) => {
+    const usage: OfflineUsage = {
+      missions: { items: 0, bytes: 0 },
+      files: { items: 0, bytes: 0 },
+      other: { items: 0, bytes: 0 },
+    };
+    const partOf = (store: StoreName): OfflineUsagePart =>
+      store === 'blobs' || store === 'contents'
+        ? 'files'
+        : store === 'resources' || store === 'meta'
+          ? 'other'
+          : 'missions';
+    const tx = d.transaction(allStores, 'readonly');
+    for (const store of allStores) {
+      const part = usage[partOf(store)];
+      let cursor = await tx.objectStore(store).openCursor();
+      while (cursor) {
+        const value: unknown = cursor.value;
+        part.items++;
+        part.bytes +=
+          value && typeof value === 'object' && 'blob' in value && value.blob instanceof Blob
+            ? value.blob.size
+            : (JSON.stringify(value)?.length ?? 0);
+        cursor = await cursor.continue();
+      }
+    }
+    await tx.done;
+    return usage;
+  });
+
+// Deletes one part of the offline data (the Storage widget). Missions and
+// API answers load again when shown; files when opened or prefetched. The
+// stored session stays, so the app still starts offline.
+export const clearOfflinePart = (part: OfflineUsagePart) =>
+  attempt(async (d) => {
+    const stores: StoreName[] =
+      part === 'files'
+        ? ['blobs', 'contents']
+        : part === 'other'
+          ? ['resources']
+          : [...replicaTables, 'syncs'];
+    const tx = d.transaction(stores, 'readwrite');
+    await Promise.all(stores.map((s) => tx.objectStore(s).clear()));
+    await tx.done;
+  });
+
 export const loadSession = () =>
   attempt(async (d) => {
     const s = await d.get('meta', 'session');
@@ -381,9 +445,10 @@ export async function clearOffline(): Promise<void> {
     await Promise.all(allStores.map((name) => tx.objectStore(name).clear()));
     await tx.done;
   });
+  // The overlays are the user's; the basemaps stay for the next one.
   try {
-    await caches.delete(mapTilesCache);
+    await deleteOverlayCaches();
   } catch {
-    // no Cache Storage (plain http other than localhost)
+    // Cache Storage refused, as in some private windows.
   }
 }

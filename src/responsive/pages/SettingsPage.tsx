@@ -1,9 +1,14 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useDefaultOverlayStates, useOverlays } from '@/api/maps';
 import { preferDesktop } from '@/app/mobileRoute';
 import { allowedViews, displayName, isAdmin, useSession } from '@/app/session';
+import { storageSupported } from '@/api/storageEstimate';
 import Alert from '@/components/Alert';
+import ResetAppDialog from '@/components/ResetAppDialog';
+import StorageUsage from '@/components/StorageUsage';
 import SymbolIcon from '@/components/symbols/SymbolIcon';
+import OverlayDownloadButton from '@/pages/dashboard/widgets/Map/OverlayDownloadButton';
 import { defaultOverlayState } from '@/pages/dashboard/widgets/Map/overlayState';
 import { setOverlay, useOverlaySettings } from '../overlaySettings';
 import { setThemeSetting, type ThemeSetting, useThemeSetting } from '../themeSetting';
@@ -28,19 +33,22 @@ function OverlaySettings() {
           const name = o.name || o.id;
           return (
             <li key={o.id} className={styles.overlay}>
-              <label className={styles.overlayName}>
-                <span className={styles.text}>
-                  <span>{name}</span>
-                  {o.description && <span className={styles.secondary}>{o.description}</span>}
-                </span>
-                <input
-                  type="checkbox"
-                  className={styles.switch}
-                  role="switch"
-                  checked={s.on}
-                  onChange={(e) => setOverlay(o.id, { ...s, on: e.target.checked })}
-                />
-              </label>
+              <div className={styles.overlayHead}>
+                <label className={styles.overlayName}>
+                  <span className={styles.text}>
+                    <span>{name}</span>
+                    {o.description && <span className={styles.secondary}>{o.description}</span>}
+                  </span>
+                  <input
+                    type="checkbox"
+                    className={styles.switch}
+                    role="switch"
+                    checked={s.on}
+                    onChange={(e) => setOverlay(o.id, { ...s, on: e.target.checked })}
+                  />
+                </label>
+                <OverlayDownloadButton overlay={o} name={name} />
+              </div>
               {s.on && (
                 <label className={styles.opacity}>
                   <span className={styles.secondary}>Opacity</span>
@@ -106,6 +114,7 @@ function ThemeSettings() {
 function SettingsPage() {
   const { principal, mode, logout } = useSession();
   const navigate = useNavigate();
+  const [resetting, setResetting] = useState(false);
 
   // Remembered in this browser, so opening / on this phone no longer sends it
   // back here; the desktop's TMD-SPA → Responsive View undoes it.
@@ -154,6 +163,17 @@ function SettingsPage() {
 
       <OverlaySettings />
 
+      {storageSupported() && (
+        <section className={styles.section} aria-labelledby="settings-storage">
+          <h2 id="settings-storage" className={styles.legend}>
+            Storage
+          </h2>
+          <div className={`${styles.list} ${styles.padded}`}>
+            <StorageUsage />
+          </div>
+        </section>
+      )}
+
       {/* Hidden for a user function without the desktop view. */}
       {allowedViews(principal).desktop && (
         <section className={styles.section} aria-labelledby="settings-view">
@@ -184,7 +204,21 @@ function SettingsPage() {
             <SymbolIcon name="logout" />
             <span className={styles.text}>Log out</span>
           </button>
+          <button
+            type="button"
+            className={`${styles.action} ${styles.danger}`}
+            onClick={() => setResetting(true)}
+          >
+            <SymbolIcon name="restart_alt" />
+            <span className={styles.text}>
+              <span>Reset app</span>
+              <span className={styles.secondary}>
+                Deletes all its data in this browser and signs out
+              </span>
+            </span>
+          </button>
         </div>
+        {resetting && <ResetAppDialog onCancel={() => setResetting(false)} />}
       </section>
     </div>
   );

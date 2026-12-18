@@ -65,6 +65,7 @@ const LinkPatientWidget = lazy(() => import('./LinkPatient/LinkPatient.tsx'));
 const PatientsWidget = lazy(() => import('./Patients/Patients.tsx'));
 const MessagesWidget = lazy(() => import('./Messages/Messages.tsx'));
 const TokensWidget = lazy(() => import('./Tokens/Tokens.tsx'));
+const StorageWidget = lazy(() => import('./Storage/Storage.tsx'));
 
 const Example: Widget = {
   id: 'Example',
@@ -419,6 +420,23 @@ const BackupStatus: Widget = {
   defaultWidth: 60,
   defaultHeight: 35,
   Component: BackupStatusWidget,
+};
+
+// The browser's storage, offline data and map caches included; local to the
+// device, so every user may open it.
+const Storage: Widget = {
+  id: 'Storage',
+  name: 'Storage',
+  category: 'general',
+  description:
+    'The browser storage the app uses of what is available, what uses it, and whether it is kept.',
+  minWidth: 20,
+  maxWidth: 120,
+  minHeight: 8,
+  maxHeight: 400,
+  defaultWidth: 50,
+  defaultHeight: 35,
+  Component: StorageWidget,
 };
 
 const UnitStatus: Widget = {
@@ -1152,6 +1170,7 @@ export const widgets: Record<string, Widget> = Object.fromEntries(
     Tokens,
     AuditLog,
     BackupStatus,
+    Storage,
     UnitStatus,
     UnitRequests,
     UnitScopes,

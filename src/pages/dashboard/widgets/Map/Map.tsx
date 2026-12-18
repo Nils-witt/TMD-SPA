@@ -4,6 +4,7 @@ import {
   Marker,
   NavigationControl,
   type RequestTransformFunction,
+  type RasterTileSource,
   setWorkerUrl,
 } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -149,18 +150,27 @@ function unitElement(u: UnitMarker, onClick: (() => void) | null): HTMLElement {
 // Of the MapLibre source and layer.
 const overlaySourceId = (id: string) => `overlay-${id}`;
 
+// The bounds of the version they were read for, whose tiles the map shows.
+type VersionBounds = OverlayBounds & { version: string };
+
 // Overlays are drawn above the style's layers, in the order turned on; the
 // mission markers stay above them. Overlays whose bounds are not known yet are
 // skipped.
 function applyOverlays(
   m: MapLibreMap,
   state: Readonly<Record<string, OverlayState>>,
-  bounds: Readonly<Record<string, OverlayBounds>>,
+  bounds: Readonly<Record<string, VersionBounds>>,
 ) {
   for (const [id, s] of Object.entries(state)) {
     const key = overlaySourceId(id);
     const b = bounds[id];
-    const tiles = overlayTileUrl(id);
+    const tiles = b ? overlayTileUrl({ id, version: b.version }) : null;
+    // A new version has other tiles: the source is added again for it.
+    const source = m.getSource<RasterTileSource>(key);
+    if (source && source.tiles?.[0] !== tiles) {
+      if (m.getLayer(key)) m.removeLayer(key);
+      m.removeSource(key);
+    }
     if (s.on && b && tiles !== null) {
       if (!m.getSource(key)) {
         m.addSource(key, {
@@ -253,7 +263,7 @@ export function MissionMap({
   useEffect(() => {
     overlayRef.current = { overlayState, setOverlay };
   });
-  const [overlayBounds, setOverlayBounds] = useState<Record<string, OverlayBounds>>({});
+  const [overlayBounds, setOverlayBounds] = useState<Record<string, VersionBounds>>({});
   const [overlayError, setOverlayError] = useState<string | null>(null);
   const boundsLoading = useRef(new Set<string>());
   // Setting a style drops the overlays' layers, so they are added again on each
@@ -370,16 +380,24 @@ export function MissionMap({
 
   // Fetches an overlay's bounds once it is on, whether turned on here or
   // stored; an overlay whose bounds cannot be read is turned off again. Only
-  // overlays the API lists, as a stored one may be gone.
+  // overlays the API lists, as a stored one may be gone. A new current
+  // version is read again, as its bounds and tiles may differ.
   const listed = overlays?.enabled ? overlays.overlays : undefined;
   useEffect(() => {
     if (!listed) return;
-    for (const { id } of listed) {
-      if (!overlayState[id]?.on || overlayBounds[id] || boundsLoading.current.has(id)) continue;
-      boundsLoading.current.add(id);
-      fetchOverlayBounds(id)
+    for (const overlay of listed) {
+      const { id, version } = overlay;
+      const loading = `${id}@${version}`;
+      if (
+        !overlayState[id]?.on ||
+        overlayBounds[id]?.version === version ||
+        boundsLoading.current.has(loading)
+      )
+        continue;
+      boundsLoading.current.add(loading);
+      fetchOverlayBounds(overlay)
         .then((b) => {
-          setOverlayBounds((prev) => ({ ...prev, [id]: b }));
+          setOverlayBounds((prev) => ({ ...prev, [id]: { ...b, version } }));
           setOverlayError(null);
         })
         .catch((err: Error) => {
@@ -387,7 +405,7 @@ export function MissionMap({
           const { overlayState: current, setOverlay: set } = overlayRef.current;
           set(id, { ...(current[id] ?? defaultOverlayState), on: false });
         })
-        .finally(() => boundsLoading.current.delete(id));
+        .finally(() => boundsLoading.current.delete(loading));
     }
   }, [listed, overlayState, overlayBounds]);
 

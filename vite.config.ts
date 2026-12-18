@@ -2,7 +2,8 @@ import react from '@vitejs/plugin-react';
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { rolldown } from 'rolldown';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // The build shown in the About dialog. A Docker build has no .git, so its
@@ -22,6 +23,32 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 const appVersion = process.env.APP_VERSION || pkg.version;
 const appCommit = process.env.APP_COMMIT || gitCommit();
 
+const customSwEntry = 'src/sw/custom.ts';
+const customSwFile = 'sw-custom.js';
+
+// Bundles the map's runtime caching (src/sw/custom.ts) into a classic script
+// that the Workbox-generated sw.js loads with importScripts. Builds only:
+// there is no service worker in `vite dev`.
+function customServiceWorker(): Plugin {
+  let minify = false;
+  return {
+    name: 'custom-service-worker',
+    apply: 'build',
+    configResolved(config) {
+      minify = Boolean(config.build.minify);
+    },
+    async generateBundle() {
+      const bundle = await rolldown({ input: customSwEntry });
+      try {
+        const { output } = await bundle.generate({ format: 'iife', minify });
+        this.emitFile({ type: 'asset', fileName: customSwFile, source: output[0].code });
+      } finally {
+        await bundle.close();
+      }
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   define: {
@@ -31,10 +58,13 @@ export default defineConfig({
   },
   plugins: [
     react(),
-    // Precaches the app's own files. At runtime: config.json, and map styles,
-    // sprites, glyphs and tiles (overlays included) for offline viewing. API
-    // data goes to the network; the app keeps its own copy in IndexedDB
-    // (src/api/offlineStore.ts). No service worker in `vite dev`.
+    customServiceWorker(),
+    // Precaches the app's own files. At runtime: config.json here, and map
+    // styles, sprites, glyphs and tiles (overlays included) for offline
+    // viewing in src/sw/custom.ts, a cache per overlay version and per
+    // basemap host (src/api/mapCaches.ts). API data goes to the network; the
+    // app keeps its own copy in IndexedDB (src/api/offlineStore.ts). No
+    // service worker in `vite dev`.
     VitePWA({
       // A new version waits until the user accepts the UpdatePrompt, so an
       // open form is not reloaded away.
@@ -57,7 +87,9 @@ export default defineConfig({
         // Everything, OCR included, so attachments can be read offline. The
         // OCR cores and the icon font are larger than the 2 MiB default.
         globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,woff2,wasm,gz}'],
-        globIgnores: ['config.json'],
+        // sw-custom.js is loaded by sw.js itself, with the service worker.
+        globIgnores: ['config.json', customSwFile],
+        importScripts: [customSwFile],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: 'index.html',
         // With an empty apiBaseUrl the API shares the origin; its paths are
@@ -70,35 +102,6 @@ export default defineConfig({
             urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname === '/config.json',
             handler: 'NetworkFirst',
             options: { cacheName: 'config' },
-          },
-          {
-            // Map styles come from any https host an admin configured, so
-            // everything of other origins counts, except the API (its data
-            // is cached by the app, per user), address-serv (/api/ too,
-            // its connection probe included, which must reach it) and the
-            // identity provider.
-            // The tile server's overlay tiles and bounds count too (behind
-            // the token; the cache is deleted on logout and on a 401,
-            // offlineStore.ts mapTilesCache), but not its map list, which
-            // the app keeps per user, nor /version, its health check.
-            urlPattern: ({ sameOrigin, url }) =>
-              !sameOrigin &&
-              !url.pathname.startsWith('/api/') &&
-              !url.pathname.startsWith('/auth/') &&
-              url.pathname !== '/version' &&
-              url.pathname !== '/maps' &&
-              !url.pathname.startsWith('/application/') &&
-              !url.pathname.startsWith('/if/'),
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'map-tiles',
-              cacheableResponse: { statuses: [200] },
-              expiration: {
-                maxAgeSeconds: 24 * 60 * 60,
-                maxEntries: 3000,
-                purgeOnQuotaError: true,
-              },
-            },
           },
         ],
       },

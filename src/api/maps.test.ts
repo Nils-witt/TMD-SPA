@@ -14,6 +14,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 const id = '0196f3a0-0000-7000-8000-000000000001';
+const overlay = { id, version: '7' };
 
 describe('tile server URLs', () => {
   afterEach(() => setTilesBaseUrls());
@@ -22,7 +23,7 @@ describe('tile server URLs', () => {
     setTilesBaseUrls();
     expect(tilesUrl('/maps')).toBeNull();
     expect(tilesUrl('/maps', 'mtls')).toBeNull();
-    expect(overlayTileUrl(id)).toBeNull();
+    expect(overlayTileUrl(overlay)).toBeNull();
     expect(isTileServerUrl('https://tiles.example/maps')).toBe(false);
   });
 
@@ -35,30 +36,28 @@ describe('tile server URLs', () => {
     expect(tilesUrl('/maps', 'mtls')).toBe('https://tiles.example/maps');
   });
 
-  it("build the current version's tile template and recognise its tiles", () => {
+  it("build the listed version's tile template and recognise its tiles", () => {
     setTilesBaseUrls('https://tiles.example');
-    expect(overlayTileUrl(id)).toBe(
-      `https://tiles.example/maps/${id}/version/current/{z}/{x}/{y}.png`,
+    expect(overlayTileUrl(overlay)).toBe(
+      `https://tiles.example/maps/${id}/version/7/{z}/{x}/{y}.png`,
     );
-    expect(isTileServerUrl(`https://tiles.example/maps/${id}/version/current/3/4/5.png`)).toBe(
-      true,
-    );
+    expect(isTileServerUrl(`https://tiles.example/maps/${id}/version/7/3/4/5.png`)).toBe(true);
     expect(isTileServerUrl('https://tiles.example.evil/maps')).toBe(false);
     expect(isTileServerUrl('https://basemap.example/3/4/5.png')).toBe(false);
   });
 });
 
 describe('toOverlays', () => {
-  it('leaves out maps without a current version and sorts by name, ignoring case', () => {
+  it('leaves out maps without a current version, keeps the version and sorts by name', () => {
     expect(
       toOverlays([
-        { uuid: 'b', name: 'flood', description: '2026', currentVersion: 'v1' },
+        { uuid: 'b', name: 'flood', description: '2026', currentVersion: '1' },
         { uuid: 'c', name: 'Draft' },
-        { uuid: 'a', name: 'Areas', currentVersion: 'v2' },
+        { uuid: 'a', name: 'Areas', currentVersion: '2' },
       ]),
     ).toEqual([
-      { id: 'a', name: 'Areas', description: '' },
-      { id: 'b', name: 'flood', description: '2026' },
+      { id: 'a', name: 'Areas', description: '', version: '2' },
+      { id: 'b', name: 'flood', description: '2026', version: '1' },
     ]);
   });
 });
@@ -81,7 +80,7 @@ describe('tile server requests', () => {
       json({ west: 7, south: 50, east: 8, north: 51, minZoom: 4, maxZoom: 18 }),
     );
     vi.stubGlobal('fetch', fetch);
-    expect(await fetchOverlayBounds(id)).toEqual({
+    expect(await fetchOverlayBounds(overlay)).toEqual({
       west: 7,
       south: 50,
       east: 8,
@@ -90,7 +89,7 @@ describe('tile server requests', () => {
       max_zoom: 18,
     });
     const [url, init] = fetch.mock.calls[0] as unknown as Call;
-    expect(url).toBe(`https://tiles.example/maps/${id}/version/current/bounds`);
+    expect(url).toBe(`https://tiles.example/maps/${id}/version/7/bounds`);
     expect(init.credentials).toBe('omit');
     expect(init.headers).toMatchObject({ Authorization: 'Bearer tok' });
   });

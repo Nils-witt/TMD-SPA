@@ -102,7 +102,15 @@
   padding: 0.5rem 1rem;
 }
 
+.overlayHead {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .overlayName {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -204,4 +212,9 @@
   &:has(input:checked:focus-visible) {
     outline-color: var(--on-primary);
   }
+}
+
+// A card holding one block rather than rows.
+.padded {
+  padding: 0.75rem 1rem;
 }
