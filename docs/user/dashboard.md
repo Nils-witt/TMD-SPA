@@ -1,6 +1,6 @@
 # The dashboard
 
-The desktop view is a dashboard of widget windows under a macOS-style menu bar.
+The desktop view is a dashboard of widget windows under a menu bar.
 
 ## Widgets
 
