@@ -11,6 +11,7 @@ import Dashboard from '@/pages/dashboard/Dashboard';
 import DashboardProvider from '@/pages/dashboard/DashboardProvider';
 import LayoutProvider from '@/pages/dashboard/LayoutProvider';
 import DashboardTitle from './DashboardTitle';
+import ProposedDownloadsDialog from './ProposedDownloadsDialog';
 
 function Shell() {
   const { mode } = useSession();
@@ -27,6 +28,7 @@ function Shell() {
                   <Nav />
                   <Dashboard />
                   <OfflineBanner floating />
+                  <ProposedDownloadsDialog />
                 </WidgetWindows>
               </SelectedMissionProvider>
             </DashboardProvider>
