@@ -1,5 +1,5 @@
 import { hasPermission, useHasPermission, useIsAdmin, useSession } from '../app/session';
-import { InfoIcon, LocationIcon } from '../components/icons';
+import { InfoIcon } from '../components/icons';
 import MenuBar from '../components/menu/MenuBar';
 import MenuSeparator from '../components/menu/MenuSeparator';
 import AboutProvider from './AboutProvider';
@@ -9,7 +9,6 @@ import NavShortcuts from './NavShortcuts';
 import NavMenuItem from './NavMenuItem';
 import TopLevelMenu from './TopLevelMenu';
 import ViewMenu from './ViewMenu';
-import AppTitle from './menus/AppTitle';
 import ChannelIndicator from './actions/ChannelIndicator';
 import Clock from './actions/Clock';
 import LiveIndicator from './actions/LiveIndicator';
@@ -57,7 +56,7 @@ function Nav() {
           <NavShortcuts />
           <MenuBar className={styles.bar}>
             <nav className={styles.left} aria-label="Main">
-              <TopLevelMenu label="TMD-SPA menu" icon={<LocationIcon />}>
+              <TopLevelMenu label="TMD-SPA">
                 <NavMenuItem label="About TMD-SPA" action="about" icon={<InfoIcon />} />
                 <NavMenuItem label="Storage" widget="Storage" />
                 <MenuSeparator />
@@ -66,7 +65,6 @@ function Nav() {
                 <MenuSeparator />
                 <NavMenuItem label="Log Out" action="logout" />
               </TopLevelMenu>
-              <AppTitle />
               <TopLevelMenu label="Missions">
                 <NavMenuItem label="Save Mission" action="saveMission" shortcut="saveMission" />
                 <NavMenuItem label="Clear Mission" action="clearMission" shortcut="clearMission" />
