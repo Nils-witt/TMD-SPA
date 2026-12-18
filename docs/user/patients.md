@@ -1,0 +1,18 @@
+# Patients and UHS
+
+Patients need `patients.view` and are online only: they are never stored on the device.
+
+| Widget              | What                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| Patients in mission | The selected mission's patients: create, link, edit and delete them                         |
+| Patient             | Creates or edits one patient                                                                |
+| Link patient        | Finds patients by name and links them to a mission                                          |
+| Assign to UHS       | Assigns a patient to an UHS of the scope, or removes it from its UHS                        |
+| Patients in UHS     | The patients currently in one UHS, by arrival                                               |
+| Patient history     | One patient's missions and UHS stays                                                        |
+| UHS statistics      | Occupancy, triage, medical categories and throughput of the scope's UHS, over a time window |
+| Patients            | Searches every patient by name and event, and edits them with their missions                |
+
+## UHS view
+
+An UHS (Unfallhilfsstelle) works with its own user function. Signed in with it, the scope is fixed to the UHS's, you see only the patients currently in your UHS, and the app opens the responsive UHS view (`/m/uhs`): arrivals, check-outs and transport requests.

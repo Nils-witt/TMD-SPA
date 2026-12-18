@@ -29,7 +29,7 @@ own requirements, described in their repositories.
 
 - Send `Strict-Transport-Security`; the image does not.
 - Not compress again: nginx already gzips text, JS, JSON, SVG and WASM.
-- Use `GET /` as the health check (the image's own `HEALTHCHECK` does).
+- Use `GET /health` as the health check (the image's own `HEALTHCHECK` does).
 - Serve the app on its own origin, not under a path prefix: the app, its
   service worker and the redirect URI assume `/`.
 
@@ -76,6 +76,8 @@ add a `headers` middleware for HSTS and a `rateLimit` middleware.
 
 The app itself needs no client certificate. For certificate sign-in it calls
 separate hosts (`mtlsApiBaseUrl`, `mtlsAddressBaseUrl`, `mtlsTilesBaseUrl`)
-served by an mTLS proxy; see the API's and address-serv's `docs/REVERSE-PROXY.md`.
+served by an mTLS proxy; see the reverse proxy docs of
+[the API](https://nils-witt.github.io/TMD-API/#/external/reverse-proxy) and
+[address-serv](https://nils-witt.github.io/TMD-Address/#/external/reverse-proxy).
 The app only contacts them after the user picks certificate sign-in, since a
 browser may prompt for a certificate.
