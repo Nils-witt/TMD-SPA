@@ -59,6 +59,7 @@ function Nav() {
             <nav className={styles.left} aria-label="Main">
               <TopLevelMenu label="TMD-SPA menu" icon={<LocationIcon />}>
                 <NavMenuItem label="About TMD-SPA" action="about" icon={<InfoIcon />} />
+                <NavMenuItem label="Storage" widget="Storage" />
                 <MenuSeparator />
                 <NavMenuItem label="Reload" action="reload" keys="Mod+R" />
                 <NavMenuItem label="Responsive View" action="mobileView" />

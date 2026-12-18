@@ -12,7 +12,7 @@ Open a widget from the menu bar or the widget picker, which lists them by catego
 | Logbook  | Logbook, New logbook entry                                                                                                                                                                                                    |
 | Files    | Files, Attachment, Reports, Create report, Document                                                                                                                                                                           |
 | Map      | Map                                                                                                                                                                                                                           |
-| General  | Messages, Unit status, Unit requests, Unit scopes, Backup status, Tokens                                                                                                                                                      |
+| General  | Messages, Unit status, Unit requests, Unit scopes, Backup status, Storage, Tokens                                                                                                                                             |
 | Admin    | See [Admin widgets](../runtime/README.md)                                                                                                                                                                                     |
 
 Some widgets have options (in the widget's menu), such as the time frames of Active missions or the start position of the Map.

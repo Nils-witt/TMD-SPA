@@ -4,6 +4,7 @@ import { useCollection } from './collection';
 import { apiTarget, freshAuthHeaders, request, tilesUrl } from './client';
 import type { EntityMeta } from './entity';
 import { listFetcher } from './list';
+import { pruneOverlayCaches } from './mapCaches';
 import { useResource } from './resource';
 import { useServiceUrlsVersion } from './serviceUrls';
 
@@ -52,7 +53,10 @@ export const mapStylesApi = {
 // A map of the tile server (tileserve-go), drawn over the basemap. The browser
 // loads the list, bounds and tiles from the tile server itself (tilesBaseUrl
 // and mtlsTilesBaseUrl of config.json), which decides who sees which map.
-export type Overlay = { id: string; name: string; description: string };
+// version is the map's current one, which the tiles are loaded from: a
+// numbered version never changes, so it has a cache of its own
+// (mapCaches.ts).
+export type Overlay = { id: string; name: string; description: string; version: string };
 
 // enabled is false, and the list empty, without a tile server.
 export type Overlays = { enabled: boolean; overlays: Overlay[] };
@@ -65,9 +69,6 @@ export type OverlayBounds = {
   min_zoom: number;
   max_zoom: number;
 };
-
-// The version shown of each map: its current one.
-const tileVersion = 'current';
 
 // A JSON answer the tile server needs longer for is of no use to the map.
 const tilesTimeout = 10_000;
@@ -123,7 +124,12 @@ type TileMap = { uuid: string; name: string; description?: string; currentVersio
 export function toOverlays(maps: readonly TileMap[]): Overlay[] {
   return maps
     .filter((m) => m.currentVersion)
-    .map((m) => ({ id: m.uuid, name: m.name, description: m.description ?? '' }))
+    .map((m) => ({
+      id: m.uuid,
+      name: m.name,
+      description: m.description ?? '',
+      version: m.currentVersion ?? '',
+    }))
     .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
 }
 
@@ -131,10 +137,14 @@ export function toOverlays(maps: readonly TileMap[]): Overlay[] {
 // fetcher asks the tile server.
 const overlaysKey = () => `tiles:${tilesUrl('') ?? ''}/maps`;
 
-const fetchOverlays = async (): Promise<Overlays> =>
-  tilesUrl('') === null
-    ? { enabled: false, overlays: [] }
-    : { enabled: true, overlays: toOverlays(await tilesJson<TileMap[]>('/maps')) };
+// Each answer drops the cached versions it no longer shows: of maps gone or
+// out of the user's sight, and versions replaced by another.
+async function fetchOverlays(): Promise<Overlays> {
+  if (tilesUrl('') === null) return { enabled: false, overlays: [] };
+  const overlays = toOverlays(await tilesJson<TileMap[]>('/maps'));
+  void pruneOverlayCaches(new Map(overlays.map((o) => [o.id, o.version]))).catch(() => {});
+  return { enabled: true, overlays };
+}
 
 // Read from the tile server once per page load.
 export function useOverlays() {
@@ -143,11 +153,19 @@ export function useOverlays() {
   return { overlays: data, error };
 }
 
-const mapPath = (id: string) => `/maps/${encodeURIComponent(id)}/version/${tileVersion}`;
+export type OverlayVersion = Pick<Overlay, 'id' | 'version'>;
+
+const versionPath = (o: OverlayVersion) =>
+  `/maps/${encodeURIComponent(o.id)}/version/${encodeURIComponent(o.version)}`;
+
+// A file of the version (a tile, bounds, index.json); null without a tile
+// server.
+export const overlayFileUrl = (o: OverlayVersion, file: string) =>
+  tilesUrl(`${versionPath(o)}/${file}`);
 
 // MapLibre requests the tiles itself; Map's transformRequest adds the
-// credentials. null without a tile server.
-export const overlayTileUrl = (id: string) => tilesUrl(`${mapPath(id)}/{z}/{x}/{y}.png`);
+// credentials.
+export const overlayTileUrl = (o: OverlayVersion) => overlayFileUrl(o, '{z}/{x}/{y}.png');
 
 // Whether MapLibre's request for url goes to the tile server.
 export function isTileServerUrl(url: string): boolean {
@@ -164,8 +182,8 @@ type TileBounds = {
   maxZoom: number;
 };
 
-export const fetchOverlayBounds = async (id: string): Promise<OverlayBounds> => {
-  const b = await tilesJson<TileBounds>(`${mapPath(id)}/bounds`);
+export const fetchOverlayBounds = async (o: OverlayVersion): Promise<OverlayBounds> => {
+  const b = await tilesJson<TileBounds>(`${versionPath(o)}/bounds`);
   return {
     west: b.west,
     south: b.south,

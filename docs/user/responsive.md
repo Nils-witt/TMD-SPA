@@ -12,6 +12,18 @@ Settings also holds the theme.
 
 When the API can't be reached, the app goes read-only and keeps showing the last data: the missions, their logbooks and files are kept on the device. Writes are refused until it is back online. Patients, messages and AAO proposals are online only.
 
+### Maps offline
+
+The map keeps what it has shown: the base map's tiles for a day, and the tiles of a tile server overlay for as long as the overlay stays at its version. To have a whole overlay offline, including the parts you never looked at, download it: the download button beside the overlay in the map's Options (desktop) or in Settings → Map overlays (`/m`). While it runs it shows the progress; afterwards a check mark, or a warning when some tiles are missing, in which case the button fetches only the missing ones. The download goes on when you close the dialog, as long as the page stays open.
+
+When the tile server publishes a new version of an overlay, the map shows the new one and the stored tiles of the old one are deleted, so download it again. Overlays you no longer see, and all overlays when you log out, are deleted from the device; the base maps stay.
+
+### Storage
+
+The Storage section below the overlays (Map Options on the desktop, Settings on `/m`), and on the desktop the Storage widget (TMD-SPA → Storage, which also lists what uses the space: the app's files, each downloaded overlay version, each basemap server's tiles and the offline mission data, attachments and reports; each can be deleted, and the app loads it again when needed. Deleting the app files means the app starts only with a connection until its next update),
+
+**Reset app** (Reset App… in the Storage widget, Reset app under Session in `/m`'s Settings) deletes everything the app keeps in the browser: its service worker, caches, offline data and the settings stored on the device. You are signed out and the app starts as on its first visit; nothing on the server changes. Use it when the app misbehaves on a device or before handing the device on. shows how much of the browser's storage the app uses, offline data and maps included, and how much is available. By default the browser may delete it all when space runs low ("Best effort"). **Make persistent** asks the browser to keep it: Chrome and Edge decide on their own (an installed app is usually granted), Firefox asks you, Safari keeps the data of an app added to the home screen. A persistent app's data is deleted only by you or by logging out.
+
 ## Install as an app
 
 The app is a progressive web app: install it from the browser (Add to Home Screen on iOS). A service worker keeps the app's files, so it starts without a network. When a new version is found, a notice offers to reload.
