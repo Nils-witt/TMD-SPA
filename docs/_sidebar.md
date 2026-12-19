@@ -15,6 +15,7 @@
   - [Signing in](/user/README.md)
   - [The dashboard](/user/dashboard.md)
   - [Missions](/user/missions.md)
+  - [Map sketch](/user/sketch.md)
   - [Units and the AAO](/user/units.md)
   - [Patients and UHS](/user/patients.md)
   - [Messages](/user/messages.md)

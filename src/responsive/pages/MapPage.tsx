@@ -72,6 +72,7 @@ function MapPage() {
         onSelect={select}
         overlayControl={{ state: overlays, onChange: setOverlay }}
         onViewChange={saveMapView}
+        sketchEditable={false}
         onContextMenu={(at, p) => {
           openedAt.current = Date.now();
           actions.open(at, p);

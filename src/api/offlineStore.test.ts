@@ -6,10 +6,12 @@ import {
   getResource,
   hasDigest,
   keepContentOut,
+  loadSketchPending,
   putContent,
   putResource,
   putRow,
   readScope,
+  saveSketchPending,
   type Scope,
   writeScope,
 } from './offlineStore';
@@ -93,5 +95,20 @@ describe('contents', () => {
     expect(await getContent('/old')).toBeUndefined();
     expect(await getContent('/middle')).toBeDefined();
     expect(await getContent('/new')).toBeDefined();
+  });
+});
+
+describe('sketch change groups', () => {
+  it('keeps one per scope until it is cleared', async () => {
+    const pending = {
+      ops: [{ op: 'delete_shape' as const, id: 's1' }],
+      startedAt: 1,
+    };
+    await saveSketchPending('scope-a', pending);
+    expect(await loadSketchPending('scope-a')).toEqual(pending);
+    expect(await loadSketchPending('scope-b')).toBeUndefined();
+
+    await saveSketchPending('scope-a', null);
+    expect(await loadSketchPending('scope-a')).toBeUndefined();
   });
 });
