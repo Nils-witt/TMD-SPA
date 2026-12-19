@@ -13,6 +13,7 @@ import { requestAll } from './list';
 import { fileContentPath } from './logbook';
 import { missionUnitsPath } from './missionUnits';
 import { missionsPath } from './missions';
+import { sketchGroupsPath, sketchShapesPath } from './sketches';
 import { uhsListPath } from './uhs';
 import {
   deleteRow,
@@ -51,6 +52,8 @@ const listOf: Record<ReplicaTable, { path: string; key: string }> = {
   unit_types: { path: unitTypesPath, key: 'unit_types' },
   aao_rules: { path: aaoRulesPath, key: 'aao_rules' },
   aao_substitutions: { path: aaoSubstitutionsPath, key: 'aao_substitutions' },
+  sketch_shapes: { path: sketchShapesPath, key: 'sketch_shapes' },
+  sketch_groups: { path: sketchGroupsPath, key: 'sketch_groups' },
 };
 
 // A whole table, or for a scoped one the rows of one mission (log_entries,

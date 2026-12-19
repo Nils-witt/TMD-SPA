@@ -1,6 +1,7 @@
 import { type DBSchema, type IDBPDatabase, openDB, type StoreNames } from 'idb';
 import type { AuthConfig, Principal } from './auth';
 import { deleteOverlayCaches } from './mapCaches';
+import type { SketchOp } from './sketches';
 
 // What the app last loaded, so it can still be read while the API cannot be
 // reached, a reload or a new tab included. It belongs to one user: it is
@@ -48,6 +49,10 @@ export const tableIndex = {
   log_files: 'mission',
   tasks: 'mission',
   mission_units: 'mission',
+  // The tactical sketch of the session's scope (a session switch clears
+  // the replica).
+  sketch_shapes: null,
+  sketch_groups: null,
 } as const;
 
 export type ReplicaTable = keyof typeof tableIndex;
@@ -58,6 +63,9 @@ export const replicaTables = Object.keys(tableIndex) as ReplicaTable[];
 export type Scope = { table: ReplicaTable; index: string | null; value: string | null };
 
 type SyncRecord = Scope & { syncedAt: number };
+
+// The open change group of a sketch: edits collected but not yet sent.
+export type SketchPending = { ops: SketchOp[]; startedAt: number };
 type BlobRecord = { blob: Blob; size: number; savedAt: number };
 
 type Table<I extends Record<string, IDBValidKey> = Record<string, never>> = {
@@ -81,6 +89,11 @@ interface OfflineDB extends DBSchema {
   log_files: Table<{ mission: string; entry: string; digest: string }>;
   tasks: Table<{ mission: string }>;
   mission_units: Table<{ mission: string }>;
+  sketch_shapes: Table;
+  sketch_groups: Table;
+  // Key: the mission scope's ID, '' for Default. Never expires: it is
+  // unsaved work, dropped with the rest on sign-out.
+  sketch_pending: { key: string; value: SketchPending };
   // Key: the scope key (replica.ts).
   syncs: { key: string; value: SyncRecord };
   // Key: the lowercase hex SHA-256 of the content.
@@ -100,6 +113,7 @@ const allStores: StoreName[] = [
   'contents',
   'resources',
   'meta',
+  'sketch_pending',
 ];
 
 let db: Promise<IDBPDatabase<OfflineDB> | null> | null = null;
@@ -122,9 +136,15 @@ function createAao(d: IDBPDatabase<OfflineDB>) {
   d.createObjectStore('aao_substitutions', { keyPath: 'id' });
 }
 
+function createSketches(d: IDBPDatabase<OfflineDB>) {
+  d.createObjectStore('sketch_shapes', { keyPath: 'id' });
+  d.createObjectStore('sketch_groups', { keyPath: 'id' });
+  d.createObjectStore('sketch_pending');
+}
+
 // Null where IndexedDB is blocked (some private windows): no offline data.
 function open(): Promise<IDBPDatabase<OfflineDB> | null> {
-  db ??= openDB<OfflineDB>('universam-offline', 7, {
+  db ??= openDB<OfflineDB>('universam-offline', 8, {
     upgrade(d, oldVersion, _newVersion, tx) {
       if (oldVersion >= 2) {
         // Version 2 synced missions whole. Its record would clear the store
@@ -141,6 +161,8 @@ function open(): Promise<IDBPDatabase<OfflineDB> | null> {
         if (oldVersion < 6) createUhs(d);
         // Version 7 added the AAO's catalogs.
         if (oldVersion < 7) createAao(d);
+        // Version 8 added the tactical sketch.
+        if (oldVersion < 8) createSketches(d);
         return;
       }
       // Version 1 kept the mission domain per path and blobs per path. It
@@ -154,6 +176,7 @@ function open(): Promise<IDBPDatabase<OfflineDB> | null> {
       createScopes(d);
       createUhs(d);
       createAao(d);
+      createSketches(d);
       d.createObjectStore('log_entries', { keyPath: 'id' }).createIndex('mission', 'mission');
       const files = d.createObjectStore('log_files', { keyPath: 'id' });
       files.createIndex('mission', 'mission');
@@ -384,7 +407,7 @@ export const offlineUsage = () =>
     const partOf = (store: StoreName): OfflineUsagePart =>
       store === 'blobs' || store === 'contents'
         ? 'files'
-        : store === 'resources' || store === 'meta'
+        : store === 'resources' || store === 'meta' || store === 'sketch_pending'
           ? 'other'
           : 'missions';
     const tx = d.transaction(allStores, 'readonly');
@@ -452,3 +475,11 @@ export async function clearOffline(): Promise<void> {
     // Cache Storage refused, as in some private windows.
   }
 }
+
+export const loadSketchPending = (scope: string) => attempt((d) => d.get('sketch_pending', scope));
+
+export const saveSketchPending = (scope: string, pending: SketchPending | null) =>
+  attempt(async (d) => {
+    if (pending) await d.put('sketch_pending', pending, scope);
+    else await d.delete('sketch_pending', scope);
+  });

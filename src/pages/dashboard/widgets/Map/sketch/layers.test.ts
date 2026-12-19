@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { signImageId, sketchFeatures } from './layers';
+import type { GroupRow, ShapeRow } from './model';
+
+const shape = (id: string, patch: Partial<ShapeRow> = {}): ShapeRow => ({
+  id,
+  group_id: null,
+  name: id,
+  kind: 'point',
+  geometry: { type: 'Point', coordinates: [7, 50] },
+  color: '#ff0000',
+  fill: false,
+  radius: null,
+  sign: null,
+  ...patch,
+});
+const groups: GroupRow[] = [{ id: 'g', parent_id: null, name: 'G' }];
+const none = { shapes: [], groups: [] };
+const ids = (fc: ReturnType<typeof sketchFeatures>) => fc.features.map((f) => f.id);
+
+describe('sketchFeatures', () => {
+  it('leaves out hidden shapes and those in hidden groups', () => {
+    const shapes = [shape('a'), shape('b', { group_id: 'g' }), shape('c')];
+    expect(ids(sketchFeatures(shapes, groups, { shapes: ['c'], groups: ['g'] }, null))).toEqual([
+      'a',
+    ]);
+  });
+
+  it('leaves out what the editor draws, except signs', () => {
+    const sign = { grundzeichen: 'anlass' };
+    const shapes = [shape('a'), shape('s', { kind: 'sign', sign })];
+    const fc = sketchFeatures(shapes, groups, none, null, new Set(['a', 's']));
+    expect(ids(fc)).toEqual(['s']);
+    expect(fc.features[0]?.properties).toMatchObject({ image: signImageId(sign) });
+  });
+
+  it('marks the selected shape', () => {
+    const fc = sketchFeatures([shape('a'), shape('b')], groups, none, 'b');
+    expect(fc.features.map((f) => f.properties?.selected)).toEqual([false, true]);
+  });
+});

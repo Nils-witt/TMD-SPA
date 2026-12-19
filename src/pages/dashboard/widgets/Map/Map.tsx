@@ -39,6 +39,7 @@ import MapOptions from './MapOptions';
 import { parseZoom } from './selectionZoom';
 import { defaultOverlayState, parseOverlayStates, type OverlayState } from './overlayState';
 import { useWidgetState } from '../widgetState';
+import SketchOverlay from './sketch/SketchOverlay';
 
 // MapLibre looks for its worker next to its own module, which Vite bundles
 // away; point it at the worker file Vite serves as an asset instead.
@@ -214,6 +215,7 @@ export function MissionMap({
   onViewChange,
   onContextMenu,
   notice,
+  sketchEditable = true,
 }: WidgetProps & {
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -225,12 +227,16 @@ export function MissionMap({
   onContextMenu?: (at: Point, position: Coordinates) => void;
   // Shown with the map's own alerts.
   notice?: ReactNode;
+  // Without it the sketch offers View and Timeline only (/m).
+  sketchEditable?: boolean;
 }) {
   const { markers, selected, error } = useMapMarkers(options, selectedId);
   const { units, error: unitsError } = useMapUnits(options, selectedId);
   const mapStyles = useMapStyles();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
+  // The same map as state, for the sketch overlay's hooks.
+  const [mapInstance, setMapInstance] = useState<MapLibreMap | null>(null);
   const { overlays, error: overlaysError } = useOverlays();
   // Kept per dashboard widget, so a reload keeps each map's overlays.
   const [ownOverlayState, setOwnOverlayState] = useWidgetState<Record<string, OverlayState>>(
@@ -356,9 +362,11 @@ export function MissionMap({
     const resize = new ResizeObserver(() => m.resize());
     resize.observe(container.current);
     map.current = m;
+    setMapInstance(m);
     return () => {
       clearTimeout(pressTimer);
       resize.disconnect();
+      setMapInstance(null);
       m.remove();
       map.current = null;
     };
@@ -478,6 +486,7 @@ export function MissionMap({
       )}
       <div className={styles.mapFrame}>
         <div ref={container} className={styles.map} />
+        <SketchOverlay map={mapInstance} styleLoads={styleLoads} editable={sketchEditable} />
         <MapOptions
           selectionZoom={selectionZoom}
           onSelectionZoomChange={setSelectionZoom}
