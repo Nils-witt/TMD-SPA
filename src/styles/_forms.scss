@@ -29,6 +29,13 @@ textarea:where(:not([class*='Mui'], [class*='PrivateSwitchBase'])):focus {
   border-color: transparent;
 }
 
+// A range's track and fill reach into the padding while its thumb stops at the
+// content box, so 0 % still showed a filled stretch left of the thumb.
+input[type='range'] {
+  padding: 0;
+  border: 0;
+}
+
 input[type='color'] {
   width: 4rem;
   height: 2.75rem;

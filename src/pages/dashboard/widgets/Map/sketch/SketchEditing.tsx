@@ -229,7 +229,7 @@ export default function SketchEditing({
             <span>Opacity</span>
             <input
               type="range"
-              className={styles.grow}
+              className={styles.opacitySlider}
               min={0}
               max={1}
               step={0.05}
@@ -240,7 +240,9 @@ export default function SketchEditing({
               onKeyUp={commitOpacity}
               onBlur={commitOpacity}
             />
-            <output className={styles.muted}>{Math.round(fillOpacity * 100)}%</output>
+            <output className={`${styles.muted} ${styles.percent}`}>
+              {Math.round(fillOpacity * 100)}%
+            </output>
           </label>
         </section>
         {selected && (
