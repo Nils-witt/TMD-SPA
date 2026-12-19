@@ -170,7 +170,9 @@ export function useSketchEditor(o: Options): SketchEditor {
 
   const { map, styleLoads, active } = o;
   useEffect(() => {
-    if (!map || !active) return;
+    // Terra Draw adds its layers at start; the widget may reopen in Edit
+    // before the first style has loaded.
+    if (!map || !active || styleLoads === 0) return;
     const color = (f: GeoJSONStoreFeatures): HexColor =>
       isHex(f.properties.color) ? f.properties.color : (current.current.color as HexColor);
     const filled = (f: GeoJSONStoreFeatures) => {
@@ -259,7 +261,12 @@ export function useSketchEditor(o: Options): SketchEditor {
     td.on('select', (id) => onSelect(String(id)));
     td.on('deselect', () => onSelect(null));
     td.on('ready', () => setDraw(td));
-    td.start();
+    try {
+      td.start();
+    } catch {
+      // A new style is still loading; its style.load starts the editor anew.
+      return;
+    }
     const drafted = drafts.current;
     const stamped = stamps.current;
     return () => {
