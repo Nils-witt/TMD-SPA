@@ -122,6 +122,18 @@ export type SketchOp =
   | { op: 'put_group'; id: string; group: SketchGroupInput }
   | { op: 'delete_group'; id: string };
 
+// The wire form of an op: a put carries its id inside the shape or group.
+export function toWireOp(o: SketchOp) {
+  switch (o.op) {
+    case 'put_shape':
+      return { op: o.op, shape: { ...o.shape, id: o.id } };
+    case 'put_group':
+      return { op: o.op, group: { ...o.group, id: o.id } };
+    default:
+      return o;
+  }
+}
+
 export const maxSketchNameLength = 200;
 export const maxSketchGroupNameLength = 80;
 export const maxSketchDescriptionLength = 500;
@@ -190,7 +202,7 @@ export const sketchesApi = {
   commit: (description: string, ops: SketchOp[]) =>
     request<SketchState>(sketchChangesetsPath, {
       method: 'POST',
-      body: JSON.stringify({ description, ops }),
+      body: JSON.stringify({ description, ops: ops.map(toWireOp) }),
     }),
   clearHistory: () => request<void>(sketchHistoryPath, { method: 'DELETE' }),
 };
