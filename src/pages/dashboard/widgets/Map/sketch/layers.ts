@@ -14,6 +14,13 @@ export const sketchLayerIds = [
 ] as const;
 // The editor draws above these, the mission pins and units above all.
 
+// The lowest drawing layer, the sketch's or the editor's (prefixId
+// 'sketch-edit'): overlays go below it, so the drawing stays on top of them
+// whichever is added last.
+export function firstSketchLayer(map: Pick<MapLibreMap, 'getStyle'>): string | undefined {
+  return map.getStyle()?.layers?.find((l) => l.id.startsWith('sketch-'))?.id;
+}
+
 export const signImageId = (spec: SignSpec) => `sketch-sign:${signKey(spec)}`;
 
 type SketchFeature = Feature<Geometry, Record<string, string | number | boolean>>;

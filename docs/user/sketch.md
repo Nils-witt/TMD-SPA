@@ -1,6 +1,6 @@
 # Map sketch
 
-Each mission scope has one sketch: shapes, tactical signs and groups drawn over the Map widget. Everyone in the scope sees the same sketch, and changes show up live. Reading it needs `sketches.view`, drawing `sketches.edit` (which includes view).
+Each mission scope has one sketch: shapes, tactical signs and groups drawn over the Map widget. Everyone in the scope sees the same sketch, and changes show up live. The sketch is always drawn above the map overlays, and the mission pins and units above the sketch. Reading it needs `sketches.view`, drawing `sketches.edit` (which includes view).
 
 The buttons at the map's top left switch the mode:
 
@@ -28,8 +28,8 @@ If someone else changed a shape in the meantime, your change is refused and the 
 
 ## The shapes panel
 
-The panel at the top right lists the shapes **In view** with their length, area or position, and the **Groups** tree. In Edit mode you can create, rename and delete groups (a deleted group's content moves up) and move shapes and groups by dragging them or with each row's select. A click selects a shape.
+The panel at the top right lists the shapes **In view** (each with its colour, a sign with its symbol) with their length, area or position, and the **Groups** tree. In Edit mode you can create, rename and delete groups (a deleted group's content moves up) and move shapes and groups by dragging them onto a group, or onto the list to take them out of their group. A click on a shape selects it and zooms the map to it, beside the panel; a click on a group's name zooms to all its shapes.
 
-The eye button hides a shape or group, only for you and per scope; the mode bar's **hidden** button shows them all again. The arrow collapses the panel.
+The eye button hides a shape or group, only for you and per scope; the mode bar's **hidden** button shows them all again. The arrow collapses the panel. Drag the panel's bottom-left corner to resize it (or focus it and use the arrow keys); double-click the corner to go back to the default size. The size is kept in this browser.
 
 The **History** on the left lists the latest changes with who made them.

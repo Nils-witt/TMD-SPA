@@ -2,6 +2,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import type { SignSpec } from '@/api/sketches';
 import { normalizeSign } from '@/api/sketches';
 import type { Hidden } from './model';
+import { parsePanelSize } from './panelSize';
 
 // Per browser, not worth an API setting: what each user hides, their colour
 // presets and the sign they last drew. Every map of the window shares them.
@@ -115,3 +116,6 @@ const parseSign = (v: unknown): SignSpec => {
 
 // The sign last drawn or edited, which the next one starts from.
 export const useLastSign = () => usePref('universam.sketchSign', parseSign);
+
+// The shapes panel's size; null: its default, as tall as its content.
+export const usePanelSize = () => usePref('universam.sketchPanel', parsePanelSize);

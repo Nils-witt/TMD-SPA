@@ -17,6 +17,7 @@ import { defaultColors, isColor, maxColors, useColorPresets, useLastSign } from 
 import ShapeDialog from './ShapeDialog';
 import { signLabel, showsName } from './signs';
 import type { Sketch } from './useSketch';
+import ShapeMark from './ShapeMark';
 import styles from './Sketch.module.scss';
 
 const toolButtons: { tool: SketchTool; icon: string; label: string }[] = [
@@ -213,10 +214,7 @@ export default function SketchEditing({
           <section className={styles.stack} aria-label="Selected shape">
             <h3 className={styles.heading}>Selected</h3>
             <div className={styles.row}>
-              <span
-                className={styles.dot}
-                style={{ '--swatch': selected.color } as React.CSSProperties}
-              />
+              <ShapeMark shape={selected} />
               <strong className={`${styles.grow} ${styles.ellipsis}`} title={selected.name}>
                 {selected.name}
               </strong>

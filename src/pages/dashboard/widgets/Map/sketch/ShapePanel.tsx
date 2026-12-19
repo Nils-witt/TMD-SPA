@@ -1,5 +1,14 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { type DragEvent, useEffect, useMemo, useState } from 'react';
+import {
+  type DragEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+  type RefObject,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   maxSketchGroupNameLength,
   type SketchGroupInput,
@@ -9,7 +18,7 @@ import {
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { FieldRow, SectionText } from '@/components/form';
 import SymbolIcon from '@/components/symbols/SymbolIcon';
-import { type BBox, bboxOf, bboxesIntersect, measure } from './geometry';
+import { type BBox, bboxOf, bboxesIntersect, measure, unionBBox } from './geometry';
 import {
   canMoveGroup,
   type GroupNode,
@@ -23,6 +32,9 @@ import {
   toGroupInput,
   toShapeInput,
 } from './model';
+import { focusPadding, type PanelSize, resizePanel } from './panelSize';
+import { usePanelSize } from './prefs';
+import ShapeMark from './ShapeMark';
 import styles from './Sketch.module.scss';
 
 type Edits = {
@@ -43,6 +55,11 @@ type Props = {
 };
 
 type Tab = 'view' | 'groups';
+// A point fits any zoom; this is as close as a click takes the map.
+const focusMaxZoom = 18;
+
+// Every shape of the group and the groups below it.
+const groupShapes = (n: GroupNode): ShapeRow[] => [...n.shapes, ...n.groups.flatMap(groupShapes)];
 // What is dragged: a shape or a group, by id.
 type Dragged = { kind: 'shape' | 'group'; id: string };
 const dragType = 'application/x-universam-sketch';
@@ -86,6 +103,17 @@ export default function ShapePanel({
   const [naming, setNaming] = useState<{ id: string; group: SketchGroupInput } | null>(null);
   const [deleting, setDeleting] = useState<GroupRow | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const panel = useRef<HTMLElement>(null);
+  const resize = usePanelResize(panel);
+
+  // Fits the map to a shape or group, beside the panel.
+  const zoomTo = (box: BBox | null) => {
+    if (!map || !box) return;
+    const frame = map.getContainer().getBoundingClientRect();
+    const p = panel.current?.getBoundingClientRect();
+    const covered = p ? Math.max(0, frame.right - p.left) : 0;
+    map.fitBounds(box, { padding: focusPadding(frame, covered), maxZoom: focusMaxZoom });
+  };
 
   if (!open) {
     return (
@@ -150,37 +178,6 @@ export default function ShapePanel({
         }
       : {};
 
-  // Groups a shape or group may move into; a group not into itself or below.
-  const targets = (d: Dragged) =>
-    view.groups.filter((g) => d.kind === 'shape' || canMoveGroup(view.groups, d.id, g.id));
-
-  const moveSelect = (d: Dragged, current: string | null, label: string) => (
-    <select
-      aria-label={`Move ${label} to group`}
-      title="Move to group"
-      value={current ?? ''}
-      onChange={(e) => {
-        const to = e.target.value || null;
-        if (d.kind === 'shape') {
-          const s = view.shapes.find((x) => x.id === d.id);
-          if (s) moveShape(s, to);
-        } else {
-          const g = view.groups.find((x) => x.id === d.id);
-          if (g) moveGroup(g, to);
-        }
-      }}
-    >
-      <option value="">No group</option>
-      {targets(d)
-        .filter((g) => g.id !== d.id)
-        .map((g) => (
-          <option key={g.id} value={g.id}>
-            {g.name}
-          </option>
-        ))}
-    </select>
-  );
-
   const eye = (kind: 'shapes' | 'groups', id: string, name: string, isHidden: boolean) => (
     <button
       type="button"
@@ -207,9 +204,16 @@ export default function ShapePanel({
           type="button"
           className={styles.itemButton}
           aria-current={s.id === selectedId}
-          onClick={() => onSelect(s.id === selectedId ? null : s.id)}
+          onClick={() => {
+            if (s.id === selectedId) {
+              onSelect(null);
+              return;
+            }
+            onSelect(s.id);
+            zoomTo(bboxOf(s.geometry));
+          }}
         >
-          <span className={styles.dot} style={{ '--swatch': s.color } as React.CSSProperties} />
+          <ShapeMark shape={s} />
           <span className={`${styles.grow} ${styles.ellipsis}`} title={s.name}>
             {s.name}
             {!inTree && (
@@ -220,7 +224,6 @@ export default function ShapePanel({
             )}
           </span>
         </button>
-        {inTree && edits && moveSelect({ kind: 'shape', id: s.id }, s.group_id, s.name)}
         {eye('shapes', s.id, s.name, hidden.shapes.includes(s.id))}
       </li>
     );
@@ -237,13 +240,17 @@ export default function ShapePanel({
         {...dragProps({ kind: 'group', id: g.id })}
         {...dropProps(g.id)}
       >
-        <SymbolIcon name="folder" />
-        <span className={`${styles.grow} ${styles.ellipsis}`} title={g.name}>
-          {g.name}
-        </span>
+        <button
+          type="button"
+          className={styles.itemButton}
+          title={`Zoom to ${g.name}`}
+          onClick={() => zoomTo(unionBBox(groupShapes(n).map((x) => bboxOf(x.geometry))))}
+        >
+          <SymbolIcon name="folder" />
+          <span className={`${styles.grow} ${styles.ellipsis}`}>{g.name}</span>
+        </button>
         {edits && (
           <>
-            {moveSelect({ kind: 'group', id: g.id }, g.parent_id, g.name)}
             <button
               type="button"
               className={styles.iconButton}
@@ -272,7 +279,12 @@ export default function ShapePanel({
   };
 
   return (
-    <aside className={styles.panel} aria-label="Shapes">
+    <aside
+      ref={panel}
+      className={styles.panel}
+      aria-label="Shapes"
+      style={resize.size ? { width: resize.size.width, height: resize.size.height } : undefined}
+    >
       <div className={styles.tabs} role="tablist">
         <button
           type="button"
@@ -332,11 +344,6 @@ export default function ShapePanel({
             {tree.shapes.map((s) => shapeItem(s, 0, true))}
           </ul>
         )}
-        {tab === 'groups' && edits && (
-          <p className={styles.muted}>
-            Drag a shape or group onto a group, or onto the list to take it out of its group.
-          </p>
-        )}
       </div>
       {naming && edits && (
         <GroupNameDialog
@@ -365,6 +372,13 @@ export default function ShapePanel({
           onCancel={() => setDeleting(null)}
         />
       )}
+      <button
+        type="button"
+        className={styles.resizer}
+        aria-label="Resize shapes panel"
+        title="Drag or use the arrow keys to resize; double-click for the default size"
+        {...resize.handle}
+      />
     </aside>
   );
 }
@@ -408,4 +422,77 @@ function GroupNameDialog({
       }
     />
   );
+}
+
+// What the map leaves free beside the panel, as its CSS max-width and
+// max-height say (100% less 4rem and 4.5rem).
+function freeSize(panel: HTMLElement): PanelSize {
+  const frame = panel.offsetParent;
+  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  if (!(frame instanceof HTMLElement)) return { width: Infinity, height: Infinity };
+  return { width: frame.clientWidth - 4 * rem, height: frame.clientHeight - 4.5 * rem };
+}
+
+const shownSize = (panel: HTMLElement): PanelSize => {
+  const r = panel.getBoundingClientRect();
+  return { width: r.width, height: r.height };
+};
+
+// The bottom-left corner's handle. A drag is kept here and stored once it
+// ends, so localStorage is not written on every move.
+function usePanelResize(panel: RefObject<HTMLElement | null>) {
+  const [stored, setStored] = usePanelSize();
+  const [dragged, setDragged] = useState<PanelSize | null>(null);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    start: PanelSize;
+    max: PanelSize;
+    last: PanelSize;
+  } | null>(null);
+
+  const end = (e: PointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    e.currentTarget.releasePointerCapture(e.pointerId);
+    setStored(d.last);
+    setDragged(null);
+  };
+
+  const handle = {
+    onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      const p = panel.current;
+      if (!p || e.button !== 0) return;
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const start = shownSize(p);
+      drag.current = { x: e.clientX, y: e.clientY, start, max: freeSize(p), last: start };
+    },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => {
+      const d = drag.current;
+      if (!d) return;
+      d.last = resizePanel(d.start, e.clientX - d.x, e.clientY - d.y, d.max);
+      setDragged(d.last);
+    },
+    onPointerUp: end,
+    onPointerCancel: end,
+    onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+      const p = panel.current;
+      const step = e.shiftKey ? 64 : 16;
+      const move: Record<string, [number, number]> = {
+        ArrowLeft: [-step, 0],
+        ArrowRight: [step, 0],
+        ArrowUp: [0, -step],
+        ArrowDown: [0, step],
+      };
+      const delta = move[e.key];
+      if (!p || !delta) return;
+      e.preventDefault();
+      setStored(resizePanel(shownSize(p), delta[0], delta[1], freeSize(p)));
+    },
+    onDoubleClick: () => setStored(null),
+  };
+
+  return { size: dragged ?? stored, handle };
 }

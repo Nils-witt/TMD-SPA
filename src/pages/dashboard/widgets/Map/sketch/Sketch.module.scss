@@ -186,6 +186,34 @@
   }
 }
 
+// The bottom-left corner, the one that moves, as the panel is pinned top
+// right.
+.resizer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0 0 0 8px;
+  background: linear-gradient(
+    45deg,
+    var(--text-secondary) 0 1.5px,
+    transparent 1.5px 4px,
+    var(--text-secondary) 4px 5.5px,
+    transparent 5.5px
+  );
+  cursor: nesw-resize;
+  opacity: 0.5;
+  touch-action: none;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+}
+
 .tabs {
   display: flex;
   padding: 2px;
@@ -196,7 +224,8 @@
 .panelBody {
   flex: 1;
   min-height: 0;
-  padding: 0.25rem;
+  // Room below the last row for the resize handle.
+  padding: 0.25rem 0.25rem 1rem;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -255,8 +284,18 @@
   flex: none;
   width: 0.625rem;
   height: 0.625rem;
+  // Centred in a sign's width, so the names line up.
+  margin-inline: 0.5625rem;
   border-radius: 50%;
   background: var(--swatch);
+}
+
+// As tall as the row allows; wide signs keep their shape.
+.signMark {
+  flex: none;
+  width: 1.75rem;
+  height: 1.25rem;
+  object-fit: contain;
 }
 
 .timeline {

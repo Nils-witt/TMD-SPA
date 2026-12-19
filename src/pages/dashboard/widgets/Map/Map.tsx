@@ -39,6 +39,7 @@ import MapOptions from './MapOptions';
 import { parseZoom } from './selectionZoom';
 import { defaultOverlayState, parseOverlayStates, type OverlayState } from './overlayState';
 import { useWidgetState } from '../widgetState';
+import { firstSketchLayer } from './sketch/layers';
 import SketchOverlay from './sketch/SketchOverlay';
 
 // MapLibre looks for its worker next to its own module, which Vite bundles
@@ -184,7 +185,7 @@ function applyOverlays(
         });
       }
       if (!m.getLayer(key)) {
-        m.addLayer({ id: key, type: 'raster', source: key });
+        m.addLayer({ id: key, type: 'raster', source: key }, firstSketchLayer(m));
       }
       m.setPaintProperty(key, 'raster-opacity', s.opacity);
     } else {

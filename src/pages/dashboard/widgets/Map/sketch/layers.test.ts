@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { signImageId, sketchFeatures } from './layers';
+import { firstSketchLayer, signImageId, sketchFeatures } from './layers';
 import type { GroupRow, ShapeRow } from './model';
 
 const shape = (id: string, patch: Partial<ShapeRow> = {}): ShapeRow => ({
@@ -37,5 +37,29 @@ describe('sketchFeatures', () => {
   it('marks the selected shape', () => {
     const fc = sketchFeatures([shape('a'), shape('b')], groups, none, 'b');
     expect(fc.features.map((f) => f.properties?.selected)).toEqual([false, true]);
+  });
+});
+
+describe('firstSketchLayer', () => {
+  const mapWith = (ids: string[]) => ({
+    getStyle: () =>
+      ({
+        version: 8,
+        sources: {},
+        layers: ids.map((id) => ({ id, type: 'raster', source: 'x' })),
+      }) as never,
+  });
+
+  it('names the lowest sketch or editor layer', () => {
+    expect(
+      firstSketchLayer(mapWith(['base', 'overlay:a', 'sketch-fill', 'sketch-edit-point'])),
+    ).toBe('sketch-fill');
+    expect(firstSketchLayer(mapWith(['base', 'sketch-edit-polygon', 'sketch-fill']))).toBe(
+      'sketch-edit-polygon',
+    );
+  });
+
+  it('is undefined without a drawing, so overlays go on top', () => {
+    expect(firstSketchLayer(mapWith(['base', 'overlay:a']))).toBeUndefined();
   });
 });
