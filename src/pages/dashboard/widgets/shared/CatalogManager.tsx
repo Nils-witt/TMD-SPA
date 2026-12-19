@@ -24,6 +24,7 @@ import {
 import { DeleteIcon } from '@/components/icons';
 import Spinner from '@/components/Spinner';
 import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext';
+import { scopeIndent, scopeParentChoices, scopeTreeOrder } from '@/data/scopeTree';
 import { formatTime } from './logbookEntries';
 import styles from './CatalogManager.module.scss';
 
@@ -49,6 +50,9 @@ type Props<T extends CatalogEntry> = {
   chat?: boolean;
   // With the type per entry, testing, training or production (scopes).
   scopeType?: boolean;
+  // Entries nest below a parent of the same catalog (scopes' parent_id):
+  // listed as a tree, with a Parent column.
+  nested?: boolean;
   // Further buttons per entry, before History (mission types' AAO rule).
   rowActions?: (entry: T) => ReactNode;
 };
@@ -62,6 +66,28 @@ const descriptionOf = (t: CatalogEntry) =>
 const transportOf = (t: CatalogEntry) => 'transport_request' in t && t.transport_request === true;
 
 const chatOf = (t: CatalogEntry) => 'chat_enabled' in t && t.chat_enabled === true;
+
+const nestedParentOf = (t: CatalogEntry) =>
+  'parent_id' in t && typeof t.parent_id === 'string' ? t.parent_id : '';
+
+// The entries one may be put below, indented in tree order ('' is the top
+// level). The current parent stays offered even if it no longer qualifies.
+function nestedParentOptions(all: readonly CatalogEntry[], moving?: CatalogEntry): ReactNode {
+  const allowed = new Set(scopeParentChoices(all, moving).map((s) => s.id));
+  const current = moving ? nestedParentOf(moving) : '';
+  return (
+    <>
+      <option value="">(top level)</option>
+      {scopeTreeOrder(all)
+        .filter(({ scope }) => allowed.has(scope.id) || scope.id === current)
+        .map(({ scope, depth }) => (
+          <option key={scope.id} value={scope.id}>
+            {scopeIndent(depth) + scope.name}
+          </option>
+        ))}
+    </>
+  );
+}
 
 const scopeTypeOptions = scopeTypes.map((t) => (
   <option key={t} value={t}>
@@ -86,6 +112,7 @@ function CatalogManager<T extends CatalogEntry>({
   transport = false,
   chat = false,
   scopeType = false,
+  nested = false,
   rowActions,
 }: Props<T>) {
   const { openWidget } = useWidgetWindows();
@@ -96,18 +123,23 @@ function CatalogManager<T extends CatalogEntry>({
     const id = parentId(t);
     return parents?.collection.byId.get(id)?.name ?? '';
   };
-  // Grouped by parent, entries of a deleted parent last.
-  const rows = collection.items.toSorted((a, b) => {
-    if (parents) {
-      const pa = parentName(a);
-      const pb = parentName(b);
-      if (pa !== pb) return pa === '' ? 1 : pb === '' ? -1 : pa.localeCompare(pb);
-    }
-    return byName(a, b);
-  });
+  // Grouped by parent, entries of a deleted parent last; nested ones as a tree.
+  const rows: { entry: T; depth: number }[] = nested
+    ? scopeTreeOrder(collection.items).map(({ scope, depth }) => ({ entry: scope, depth }))
+    : collection.items
+        .toSorted((a, b) => {
+          if (parents) {
+            const pa = parentName(a);
+            const pb = parentName(b);
+            if (pa !== pb) return pa === '' ? 1 : pb === '' ? -1 : pa.localeCompare(pb);
+          }
+          return byName(a, b);
+        })
+        .map((entry) => ({ entry, depth: 0 }));
   const columns =
     3 +
     (parents ? 1 : 0) +
+    (nested ? 1 : 0) +
     (describe ? 1 : 0) +
     (transport ? 1 : 0) +
     (chat ? 1 : 0) +
@@ -135,6 +167,7 @@ function CatalogManager<T extends CatalogEntry>({
         transport={transport}
         chat={chat}
         scopeType={scopeType}
+        nestedIn={nested ? collection.items : undefined}
         create={async (input) => {
           await api.create(input);
           await collection.reload();
@@ -149,6 +182,7 @@ function CatalogManager<T extends CatalogEntry>({
               <tr>
                 {parents && <th>{parents.label}</th>}
                 <th>Name</th>
+                {nested && <th>Parent</th>}
                 {describe && <th>Description</th>}
                 {transport && <th title="Offered for UHS transport requests">Transport</th>}
                 {chat && <th title="Messages can be sent in the scope">Chat</th>}
@@ -167,10 +201,12 @@ function CatalogManager<T extends CatalogEntry>({
                   </td>
                 </tr>
               )}
-              {rows.map((t) => (
+              {rows.map(({ entry: t, depth }) => (
                 <EntryRow
                   key={t.id}
                   entry={t}
+                  depth={depth}
+                  nestedIn={nested ? collection.items : undefined}
                   parents={parents}
                   describe={describe}
                   transport={transport}
@@ -220,6 +256,7 @@ function CreateEntry({
   transport,
   chat,
   scopeType,
+  nestedIn,
   create,
 }: {
   noun: string;
@@ -228,10 +265,13 @@ function CreateEntry({
   transport: boolean;
   chat: boolean;
   scopeType: boolean;
+  // The entries a new one may nest below.
+  nestedIn?: readonly CatalogEntry[];
   create: (input: CatalogInput) => Promise<void>;
 }) {
   const [name, setName] = useState('');
   const [parent, setParent] = useState('');
+  const [nestedParent, setNestedParent] = useState('');
   const [description, setDescription] = useState('');
   const [transportRequest, setTransportRequest] = useState(false);
   const [chatEnabled, setChatEnabled] = useState(false);
@@ -240,6 +280,9 @@ function CreateEntry({
   const [error, setError] = useState<string | null>(null);
   const id = useId();
   const offline = useOffline();
+  // A sub scope takes its parent's type.
+  const nestedParentEntry = nestedIn?.find((t) => t.id === nestedParent);
+  const shownType = nestedParentEntry ? scopeTypeOf(nestedParentEntry) : type;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -251,7 +294,8 @@ function CreateEntry({
       if (describe) input.description = description.trim();
       if (transport) input.transport_request = transportRequest;
       if (chat) input.chat_enabled = chatEnabled;
-      if (scopeType) input.type = type;
+      if (nestedParentEntry) input.parent_id = nestedParentEntry.id;
+      else if (scopeType) input.type = type;
       await create(input);
       setName('');
       setDescription('');
@@ -300,6 +344,18 @@ function CreateEntry({
             required
           />
         </FieldRow>
+        {nestedIn && (
+          <FieldRow id={`${id}-nested-parent`} label="Parent">
+            <select
+              id={`${id}-nested-parent`}
+              className="grow"
+              value={nestedParent}
+              onChange={(e) => setNestedParent(e.target.value)}
+            >
+              {nestedParentOptions(nestedIn)}
+            </select>
+          </FieldRow>
+        )}
         {describe && (
           <FieldRow id={`${id}-description`} label="Description">
             <textarea
@@ -342,8 +398,10 @@ function CreateEntry({
             <select
               id={`${id}-type`}
               className="grow"
-              value={type}
+              value={shownType}
               onChange={(e) => setType(e.target.value as ScopeType)}
+              disabled={nestedParentEntry !== undefined}
+              title={nestedParentEntry ? 'A sub scope has the type of its parent' : undefined}
             >
               {scopeTypeOptions}
             </select>
@@ -358,6 +416,10 @@ function CreateEntry({
 
 type EntryRowProps = {
   entry: CatalogEntry;
+  // Its level in a nested catalog, 0 at the top.
+  depth: number;
+  // The entries it may nest below (nested catalogs only).
+  nestedIn?: readonly CatalogEntry[];
   parents?: Parents;
   describe: boolean;
   transport: boolean;
@@ -375,6 +437,8 @@ type EntryRowProps = {
 // form cannot wrap a table row.
 function EntryRow({
   entry,
+  depth,
+  nestedIn,
   parents,
   describe,
   transport,
@@ -389,6 +453,7 @@ function EntryRow({
   const [edit, setEdit] = useState<{
     name: string;
     parent: string;
+    nestedParent: string;
     description: string;
     transport: boolean;
     chat: boolean;
@@ -403,6 +468,9 @@ function EntryRow({
     const input: Partial<CatalogInput> = {};
     if (edit.name.trim() !== entry.name) input.name = edit.name.trim();
     if (parents && edit.parent !== parentId(entry)) input.group_id = edit.parent;
+    if (nestedIn && edit.nestedParent !== nestedParentOf(entry)) {
+      input.parent_id = edit.nestedParent || null;
+    }
     if (describe && edit.description.trim() !== descriptionOf(entry)) {
       input.description = edit.description.trim();
     }
@@ -456,9 +524,27 @@ function EntryRow({
             required
           />
         ) : (
-          entry.name
+          <span style={depth > 0 ? { paddingLeft: `${depth * 1.25}rem` } : undefined}>
+            {entry.name}
+          </span>
         )}
       </td>
+      {nestedIn && (
+        <td>
+          {edit ? (
+            <select
+              form={formId}
+              aria-label="Parent"
+              value={edit.nestedParent}
+              onChange={(e) => setEdit({ ...edit, nestedParent: e.target.value })}
+            >
+              {nestedParentOptions(nestedIn, entry)}
+            </select>
+          ) : (
+            (nestedIn.find((t) => t.id === nestedParentOf(entry))?.name ?? '')
+          )}
+        </td>
+      )}
       {describe && (
         <td className={styles.description}>
           {edit ? (
@@ -531,6 +617,7 @@ function EntryRow({
                 setEdit({
                   name: entry.name,
                   parent: parentId(entry),
+                  nestedParent: nestedParentOf(entry),
                   description: descriptionOf(entry),
                   transport: transportOf(entry),
                   chat: chatOf(entry),

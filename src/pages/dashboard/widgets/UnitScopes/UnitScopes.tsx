@@ -108,9 +108,9 @@ function UnitScopes({ options }: WidgetProps) {
   const scopeChoices = (
     <>
       <option value={defaultScope}>{scopeOptionLabel({ name: defaultScopeName })}</option>
-      {sortedScopes.map((s) => (
+      {sortedScopes.map(({ scope: s, label }) => (
         <option key={s.id} value={s.id}>
-          {scopeOptionLabel(s)}
+          {label}
         </option>
       ))}
     </>

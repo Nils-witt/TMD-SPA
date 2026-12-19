@@ -11,6 +11,7 @@ import {
 } from '@/api/sessions';
 import Alert from '@/components/Alert';
 import Spinner from '@/components/Spinner';
+import { scopeIndent, scopeTreeOrder } from '@/data/scopeTree';
 import { defaultScopeName, scopeOptionLabel } from '@/data/selectedScope';
 import styles from './SessionPicker.module.scss';
 
@@ -30,8 +31,16 @@ type Props = {
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 // An empty scope ID is the Default scope (missions and units without one).
-const scopeLabel = (s: ScopeChoice) =>
-  scopeOptionLabel(s.id === '' ? { name: defaultScopeName } : s);
+// Default first, then the scopes as a tree, sub scopes indented.
+const scopeOptions = (scopes: readonly ScopeChoice[]) => [
+  ...scopes
+    .filter((s) => s.id === '')
+    .map((s) => ({ id: s.id, label: scopeOptionLabel({ name: defaultScopeName }) })),
+  ...scopeTreeOrder(scopes.filter((s) => s.id !== '')).map(({ scope, depth }) => ({
+    id: scope.id,
+    label: scopeIndent(depth) + scopeOptionLabel(scope),
+  })),
+];
 
 // Picks the user function and mission scope to work as. Without any function
 // to choose the user cannot sign in.
@@ -128,9 +137,9 @@ export function SessionChooser({ principal, onChoose, current, secondary, notice
           disabled={busy || fixed !== undefined}
           title={fixed !== undefined ? 'An UHS function works in the scope of its UHS.' : undefined}
         >
-          {choices.scopes.map((s) => (
+          {scopeOptions(choices.scopes).map((s) => (
             <option key={s.id} value={s.id}>
-              {scopeLabel(s)}
+              {s.label}
             </option>
           ))}
         </select>
@@ -138,7 +147,7 @@ export function SessionChooser({ principal, onChoose, current, secondary, notice
       <p className={styles.description}>
         {selected?.uhs
           ? `You see and change only the patients in the UHS ${selected.uhs.name}.`
-          : 'You see and change only the missions, patients and units of this scope.'}
+          : 'You see and change only the missions, patients and units of this scope and its sub scopes.'}
       </p>
       {error && <Alert severity="error">{error}</Alert>}
       <div className={styles.actions}>
