@@ -24,6 +24,13 @@ export type SketchKind = (typeof sketchKinds)[number];
 export const isSketchArea = (k: SketchKind) =>
   k === 'polygon' || k === 'rectangle' || k === 'circle' || k === 'freehand';
 
+// What the API stores when a write leaves the opacity out.
+export const defaultFillOpacity = 0.25;
+
+// Rows replicated, and snapshots taken, before the opacity existed lack it.
+export const fillOpacityOf = (s: { fill_opacity?: number }) =>
+  typeof s.fill_opacity === 'number' ? s.fill_opacity : defaultFillOpacity;
+
 export type Position = [number, number];
 export type SketchGeometry =
   | { type: 'Point'; coordinates: Position }
@@ -59,6 +66,9 @@ export type SketchShapeInput = {
   color: string;
   // Areas only.
   fill: boolean;
+  // How opaque an area's fill is drawn, 0 to 1. Optional on writes for older
+  // clients; rows replicated before it existed lack it (defaultFillOpacity).
+  fill_opacity: number;
   // A circle's radius in metres, null for other kinds.
   radius: number | null;
   // Signs only.
@@ -75,7 +85,7 @@ export type SketchChange = { action: string; id: string; name: string };
 
 export type SketchHistoryEntry = {
   id: string;
-  // created, moved, reshaped, recoloured, filled, unfilled, renamed,
+  // created, moved, reshaped, recoloured, filled, unfilled, opacity_changed, renamed,
   // sign_changed, grouped, deleted, group_created, group_renamed,
   // group_moved, group_deleted, cleared, changeset, changes.
   action: string;
@@ -227,6 +237,7 @@ export const sketchActionLabels: Record<string, string> = {
   recoloured: 'Recoloured',
   filled: 'Filled',
   unfilled: 'Unfilled',
+  opacity_changed: 'Opacity changed',
   renamed: 'Renamed',
   sign_changed: 'Sign changed',
   grouped: 'Grouped',

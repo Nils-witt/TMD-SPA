@@ -14,9 +14,9 @@ On `/m` the map has View and Timeline only.
 
 The tools on the left draw a point, line, polygon, rectangle, circle, freehand line or **tactical sign**. After drawing, name the shape; Cancel removes it. A sign opens the sign editor with a live preview, which offers only the parts its base shape shows and starts from the last sign you made.
 
-Pick a colour from the presets or the custom picker. The palette button edits the presets (1 to 16 colours, kept in this browser) and resets them. **Fill areas** fills polygons, rectangles and circles.
+Pick a colour from the presets or the custom picker. The palette button edits the presets (1 to 16 colours, kept in this browser) and resets them. **Fill areas** fills polygons, rectangles and circles, and **Opacity** sets how opaque the fill is drawn (everyone sees the same).
 
-With the **Select** tool, click a shape to move it, drag its points or resize it. The selected shape shows on the left with its length, area or position: Rename (Edit for a sign), Delete (or the Delete key), and a click on a colour or Fill changes it. Escape deselects.
+With the **Select** tool, click a shape to move it, drag its points or resize it. The selected shape shows on the left with its length, area or position: Rename (Edit for a sign), Delete (or the Delete key), and a click on a colour or Fill changes it; for a selected area the Opacity slider starts from its own, and letting go of it changes it. Escape deselects.
 
 **Clear all** deletes every shape and group after asking.
 

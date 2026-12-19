@@ -13,12 +13,19 @@ import {
   TerraDrawSelectMode,
 } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
-import { type SketchGeometry, type SketchKind, isSketchArea, uuidv7 } from '@/api/sketches';
+import {
+  type SketchGeometry,
+  type SketchKind,
+  fillOpacityOf,
+  isSketchArea,
+  uuidv7,
+} from '@/api/sketches';
 import { centerOf, distance } from './geometry';
 import type { ShapeRow } from './model';
 
 // The tools of the sidebar: Terra Draw's mode names, a sign being a point
 // mode of its own name.
+
 export const sketchTools = [
   'select',
   'point',
@@ -30,6 +37,10 @@ export const sketchTools = [
   'sign',
 ] as const;
 export type SketchTool = (typeof sketchTools)[number];
+
+// Terra Draw would draw a selected sign's point over its image.
+const visibleUnlessSign = (f: { properties: Record<string, unknown> }) =>
+  f.properties.mode === 'sign' ? 0 : 1;
 
 const kindOfMode: Record<string, SketchKind> = {
   point: 'point',
@@ -76,6 +87,8 @@ type Options = {
   tool: SketchTool;
   color: string;
   fill: boolean;
+  // For shapes being drawn, which have no stored opacity yet.
+  fillOpacity: number;
   selectedId: string | null;
   onDrawn: (shape: DrawnShape) => void;
   onEdited: (shape: DrawnShape) => void;
@@ -93,7 +106,7 @@ const isHex = (v: unknown): v is HexColor => typeof v === 'string' && v.startsWi
 const toGeometry = (f: GeoJSONStoreFeatures) => f.geometry as SketchGeometry;
 
 // What decides whether a stored shape must be put into Terra Draw again.
-const stamp = (s: ShapeRow) => JSON.stringify([s.geometry, s.color, s.fill]);
+const stamp = (s: ShapeRow) => JSON.stringify([s.geometry, s.color, s.fill, fillOpacityOf(s)]);
 
 const toFeature = (s: ShapeRow): GeoJSONStoreFeatures => ({
   type: 'Feature',
@@ -103,6 +116,7 @@ const toFeature = (s: ShapeRow): GeoJSONStoreFeatures => ({
     mode: modeOfKind[s.kind],
     color: s.color,
     fill: s.fill,
+    opacity: fillOpacityOf(s),
     ...(s.kind === 'circle' && s.radius ? { radiusKilometers: s.radius / 1000 } : {}),
   },
 });
@@ -117,9 +131,19 @@ export function useSketchEditor(o: Options): SketchEditor {
   const [draw, setDraw] = useState<TerraDraw | null>(null);
   const [owned, setOwned] = useState<ReadonlySet<string>>(noIds);
   // Read by Terra Draw's style functions, which a re-render does not reach.
-  const current = useRef({ color: o.color, fill: o.fill, selectedId: o.selectedId });
+  const current = useRef({
+    color: o.color,
+    fill: o.fill,
+    fillOpacity: o.fillOpacity,
+    selectedId: o.selectedId,
+  });
   useLayoutEffect(() => {
-    current.current = { color: o.color, fill: o.fill, selectedId: o.selectedId };
+    current.current = {
+      color: o.color,
+      fill: o.fill,
+      fillOpacity: o.fillOpacity,
+      selectedId: o.selectedId,
+    };
   });
   // Each stored shape's stamp as last put into Terra Draw.
   const stamps = useRef(new Map<string, string>());
@@ -149,10 +173,11 @@ export function useSketchEditor(o: Options): SketchEditor {
     if (!map || !active) return;
     const color = (f: GeoJSONStoreFeatures): HexColor =>
       isHex(f.properties.color) ? f.properties.color : (current.current.color as HexColor);
-    const filled = (f: GeoJSONStoreFeatures) =>
-      (typeof f.properties.fill === 'boolean' ? f.properties.fill : current.current.fill)
-        ? 0.25
-        : 0;
+    const filled = (f: GeoJSONStoreFeatures) => {
+      const { fill, opacity } = f.properties;
+      if (!(typeof fill === 'boolean' ? fill : current.current.fill)) return 0;
+      return typeof opacity === 'number' ? opacity : current.current.fillOpacity;
+    };
     const polygonStyles = {
       fillColor: color,
       fillOpacity: filled,
@@ -198,6 +223,8 @@ export function useSketchEditor(o: Options): SketchEditor {
             selectedPointWidth: 8,
             selectedPointOutlineColor: '#ffffff',
             selectedPointOutlineWidth: 2,
+            selectedPointOpacity: visibleUnlessSign,
+            selectedPointOutlineOpacity: visibleUnlessSign,
             selectionPointColor: '#ffffff',
             selectionPointOutlineColor: '#000000',
             selectionPointOutlineWidth: 1,
@@ -215,15 +242,11 @@ export function useSketchEditor(o: Options): SketchEditor {
             pointOutlineWidth: 2,
           },
         }),
-        // The sign's image is the map layer's; this is its handle.
+        // The sign's image is the map layer's, which also marks it selected:
+        // its point is only a handle, picked by distance, so it is not drawn.
         new TerraDrawPointMode({
           modeName: 'sign',
-          styles: {
-            pointColor: '#ffffff',
-            pointWidth: 4,
-            pointOutlineColor: '#000000',
-            pointOutlineWidth: 1,
-          },
+          styles: { pointOpacity: 0, pointOutlineOpacity: 0 },
         }),
         new TerraDrawLineStringMode({ styles: { lineStringColor: color, lineStringWidth: 3 } }),
         new TerraDrawPolygonMode({ styles: polygonStyles }),
@@ -280,6 +303,7 @@ export function useSketchEditor(o: Options): SketchEditor {
         draw.updateFeatureProperties(s.id, {
           color: s.color,
           fill: isSketchArea(s.kind) && s.fill,
+          opacity: fillOpacityOf(s),
         });
       } else {
         add.push(toFeature(s));

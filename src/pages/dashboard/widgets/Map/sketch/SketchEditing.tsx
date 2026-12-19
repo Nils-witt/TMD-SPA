@@ -1,6 +1,8 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useEffect, useId, useMemo, useState } from 'react';
 import {
+  defaultFillOpacity,
+  fillOpacityOf,
   isSketchArea,
   maxSketchDescriptionLength,
   sketchActionLabels,
@@ -67,11 +69,19 @@ export default function SketchEditing({
   const [presets, setPresets] = useColorPresets();
   const [color, setColor] = useState<string>(presets[0] ?? defaultColors[0]);
   const [fill, setFill] = useState(true);
+  const [fillOpacity, setFillOpacity] = useState(defaultFillOpacity);
   const [lastSign, setLastSign] = useLastSign();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [description, setDescription] = useState('');
   const selected = sketch.view.shapes.find((s) => s.id === selectedId) ?? null;
   const canEdit = sketch.canEdit;
+  // The slider starts from a newly selected area's opacity, so a drag
+  // changes it from what it is.
+  const [opacityOf, setOpacityOf] = useState(selectedId);
+  if (opacityOf !== selectedId) {
+    setOpacityOf(selectedId);
+    if (selected && isSketchArea(selected.kind)) setFillOpacity(fillOpacityOf(selected));
+  }
 
   const editor = useSketchEditor({
     map,
@@ -81,6 +91,7 @@ export default function SketchEditing({
     tool,
     color,
     fill,
+    fillOpacity,
     selectedId,
     onDrawn: (shape) => setDialog({ kind: 'new', shape }),
     onEdited: (shape) => {
@@ -136,6 +147,11 @@ export default function SketchEditing({
   const toggleFill = () => {
     setFill(!fill);
     if (selected && isSketchArea(selected.kind)) update(selected, { fill: !fill });
+  };
+  // Written once the slider is let go, not for every step of a drag.
+  const commitOpacity = () => {
+    if (selected && isSketchArea(selected.kind) && fillOpacityOf(selected) !== fillOpacity)
+      update(selected, { fill_opacity: fillOpacity });
   };
 
   const newName = (shape: DrawnShape) =>
@@ -208,6 +224,23 @@ export default function SketchEditing({
           <label className={styles.row}>
             <input type="checkbox" checked={fill} onChange={toggleFill} />
             Fill areas
+          </label>
+          <label className={styles.row}>
+            <span>Opacity</span>
+            <input
+              type="range"
+              className={styles.grow}
+              min={0}
+              max={1}
+              step={0.05}
+              value={fillOpacity}
+              disabled={!fill}
+              onChange={(e) => setFillOpacity(Number(e.target.value))}
+              onPointerUp={commitOpacity}
+              onKeyUp={commitOpacity}
+              onBlur={commitOpacity}
+            />
+            <output className={styles.muted}>{Math.round(fillOpacity * 100)}%</output>
           </label>
         </section>
         {selected && (
@@ -335,6 +368,7 @@ export default function SketchEditing({
               geometry: s.geometry,
               color,
               fill: isSketchArea(s.kind) && fill,
+              fill_opacity: isSketchArea(s.kind) ? fillOpacity : defaultFillOpacity,
               radius: s.radius,
               sign,
             });

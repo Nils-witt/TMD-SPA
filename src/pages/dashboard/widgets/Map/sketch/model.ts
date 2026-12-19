@@ -3,6 +3,7 @@ import {
   type SketchKind,
   type SketchOp,
   type SketchShapeInput,
+  fillOpacityOf,
   sketchKindLabels,
 } from '@/api/sketches';
 
@@ -132,6 +133,7 @@ export const toShapeInput = (s: ShapeRow): SketchShapeInput => ({
   geometry: s.geometry,
   color: s.color,
   fill: s.fill,
+  fill_opacity: fillOpacityOf(s),
   radius: s.radius,
   sign: s.sign,
 });

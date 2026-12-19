@@ -1,6 +1,6 @@
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import type { ExpressionSpecification, GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
-import type { SignSpec } from '@/api/sketches';
+import { type SignSpec, fillOpacityOf } from '@/api/sketches';
 import type { GroupRow, Hidden, ShapeRow } from './model';
 import { isShapeHidden } from './model';
 import { signKey, signUrl } from './signs';
@@ -43,6 +43,7 @@ export function sketchFeatures(
       kind: s.kind,
       color: s.color,
       fill: s.fill,
+      opacity: fillOpacityOf(s),
       selected: s.id === selectedId,
     };
     if (s.kind === 'sign' && s.sign) properties.image = signImageId(s.sign);
@@ -61,7 +62,7 @@ export function ensureSketchLayers(map: MapLibreMap) {
     type: 'fill',
     source,
     filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['get', 'fill']],
-    paint: { 'fill-color': color, 'fill-opacity': 0.25 },
+    paint: { 'fill-color': color, 'fill-opacity': ['get', 'opacity'] },
   });
   map.addLayer({
     id: 'sketch-line',

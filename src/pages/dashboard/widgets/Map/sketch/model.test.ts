@@ -22,6 +22,7 @@ const shape = (id: string, group: string | null = null, name = id): ShapeRow => 
   geometry: { type: 'Point', coordinates: [7, 50] },
   color: '#ff0000',
   fill: false,
+  fill_opacity: 0.25,
   radius: null,
   sign: null,
 });

@@ -10,6 +10,7 @@ const shape = (id: string, patch: Partial<ShapeRow> = {}): ShapeRow => ({
   geometry: { type: 'Point', coordinates: [7, 50] },
   color: '#ff0000',
   fill: false,
+  fill_opacity: 0.25,
   radius: null,
   sign: null,
   ...patch,
@@ -32,6 +33,19 @@ describe('sketchFeatures', () => {
     const fc = sketchFeatures(shapes, groups, none, null, new Set(['a', 's']));
     expect(ids(fc)).toEqual(['s']);
     expect(fc.features[0]?.properties).toMatchObject({ image: signImageId(sign) });
+  });
+
+  it("draws an area with its opacity, a row from before it with the API's default", () => {
+    const area = { kind: 'polygon' as const, fill: true };
+    const old = { ...shape('b', area) } as Partial<ShapeRow>;
+    delete old.fill_opacity;
+    const fc = sketchFeatures(
+      [shape('a', { ...area, fill_opacity: 0.6 }), old as ShapeRow],
+      groups,
+      none,
+      null,
+    );
+    expect(fc.features.map((f) => f.properties?.opacity)).toEqual([0.6, 0.25]);
   });
 
   it('marks the selected shape', () => {
