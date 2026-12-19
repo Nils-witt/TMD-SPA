@@ -11,7 +11,7 @@ A closed mission is read-only in every widget.
 
 ## Mission details
 
-**Mission** shows and edits the selected mission, or creates a new one in your session's scope. Address fields suggest addresses from address-serv, where it is configured.
+**Mission** shows and edits the selected mission, or creates a new one in your session's scope. Missions of its sub scopes are listed too. Address fields suggest addresses from address-serv, where it is configured.
 
 ## Logbook and files
 

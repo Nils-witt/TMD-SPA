@@ -1,5 +1,6 @@
 import { createContext, use } from 'react';
 import { type MissionScope, scopeTypeLabels, scopeTypeOf } from '@/api/catalogs';
+import { scopeIndent, scopePath, scopeTreeOrder } from './scopeTree';
 
 export const defaultScopeName = 'Default';
 export const globalScopeName = 'Global';
@@ -14,7 +15,8 @@ export type SelectedScope = {
   // Always false: a session works in one scope. Kept for the filters that
   // still ask.
   global: boolean;
-  // Whether a mission or unit in this scope (null = Default) is shown.
+  // Whether a mission or unit in this scope (null = Default) is shown: the
+  // session's scope or one of its sub scopes.
   matches: (scope: string | null | undefined) => boolean;
 };
 
@@ -37,14 +39,14 @@ export function selectedScopeTitle(sel: SelectedScope): string {
   return `You work in ${selectedScopeName(sel)}; new missions are created there`;
 }
 
-// The name a mission's scope ID is shown by: Default for none, the ID of a
-// deleted one.
+// The name a mission's scope ID is shown by: Default for none, the path of
+// a sub scope ("Event › Stage"), the ID of a deleted one.
 export function scopeName(
   id: string | null | undefined,
   scopes: ReadonlyMap<string, MissionScope>,
 ): string {
   if (!id) return defaultScopeName;
-  return scopes.get(id)?.name ?? id;
+  return scopePath(scopes, id);
 }
 
 // How a scope is offered in a picker: its name and type, so a training or
@@ -54,7 +56,13 @@ export function scopeOptionLabel(scope: { name: string; type?: unknown }): strin
   return `${scope.name} (${scopeTypeLabels[scopeTypeOf(scope)]})`;
 }
 
-// By name; Default is offered before them.
-export function scopeOptions(scopes: readonly MissionScope[]): MissionScope[] {
-  return [...scopes].sort((a, b) => a.name.localeCompare(b.name));
+// In tree order, by name, each sub scope's label indented below its parent;
+// Default is offered before them.
+export function scopeOptions(
+  scopes: readonly MissionScope[],
+): { scope: MissionScope; label: string }[] {
+  return scopeTreeOrder(scopes).map(({ scope, depth }) => ({
+    scope,
+    label: scopeIndent(depth) + scopeOptionLabel(scope),
+  }));
 }

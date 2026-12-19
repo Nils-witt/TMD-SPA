@@ -382,8 +382,8 @@ function scopeChoices(
       ? [{ id: null, name: scopeOptionLabel({ name: defaultScopeName }) }]
       : []),
     ...scopeOptions(scopes)
-      .filter((s) => scopeTypeOf(s) === type)
-      .map((s) => ({ id: s.id, name: scopeOptionLabel(s) })),
+      .filter(({ scope }) => scopeTypeOf(scope) === type)
+      .map(({ scope, label }) => ({ id: scope.id, name: label })),
   ];
   for (const id of [stored, current])
     if (id && !choices.some((c) => c.id === id)) choices.push({ id, name: id });

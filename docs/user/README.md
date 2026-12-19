@@ -13,6 +13,8 @@ Any refused request (401) shows the login page again.
 
 After signing in you pick a **user function** (the role you work as, such as a dispatcher or an UHS) and a **mission scope**. Your last choice is preselected. The function decides your functional permissions, which apply only in the chosen scope. A user without any function can't sign in.
 
+- **Sub scopes.** Scopes can nest up to 5 levels deep; the picker lists them as a tree. A session sees the missions, patients, UHS and units of its scope and of every scope below it, and can create missions in any of them. The chat and the sketch stay the session scope's own. Default is no scope's parent.
+
 - **Switching.** Change the function or scope from the menu bar's session menu, or the header on `/m`. The session is per browser: switching or ending it in one tab reloads the others.
 - **UHS functions.** A function that belongs to an UHS fixes the scope to its UHS's, sees only the patients currently in it, and opens the UHS view.
 - **Views.** A function allows the desktop view, the [responsive view](responsive.md) or both. The app sends you to the one your function allows.

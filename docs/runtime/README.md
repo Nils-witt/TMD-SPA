@@ -13,7 +13,7 @@ What each setting does in the API, and the permissions themselves, are in the [A
 | Users          | admin group     | The users synced from LDAP, with their groups                                                                                            |
 | Groups         | admin group     | The LDAP groups and their members                                                                                                        |
 | Sessions       | `sessions.view` | Who works as which function in which scope, with End to end a session                                                                    |
-| Scopes         | `scopes.manage` | The mission scopes users select to create missions in                                                                                    |
+| Scopes         | `scopes.manage` | The mission scopes users select to create missions in, as a tree: a sub scope (Parent) takes its parent's type, up to 5 levels deep      |
 | UHS            | `uhs.manage`    | The UHS (Unfallhilfsstellen) of every scope and their user functions                                                                     |
 
 ## Catalogs

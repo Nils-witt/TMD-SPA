@@ -13,7 +13,13 @@ export type FileType = CatalogEntry;
 // global_chat_enabled of api/messageSettings.ts). chat_enabled is absent
 // from an API older than the chat and from rows replicated before it: off.
 // type is absent likewise from an older API and older rows: production.
-export type MissionScope = CatalogEntry & { chat_enabled?: boolean; type?: ScopeType };
+// parent_id is the scope it sits below (null or absent at the top level);
+// see data/scopeTree.ts.
+export type MissionScope = CatalogEntry & {
+  chat_enabled?: boolean;
+  type?: ScopeType;
+  parent_id?: string | null;
+};
 
 // What a mission scope is used for; the API defaults to production.
 export type ScopeType = 'testing' | 'training' | 'production';
@@ -57,12 +63,14 @@ export const fetchFileTypes = listFetcher<FileType>('file_types');
 export const fetchScopes = listFetcher<MissionScope>('scopes');
 
 // What a create sends; group_id, description and transport_request are for
-// mission types only, chat_enabled and type for scopes only. The API fixes a
-// scope's type on create, so updates leave it out.
+// mission types only, chat_enabled, type and parent_id for scopes only. The
+// API fixes a scope's type on create, so updates leave it out; a sub scope
+// takes its parent's.
 export type CatalogInput = {
   name: string;
   chat_enabled?: boolean;
   type?: ScopeType;
+  parent_id?: string | null;
   group_id?: string;
   description?: string;
   transport_request?: boolean;

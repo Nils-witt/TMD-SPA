@@ -45,7 +45,8 @@ export const fixedScopeOf = (
 
 // A mission scope a session can work in; id '' is the Default scope
 // (missions and units without one). An older API sends no type.
-export type ScopeChoice = { id: string; name: string; type?: ScopeType };
+// parent_id is the scope a sub scope sits below (absent from an older API).
+export type ScopeChoice = { id: string; name: string; type?: ScopeType; parent_id?: string | null };
 
 export type SessionChoices = { functions: UserFunction[]; scopes: ScopeChoice[] };
 
