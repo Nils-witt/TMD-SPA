@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setAccessTokenSource, setApiTarget, setTilesBaseUrls, tilesUrl } from './client';
 import {
+  defaultOverlayIds,
   fetchOverlayBounds,
   isTileServerUrl,
   overlayTileUrl,
@@ -125,5 +126,28 @@ describe('tile server requests', () => {
     expect(await probeTileServer()).toEqual({ error: 'unreachable', version: null });
     setTilesBaseUrls();
     expect(await probeTileServer()).toEqual({ error: 'no tile server configured', version: null });
+  });
+});
+
+describe('defaultOverlayIds', () => {
+  const global = { default_overlays: ['g'] };
+  const scoped = {
+    scope_id: id,
+    default_overlays: [],
+    effective_default_overlays: [],
+    source: 'scope' as const,
+    source_scope_id: id,
+  };
+
+  it("takes the scope's, even an empty list", () => {
+    expect(defaultOverlayIds(scoped, null, global)).toEqual([]);
+  });
+
+  it('waits for the scope while it loads', () => {
+    expect(defaultOverlayIds(undefined, null, global)).toBeUndefined();
+  });
+
+  it('falls back to the map settings when the scope fails (an older API)', () => {
+    expect(defaultOverlayIds(undefined, 'HTTP 404', global)).toEqual(['g']);
   });
 });
