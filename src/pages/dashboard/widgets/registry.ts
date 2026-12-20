@@ -35,6 +35,7 @@ const AuditLogWidget = lazy(() => import('./AuditLog/AuditLog.tsx'));
 const MapWidget = lazy(() => import('./Map/Map.tsx'));
 const MapStylesWidget = lazy(() => import('./MapStyles/MapStyles.tsx'));
 const MapAdminWidget = lazy(() => import('./MapAdmin/MapAdmin.tsx'));
+const ScopeMapDefaultsWidget = lazy(() => import('./ScopeMapDefaults/ScopeMapDefaults.tsx'));
 const MessageSettingsWidget = lazy(() => import('./MessageSettings/MessageSettings.tsx'));
 const ServiceUrlsWidget = lazy(() => import('./ServiceUrls/ServiceUrls.tsx'));
 const MessageTagsWidget = lazy(() => import('./MessageTags/MessageTags.tsx'));
@@ -995,6 +996,18 @@ const MapAdmin: Widget = {
   Component: MapAdminWidget,
 };
 
+// The overlays the session scope's maps start with, in place of Map Defaults'.
+const ScopeMapDefaults: Widget = {
+  ...adminWidget,
+  adminOnly: false,
+  permission: 'maps.scope_overlays',
+  id: 'ScopeMapDefaults',
+  name: 'Scope map defaults',
+  description: "Sets which overlays the maps of the session's scope start with.",
+  defaultWidth: 60,
+  Component: ScopeMapDefaultsWidget,
+};
+
 // Where the browsers find address-serv and the tile server (admin group).
 const ServiceUrls: Widget = {
   ...adminWidget,
@@ -1153,6 +1166,7 @@ export const widgets: Record<string, Widget> = Object.fromEntries(
     UhsStatistics,
     MapStyles,
     MapAdmin,
+    ScopeMapDefaults,
     MessageSettings,
     ServiceUrls,
     MessageTags,

@@ -242,13 +242,55 @@ export const mapSettingsApi = {
     request<MapSettings>(mapSettingsPath, { method: 'PATCH', body: JSON.stringify(input) }),
 };
 
+// The overlays the maps of the session's scope start with: its own
+// default_overlays (null while it inherits), else its nearest parent scope's,
+// else the map settings' (always so in Global). Set and cleared with the
+// functional maps.scope_overlays in a mission scope.
+export type ScopeMapSettings = {
+  scope_id: string | null;
+  default_overlays: string[] | null;
+  effective_default_overlays: string[];
+  source: 'scope' | 'parent' | 'global';
+  source_scope_id: string | null;
+} & Partial<EntityMeta>;
+
+export const scopeMapSettingsPath = '/api/v1/scope-map-settings';
+
+// An API without them answers 404: maps fall back to the map settings.
+export function useScopeMapSettings() {
+  const { data, error, reload } = useResource<ScopeMapSettings>(scopeMapSettingsPath);
+  return { settings: data, error, reload };
+}
+
+export const scopeMapSettingsApi = {
+  replace: (overlays: string[]) =>
+    request<ScopeMapSettings>(scopeMapSettingsPath, {
+      method: 'PUT',
+      body: JSON.stringify({ default_overlays: overlays }),
+    }),
+  clear: () => request<ScopeMapSettings>(scopeMapSettingsPath, { method: 'DELETE' }),
+};
+
 const noDefaults: Readonly<Record<string, OverlayState>> = {};
 
-// The overlay states a map starts with, beneath its own. Without the settings
-// (not loaded yet, an API without them) no overlay is on.
+// The overlays a map starts with: the scope's effective defaults, else (an
+// API without them) the map settings'. While the scope's load, the global
+// ones would switch on overlays the scope may not want, so none are on until
+// the scope's answer or fail.
+export function defaultOverlayIds(
+  scoped: ScopeMapSettings | undefined,
+  scopedError: string | null,
+  settings: MapSettings | undefined,
+): readonly string[] | undefined {
+  if (scoped) return scoped.effective_default_overlays;
+  return scopedError ? settings?.default_overlays : undefined;
+}
+
+// The overlay states a map starts with, beneath its own.
 export function useDefaultOverlayStates(): Readonly<Record<string, OverlayState>> {
   const { settings } = useMapSettings();
-  const ids = settings?.default_overlays;
+  const { settings: scoped, error: scopedError } = useScopeMapSettings();
+  const ids = defaultOverlayIds(scoped, scopedError, settings);
   return useMemo(
     () =>
       ids && ids.length > 0

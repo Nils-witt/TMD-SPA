@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { useOffline } from '@/api/connectivity';
 import {
   mapSettingsApi,
@@ -8,20 +8,12 @@ import {
   resolveMapStyle,
   useMapSettings,
   useMapStyles,
-  useOverlays,
 } from '@/api/maps';
 import { useResourceCache } from '@/api/resource';
-import {
-  FieldRow,
-  FormActions,
-  FormError,
-  Section,
-  SectionText,
-  WidgetForm,
-} from '@/components/form';
+import { FieldRow, FormError, Section, SectionText } from '@/components/form';
 import Spinner from '@/components/Spinner';
 import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext';
-import { formatTime } from '../shared/logbookEntries';
+import { OverlayListForm } from '../shared/OverlayListForm';
 
 // What every map starts with: the basemap (the default map style, also set in
 // Map Styles) and the overlays switched on. A map whose options pick a style
@@ -116,116 +108,21 @@ type OverlayListProps = {
   hint?: string;
 };
 
-// One list of overlay IDs of the map settings, saved on its own with a patch.
+// One list of the map settings, saved on its own with a patch naming only it.
 function OverlayList({ field, legend, hint }: OverlayListProps) {
-  const { settings, error: loadError } = useMapSettings();
-  const { overlays, error: overlaysError } = useOverlays();
+  const { settings, error } = useMapSettings();
   const cache = useResourceCache();
-  const { openWidget } = useWidgetWindows();
-  const offline = useOffline();
-  // null: unchanged, the stored list shows.
-  const [draft, setDraft] = useState<string[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  if (overlaysError) {
-    return (
-      <Section legend={legend}>
-        <FormError error={`Overlays: ${overlaysError}`} onClose={() => undefined} />
-      </Section>
-    );
-  }
-  if (!overlays || (!settings && !loadError)) return <Spinner compact />;
-  if (!overlays.enabled) {
-    return (
-      <Section legend={legend}>
-        <SectionText>
-          <span className="muted">The API has no tile server, so there are no overlays.</span>
-        </SectionText>
-      </Section>
-    );
-  }
-
-  const stored = settings?.[field] ?? [];
-  const selected = draft ?? stored;
-  const listedIds = new Set(overlays.overlays.map((o) => o.id));
-  // Kept by the API when the tile server dropped them; unchecking removes them.
-  const gone = selected.filter((id) => !listedIds.has(id));
-  const dirty =
-    draft !== null && (draft.length !== stored.length || draft.some((id) => !stored.includes(id)));
-
-  const toggle = (overlayId: string, on: boolean) =>
-    setDraft(on ? [...selected, overlayId] : selected.filter((x) => x !== overlayId));
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (busy || draft === null) return;
-    setBusy(true);
-    try {
-      cache.put(mapSettingsPath, await mapSettingsApi.patch({ [field]: draft }));
-      setDraft(null);
-      setError(null);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <WidgetForm onSubmit={(e) => void submit(e)}>
-      <Section legend={legend} disabled={offline || busy || loadError !== null}>
-        {hint && (
-          <SectionText>
-            <span className="muted">{hint}</span>
-          </SectionText>
-        )}
-        {overlays.overlays.length === 0 && gone.length === 0 && (
-          <SectionText>
-            <span className="muted">The tile server has no overlays.</span>
-          </SectionText>
-        )}
-        {overlays.overlays.map((o) => (
-          <label key={o.id} className="row" title={o.description || undefined}>
-            <input
-              type="checkbox"
-              checked={selected.includes(o.id)}
-              onChange={(e) => toggle(o.id, e.target.checked)}
-            />
-            {o.name || o.id}
-            {o.description && <span className="muted">{o.description}</span>}
-          </label>
-        ))}
-        {gone.map((overlayId) => (
-          <label key={overlayId} className="row">
-            <input type="checkbox" checked onChange={() => toggle(overlayId, false)} />
-            <span className="muted">{overlayId} (no longer on the tile server)</span>
-          </label>
-        ))}
-      </Section>
-      <FormActions
-        submitLabel="Save"
-        busy={busy}
-        canSubmit={dirty && !offline}
-        dirty={dirty}
-        onDiscard={() => setDraft(null)}
-        aside={
-          settings?.updated_at && (
-            <span className="muted">
-              {formatTime(settings.updated_at)} · {settings.updated_by}{' '}
-              <button
-                type="button"
-                className="btn"
-                onClick={() => openWidget('AuditLog', { entityType: 'map_settings', entityId: '' })}
-              >
-                History
-              </button>
-            </span>
-          )
-        }
-      />
-      <FormError error={error ?? loadError} onClose={() => setError(null)} />
-    </WidgetForm>
+    <OverlayListForm
+      legend={legend}
+      hint={hint}
+      stored={settings ? (settings[field] ?? []) : undefined}
+      loadError={error}
+      save={async (ids) => cache.put(mapSettingsPath, await mapSettingsApi.patch({ [field]: ids }))}
+      updatedAt={settings?.updated_at}
+      updatedBy={settings?.updated_by}
+      history={{ entityType: 'map_settings', entityId: '' }}
+    />
   );
 }
 

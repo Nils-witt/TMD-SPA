@@ -16,6 +16,8 @@ When the API can't be reached, the app goes read-only and keeps showing the last
 
 The map keeps what it has shown: the base map's tiles for a day, and the tiles of a tile server overlay for as long as the overlay stays at its version. To have a whole overlay offline, including the parts you never looked at, download it: the download button beside the overlay in the map's Options (desktop) or in Settings → Map overlays (`/m`). While it runs it shows the progress; afterwards a check mark, or a warning when some tiles are missing, in which case the button fetches only the missing ones. The download goes on when you close the dialog, as long as the page stays open.
 
+Which overlays a map starts with is set by your administrator, and may differ per mission scope: a user function with `maps.scope_overlays` sets them for its scope (Missions → Scope Map Defaults), and its sub scopes take them unless they have their own. Overlays you switched on or off yourself stay so.
+
 Your administrator may propose overlays to keep offline. After you sign in and choose your function, a dialog then lists those this browser has not downloaded whole: Download fetches them (the dialog shows the progress, and the download goes on after Close), Later asks again in your next session. A new version of a proposed overlay, or a newly proposed one, is asked about again.
 
 When the tile server publishes a new version of an overlay, the map shows the new one and the stored tiles of the old one are deleted, so download it again. Overlays you no longer see, and all overlays when you log out, are deleted from the device; the base maps stay.

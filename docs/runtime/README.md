@@ -44,10 +44,11 @@ What each setting does in the API, and the permissions themselves, are in the [A
 
 ## Maps
 
-| Widget     | Permission    | What                                                                                                                         |
-| ---------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Map styles | `maps.manage` | The map styles the Map widget can show                                                                                       |
-| Map admin  | `maps.manage` | The default map style, the overlays every map starts with and the overlays every client is asked to download for offline use |
+| Widget             | Permission                         | What                                                                                                                                                                                                                           |
+| ------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Map styles         | `maps.manage`                      | The map styles the Map widget can show                                                                                                                                                                                         |
+| Map admin          | `maps.manage`                      | The default map style, the overlays every map starts with and the overlays every client is asked to download for offline use                                                                                                   |
+| Scope map defaults | `maps.scope_overlays` (functional) | The overlays the maps of the session's mission scope start with, in place of Map admin's; its sub scopes without their own inherit them. Inherit goes back to the parent scope's or Map admin's. Missions → Scope Map Defaults |
 
 ## Service URLs
 

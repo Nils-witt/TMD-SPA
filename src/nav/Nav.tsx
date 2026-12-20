@@ -82,6 +82,7 @@ function Nav() {
                 <NavMenuItem label="Mission Details" widget="MissionDetails" />
                 <NavMenuItem label="Active Missions" widget="ActiveMissions" />
                 <NavMenuItem label="Map" widget="Map" />
+                <NavMenuItem label="Scope Map Defaults" widget="ScopeMapDefaults" />
                 {patients && (
                   <>
                     <MenuSeparator />

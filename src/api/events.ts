@@ -23,7 +23,8 @@ const typePaths: Record<string, string[]> = {
   logbook_types: ['/api/v1/logbook-types'],
   file_types: ['/api/v1/file-types'],
   // A scope's chat flag; the compose form reloads who can be addressed.
-  scopes: ['/api/v1/scopes', '/api/v1/message-receivers'],
+  // A scope's parent decides the map defaults it inherits.
+  scopes: ['/api/v1/scopes', '/api/v1/message-receivers', '/api/v1/scope-map-settings'],
   // A function's name, views and message flags (can_receive_messages,
   // always_cc).
   user_functions: ['/api/v1/user-functions', '/api/v1/me/functions', '/api/v1/message-receivers'],
@@ -75,7 +76,9 @@ const typePaths: Record<string, string[]> = {
   aao_substitutions: ['/api/v1/aao-substitutions', '/api/v1/missions'],
   aao_settings: ['/api/v1/aao-settings', '/api/v1/missions'],
   map_styles: ['/api/v1/map-styles'],
-  map_settings: ['/api/v1/map-settings'],
+  // A scope without its own default overlays shows the map settings'.
+  map_settings: ['/api/v1/map-settings', '/api/v1/scope-map-settings'],
+  scope_map_settings: ['/api/v1/scope-map-settings'],
   service_urls: ['/api/v1/service-urls'],
   dashboard_layouts: ['/api/v1/layouts'],
   user_preferences: ['/api/v1/me/preferences'],
