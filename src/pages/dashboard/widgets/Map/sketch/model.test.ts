@@ -12,6 +12,10 @@ import {
   pushOp,
   type ShapeRow,
   type SketchView,
+  scopeFolderId,
+  scopeOfFolder,
+  withHiddenFolders,
+  withSubScopes,
 } from './model';
 
 const shape = (id: string, group: string | null = null, name = id): ShapeRow => ({
@@ -131,5 +135,71 @@ describe('nextShapeName', () => {
       nextShapeName([shape('1', null, 'Polygon 1'), shape('2', null, 'Polygon 3')], 'polygon'),
     ).toBe('Polygon 2');
     expect(nextShapeName([], 'line')).toBe('Line 1');
+  });
+});
+
+describe('withSubScopes', () => {
+  const own: SketchView = { shapes: [shape('o1')], groups: [group('g0')] };
+  const scopes = [
+    { id: 'a', name: 'Stage', parent_id: 'top' },
+    { id: 'b', name: 'Backstage', parent_id: 'a' },
+    { id: 'c', name: 'Empty', parent_id: 'top' },
+  ];
+
+  it('leaves the view alone without sub-scope rows', () => {
+    const out = withSubScopes(own, { shapes: [], groups: [] }, scopes);
+    expect(out.view).toBe(own);
+    expect(out.foreign.size).toBe(0);
+  });
+
+  it('files rows in nested scope folders, only those holding something', () => {
+    const out = withSubScopes(
+      own,
+      {
+        shapes: [
+          { ...shape('s1'), scope_id: 'b' },
+          { ...shape('s2', 'gb'), scope_id: 'b' },
+        ],
+        groups: [{ ...group('gb'), scope_id: 'b' }],
+      },
+      scopes,
+    );
+    const tree = groupTree(out.view);
+    expect(tree.groups.map((n) => n.group.id)).toEqual(['g0', scopeFolderId('a')]);
+    const stage = tree.groups[1]!;
+    expect(stage.group.name).toBe('Stage');
+    expect(stage.groups.map((n) => n.group.id)).toEqual([scopeFolderId('b')]);
+    const backstage = stage.groups[0]!;
+    expect(backstage.groups.map((n) => n.group.id)).toEqual(['gb']);
+    expect(backstage.groups[0]!.shapes.map((s) => s.id)).toEqual(['s2']);
+    expect(backstage.shapes.map((s) => s.id)).toEqual(['s1']);
+    expect([...out.foreign].toSorted()).toEqual(
+      ['gb', 's1', 's2', scopeFolderId('a'), scopeFolderId('b')].toSorted(),
+    );
+    expect(out.foreign.has('o1')).toBe(false);
+  });
+
+  it('puts the rows of a scope missing from the catalog in a folder at the top', () => {
+    const out = withSubScopes(own, { shapes: [{ ...shape('s1'), scope_id: 'x' }], groups: [] }, []);
+    const folder = out.view.groups.find((g) => g.id === scopeFolderId('x'));
+    expect(folder).toMatchObject({ parent_id: null, name: 'Sub scope' });
+  });
+});
+
+describe('withHiddenFolders', () => {
+  const view: SketchView = {
+    shapes: [],
+    groups: [group('g1'), group(scopeFolderId('a')), group(scopeFolderId('b'))],
+  };
+
+  it('hides the folders of the scopes not shown', () => {
+    const hidden = withHiddenFolders({ shapes: [], groups: ['g1'] }, view, ['b']);
+    expect(hidden.groups).toEqual(['g1', scopeFolderId('a')]);
+    expect(isGroupHidden(hidden, view.groups, scopeFolderId('b'))).toBe(false);
+  });
+
+  it('tells a folder id from a group id', () => {
+    expect(scopeOfFolder(scopeFolderId('a'))).toBe('a');
+    expect(scopeOfFolder('g1')).toBeNull();
   });
 });

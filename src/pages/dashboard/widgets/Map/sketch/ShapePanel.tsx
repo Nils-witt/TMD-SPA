@@ -27,6 +27,7 @@ import {
   type Hidden,
   isGroupHidden,
   isShapeHidden,
+  scopeOfFolder,
   type ShapeRow,
   type SketchView,
   toGroupInput,
@@ -46,6 +47,8 @@ type Edits = {
 type Props = {
   map: MapLibreMap | null;
   view: SketchView;
+  // The ids of the sub scopes' folders, groups and shapes: read-only here.
+  foreign: ReadonlySet<string>;
   hidden: Hidden;
   onToggleHidden: (kind: 'shapes' | 'groups', id: string) => void;
   selectedId: string | null;
@@ -86,6 +89,7 @@ function useViewBounds(map: MapLibreMap | null): BBox | null {
 export default function ShapePanel({
   map,
   view,
+  foreign,
   hidden,
   onToggleHidden,
   selectedId,
@@ -96,9 +100,17 @@ export default function ShapePanel({
   const [tab, setTab] = useState<Tab>('view');
   const bounds = useViewBounds(map);
   const tree = useMemo(() => groupTree(view), [view]);
+  // A sub scope's shapes only once its folder is shown, as there may be many.
   const inView = useMemo(
-    () => (bounds ? view.shapes.filter((s) => bboxesIntersect(bboxOf(s.geometry), bounds)) : []),
-    [view.shapes, bounds],
+    () =>
+      bounds
+        ? view.shapes.filter(
+            (s) =>
+              bboxesIntersect(bboxOf(s.geometry), bounds) &&
+              !(foreign.has(s.id) && isShapeHidden(hidden, view.groups, s)),
+          )
+        : [],
+    [view, foreign, hidden, bounds],
   );
   const [naming, setNaming] = useState<{ id: string; group: SketchGroupInput } | null>(null);
   const [deleting, setDeleting] = useState<GroupRow | null>(null);
@@ -140,6 +152,8 @@ export default function ShapePanel({
   };
   const drop = (target: string | null) => (e: DragEvent) => {
     e.preventDefault();
+    // Else the list's own drop, the top level, follows a group's.
+    e.stopPropagation();
     setDropTarget(null);
     let d: Dragged;
     try {
@@ -156,19 +170,23 @@ export default function ShapePanel({
     }
   };
   const dropProps = (target: string | null) =>
-    edits
-      ? {
-          onDragOver: (e: DragEvent) => {
-            if (!e.dataTransfer.types.includes(dragType)) return;
-            e.preventDefault();
-            setDropTarget(target ?? '');
-          },
-          onDragLeave: () => setDropTarget(null),
-          onDrop: drop(target),
-        }
-      : {};
+    !edits
+      ? {}
+      : target !== null && foreign.has(target)
+        ? // Nothing goes into a sub scope's sketch, nor through it to the top level.
+          { onDragOver: (e: DragEvent) => e.stopPropagation() }
+        : {
+            onDragOver: (e: DragEvent) => {
+              if (!e.dataTransfer.types.includes(dragType)) return;
+              e.preventDefault();
+              e.stopPropagation();
+              setDropTarget(target ?? '');
+            },
+            onDragLeave: () => setDropTarget(null),
+            onDrop: drop(target),
+          };
   const dragProps = (d: Dragged) =>
-    edits
+    edits && !foreign.has(d.id)
       ? {
           draggable: true,
           onDragStart: (e: DragEvent) => {
@@ -232,6 +250,7 @@ export default function ShapePanel({
   const groupItems = (n: GroupNode, depth: number): React.ReactNode[] => {
     const g = n.group;
     const isHidden = isGroupHidden(hidden, view.groups, g.id);
+    const scope = scopeOfFolder(g.id);
     return [
       <li
         key={g.id}
@@ -243,13 +262,17 @@ export default function ShapePanel({
         <button
           type="button"
           className={styles.itemButton}
-          title={`Zoom to ${g.name}`}
+          title={
+            scope === null
+              ? `Zoom to ${g.name}`
+              : `Zoom to the sketch of the sub scope ${g.name} (read-only)`
+          }
           onClick={() => zoomTo(unionBBox(groupShapes(n).map((x) => bboxOf(x.geometry))))}
         >
-          <SymbolIcon name="folder" />
+          <SymbolIcon name={scope === null ? 'folder' : 'account_tree'} />
           <span className={`${styles.grow} ${styles.ellipsis}`}>{g.name}</span>
         </button>
-        {edits && (
+        {edits && !foreign.has(g.id) && (
           <>
             <button
               type="button"

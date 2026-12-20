@@ -5,13 +5,14 @@ import Alert from '@/components/Alert';
 import SymbolIcon from '@/components/symbols/SymbolIcon';
 import { useSelectedScope } from '@/data/selectedScope';
 import { useWidgetState } from '../../widgetState';
-import { isShapeHidden, type SketchView } from './model';
+import { isShapeHidden, type SketchView, withHiddenFolders, withSubScopes } from './model';
 import { useHidden } from './prefs';
 import ShapePanel from './ShapePanel';
 import styles from './Sketch.module.scss';
 import TimelineBar from './TimelineBar';
 import { useSketch } from './useSketch';
 import { useSketchLayers } from './useSketchLayers';
+import { useSubScopes } from './useSubScopes';
 
 // Terra Draw loads with the first switch to Edit, not with the map.
 const SketchEditing = lazy(() => import('./SketchEditing'));
@@ -22,6 +23,7 @@ const parseMode = (v: unknown): Mode | undefined =>
 
 const noIds: ReadonlySet<string> = new Set();
 const emptyView: SketchView = { shapes: [], groups: [] };
+const noRows = { shapes: [], groups: [] };
 
 // The scope's sketch over the map: View shows it, Edit draws (editable maps
 // only), Timeline steps through its past states read-only.
@@ -46,11 +48,21 @@ export default function SketchOverlay({
   const point = useSketchTimelinePoint(mode === 'timeline' ? pointId : null);
   const past = mode === 'timeline' && pointId !== null;
   // A past state not loaded yet shows nothing rather than the latest.
-  const shown: SketchView = past ? (point.data?.snapshot ?? emptyView) : sketch.view;
+  const own: SketchView = past ? (point.data?.snapshot ?? emptyView) : sketch.view;
   const editing = mode === 'edit';
   const visibleShapes = useMemo(
-    () => shown.shapes.filter((s) => !isShapeHidden(hidden, shown.groups, s)),
-    [shown, hidden],
+    () => own.shapes.filter((s) => !isShapeHidden(hidden, own.groups, s)),
+    [own, hidden],
+  );
+  // The sub scopes' sketches as they are now, so not with a past state.
+  const subScopes = useSubScopes(scope, sketch.canView);
+  const { view: shown, foreign } = useMemo(
+    () => withSubScopes(own, past ? noRows : subScopes.rows, subScopes.scopes),
+    [own, past, subScopes.rows, subScopes.scopes],
+  );
+  const shownHidden = useMemo(
+    () => withHiddenFolders(hidden, shown, hidden.scopes ?? []),
+    [hidden, shown],
   );
 
   useSketchLayers(
@@ -58,7 +70,7 @@ export default function SketchOverlay({
     styleLoads,
     shown.shapes,
     shown.groups,
-    hidden,
+    shownHidden,
     editing ? null : selectedId,
     editing ? owned : noIds,
   );
@@ -144,7 +156,8 @@ export default function SketchOverlay({
       <ShapePanel
         map={map}
         view={shown}
-        hidden={hidden}
+        foreign={foreign}
+        hidden={shownHidden}
         onToggleHidden={toggle}
         selectedId={selectedId}
         onSelect={setSelectedId}

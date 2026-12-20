@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import type { SignSpec } from '@/api/sketches';
 import { normalizeSign } from '@/api/sketches';
-import type { Hidden } from './model';
+import { type Hidden, scopeOfFolder } from './model';
 import { parsePanelSize } from './panelSize';
 
 // Per browser, not worth an API setting: what each user hides, their colour
@@ -62,23 +62,30 @@ const noHidden: Hidden = { shapes: [], groups: [] };
 const parseHidden = (v: unknown): Hidden => {
   if (!v || typeof v !== 'object') return noHidden;
   const o = v as Record<string, unknown>;
-  return { shapes: strings(o.shapes), groups: strings(o.groups) };
+  return { shapes: strings(o.shapes), groups: strings(o.groups), scopes: strings(o.scopes) };
 };
 
-// The shapes and groups hidden in the scope (null: Default).
+const flip = (list: readonly string[], id: string) =>
+  list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+
+// The shapes and groups hidden in the scope (null: Default), and the sub
+// scopes' folders shown there. Toggling a folder flips whether it is shown.
 export function useHidden(scope: string | null) {
   const [hidden, set] = usePref(`universam.sketchHidden.${scope ?? ''}`, parseHidden);
   const toggle = useCallback(
     (kind: 'shapes' | 'groups', id: string) => {
-      const list = hidden[kind];
-      set({
-        ...hidden,
-        [kind]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id],
-      });
+      const folder = kind === 'groups' ? scopeOfFolder(id) : null;
+      if (folder !== null) set({ ...hidden, scopes: flip(hidden.scopes ?? [], folder) });
+      else set({ ...hidden, [kind]: flip(hidden[kind], id) });
     },
     [hidden, set],
   );
-  const showAll = useCallback(() => set(null), [set]);
+  // Shows what the user hid; the sub scopes' folders stay as they are, as
+  // they are hidden unless asked for.
+  const showAll = useCallback(
+    () => set(hidden.scopes?.length ? { shapes: [], groups: [], scopes: hidden.scopes } : null),
+    [hidden, set],
+  );
   return { hidden, toggle, showAll };
 }
 
