@@ -113,7 +113,8 @@ function markerElement(m: MapMarker, onClick: () => void): HTMLElement {
 // A unit is its tactical symbol with its FMS status in a corner, or without a
 // symbol a label with its status and short call sign; the short call sign is
 // also shown below a symbol that does not name the unit. Centered on its
-// position; one on a mission selects that mission when clicked.
+// position; one on a mission selects that mission when clicked. A unit shown
+// where it was at a past time has no status, which is not known for then.
 function unitElement(u: UnitMarker, onClick: (() => void) | null): HTMLElement {
   const el = document.createElement(onClick ? 'button' : 'div');
   if (el instanceof HTMLButtonElement) el.type = 'button';
@@ -134,12 +135,14 @@ function unitElement(u: UnitMarker, onClick: (() => void) | null): HTMLElement {
     img.className = markerStyles.unitSymbol;
     img.src = u.symbol;
     img.alt = '';
-    el.append(img, status);
+    el.append(img);
+    if (!u.past) el.append(status);
     if (!u.symbolNamed) el.append(label);
   } else {
     const chip = document.createElement('span');
     chip.className = markerStyles.unitChip;
-    chip.append(status, label);
+    if (!u.past) chip.append(status);
+    chip.append(label);
     el.append(chip);
   }
   if (onClick) {
@@ -234,7 +237,9 @@ export function MissionMap({
   sketchEditable?: boolean;
 }) {
   const { markers, selected, error } = useMapMarkers(options, selectedId);
-  const { units, error: unitsError } = useMapUnits(options, selectedId);
+  // The time of the sketch timeline's past state, where the units are shown.
+  const [pastAt, setPastAt] = useState<string | null>(null);
+  const { units, error: unitsError } = useMapUnits(options, selectedId, pastAt);
   const mapStyles = useMapStyles();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
@@ -496,7 +501,12 @@ export function MissionMap({
       )}
       <div className={styles.mapFrame}>
         <div ref={container} className={styles.map} />
-        <SketchOverlay map={mapInstance} styleLoads={styleLoads} editable={sketchEditable} />
+        <SketchOverlay
+          map={mapInstance}
+          styleLoads={styleLoads}
+          editable={sketchEditable}
+          onPastChange={setPastAt}
+        />
         <MapOptions
           selectionZoom={selectionZoom}
           onSelectionZoomChange={setSelectionZoom}
