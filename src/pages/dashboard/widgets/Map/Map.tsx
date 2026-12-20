@@ -21,6 +21,7 @@ import {
   useMapStyles,
   useDefaultOverlayStates,
   useOverlays,
+  useScopeMapView,
 } from '@/api/maps';
 import Alert from '@/components/Alert';
 import ConfirmDialog from '@/components/ConfirmDialog';
@@ -37,6 +38,7 @@ import { formatPlace, useMapActions } from './mapActions';
 import styles from './Map.module.scss';
 import MapOptions from './MapOptions';
 import { parseZoom } from './selectionZoom';
+import { startView } from './startView';
 import { defaultOverlayState, parseOverlayStates, type OverlayState } from './overlayState';
 import { useWidgetState } from '../widgetState';
 import { firstSketchLayer } from './sketch/layers';
@@ -278,9 +280,16 @@ export function MissionMap({
   const [styleLoads, setStyleLoads] = useState(0);
   // undefined until the styles are loaded.
   const styleUrl = resolveMapStyle(mapStyles.items, String(options.style))?.url;
-  const latitude = Number(options.latitude);
-  const longitude = Number(options.longitude);
-  const zoom = Number(options.zoom);
+  // A scope view that loads after the map was created, or changes, moves it
+  // there by the effect below.
+  const { latitude, longitude, zoom } = startView(
+    {
+      latitude: Number(options.latitude),
+      longitude: Number(options.longitude),
+      zoom: Number(options.zoom),
+    },
+    useScopeMapView(),
+  );
   // The view the map is created with; the effects below apply later changes.
   const initial = useRef({ latitude, longitude, zoom });
   // Lets the markers' click handlers call the latest select.

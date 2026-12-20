@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import { missionStatuses } from '@/api/missions';
 import { maxUnitStatusChanges } from '@/api/units';
 import { frameCount, frameKeys, windowUnits } from './ActiveMissions/ActiveMissions.ts';
+import { defaultStartView } from './Map/startView';
 import { logbookFilterOptions } from './shared/logbookFilterOptions';
 import { unitFunctionOption } from './shared/unitFunctionFilter';
 import { statisticsWindows } from './UhsStatistics/uhsStatistics';
@@ -350,7 +351,8 @@ const PdfViewer: Widget = {
 };
 
 // style picks one of the map styles admins configure (see MapStyles); latitude,
-// longitude and zoom the start view; show-<status> which missions it shows;
+// longitude and zoom the start view (left at their defaults: the session
+// scope's, set in Scope Map Defaults); show-<status> which missions it shows;
 // only-selected shows just the selected one; show-unsaved whether Mission Details' unsaved edits move the pins.
 // show-units shows the units server's units at their last known position (only-selected: those
 // on the selected mission). The API answers only the session's scope.
@@ -371,16 +373,31 @@ const MapView: Widget = {
   defaultHeight: 40,
   options: [
     { key: 'style', label: 'Map style', type: 'mapStyle', default: '' },
-    { key: 'latitude', label: 'Start latitude', type: 'number', default: 51.16, min: -90, max: 90 },
+    // Left at these defaults, the map starts at the session scope's view.
+    {
+      key: 'latitude',
+      label: 'Start latitude',
+      type: 'number',
+      default: defaultStartView.latitude,
+      min: -90,
+      max: 90,
+    },
     {
       key: 'longitude',
       label: 'Start longitude',
       type: 'number',
-      default: 10.45,
+      default: defaultStartView.longitude,
       min: -180,
       max: 180,
     },
-    { key: 'zoom', label: 'Start zoom', type: 'number', default: 5, min: 0, max: 22 },
+    {
+      key: 'zoom',
+      label: 'Start zoom',
+      type: 'number',
+      default: defaultStartView.zoom,
+      min: 0,
+      max: 22,
+    },
     // The least zoom the map flies to for the selected mission; the widget's
     // Options dialog changes it for that widget.
     {
@@ -1003,7 +1020,7 @@ const ScopeMapDefaults: Widget = {
   permission: 'maps.scope_overlays',
   id: 'ScopeMapDefaults',
   name: 'Scope map defaults',
-  description: "Sets which overlays the maps of the session's scope start with.",
+  description: "Sets which overlays the maps of the session's scope start with, and where.",
   defaultWidth: 60,
   Component: ScopeMapDefaultsWidget,
 };
