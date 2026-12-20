@@ -118,6 +118,21 @@ export function useUnits(all = false) {
   return useResource<UnitList>(unitsListPath(all));
 }
 
+// Where a unit was at the time asked for: its newest position measured at or
+// before it, from the units server's position history.
+export type UnitPositionAt = UnitPosition & { unit_id: string };
+
+// Units without a position by then (none yet, or pruned by the units
+// server's history retention) are left out.
+export type UnitPositionsAt = { enabled: boolean; connected: boolean; positions: UnitPositionAt[] };
+
+export const unitPositionsAtPath = (at: string) =>
+  `${unitsPath}/positions?at=${encodeURIComponent(at)}`;
+
+export function useUnitPositionsAt(at: string | null) {
+  return useResource<UnitPositionsAt>(at === null ? null : unitPositionsAtPath(at));
+}
+
 export const isPendingRequest = (r: UnitStatusRequest) => r.acknowledged_at === null;
 
 // The change arrives through the units server's event stream (as `units`).

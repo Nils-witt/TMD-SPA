@@ -1,6 +1,6 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { useSketchTimelinePoint } from '@/api/sketches';
+import { type SketchTimelinePoint, useSketchTimelinePoint } from '@/api/sketches';
 import Alert from '@/components/Alert';
 import SymbolIcon from '@/components/symbols/SymbolIcon';
 import { useSelectedScope } from '@/data/selectedScope';
@@ -26,15 +26,19 @@ const emptyView: SketchView = { shapes: [], groups: [] };
 const noRows = { shapes: [], groups: [] };
 
 // The scope's sketch over the map: View shows it, Edit draws (editable maps
-// only), Timeline steps through its past states read-only.
+// only), Timeline steps through its past states read-only. onPastChange gets
+// the time of the past state shown, or null for the live map, so the map can
+// show the units where they were then.
 export default function SketchOverlay({
   map,
   styleLoads,
   editable,
+  onPastChange,
 }: {
   map: MapLibreMap | null;
   styleLoads: number;
   editable: boolean;
+  onPastChange?: (at: string | null) => void;
 }) {
   const sketch = useSketch();
   const [storedMode, setMode] = useWidgetState<Mode>('sketchMode', 'view', parseMode);
@@ -77,10 +81,16 @@ export default function SketchOverlay({
 
   if (!sketch.canView) return null;
 
+  // The point's last change made the state it shows; a change group open
+  // then still collected changes after it was created.
+  const choosePoint = (p: SketchTimelinePoint | null) => {
+    setPointId(p?.id ?? null);
+    onPastChange?.(p?.updated_at ?? null);
+  };
   const switchMode = (m: Mode) => {
     setMode(m);
     setSelectedId(null);
-    if (m !== 'timeline') setPointId(null);
+    if (m !== 'timeline') choosePoint(null);
   };
   const modeButton = (m: Mode, icon: string, label: string, disabled = false, hint?: string) => (
     <button
@@ -136,7 +146,7 @@ export default function SketchOverlay({
       )}
 
       {mode === 'timeline' && (
-        <TimelineBar pointId={pointId} onChange={setPointId} loadError={point.error} />
+        <TimelineBar pointId={pointId} onChange={choosePoint} loadError={point.error} />
       )}
 
       {editing && map && (

@@ -7,8 +7,10 @@ import {
   type FmsTone,
   fmsTone,
   type UnitList,
+  type UnitPosition,
   unitLabel,
   unitsPath,
+  useUnitPositionsAt,
 } from '@/api/units';
 import { useCatalogs } from '@/data/catalogContext';
 import { useMission, useMissions } from '@/data/missionsContext';
@@ -106,6 +108,9 @@ export type UnitMarker = {
   title: string;
   status: number | null;
   tone: FmsTone | null;
+  // Placed where it was at a past time, whose status is unknown: the
+  // current one would mislead.
+  past: boolean;
   // The mission the unit is on, which a click selects.
   missionId: string | null;
   // On the selected mission.
@@ -120,12 +125,26 @@ function shortUnitLabel(u: { call_sign: string; name: string }): string {
 
 // The units with a known position, unless show-units is off. only-selected
 // keeps those on the selected mission; currentScopeOnly those in the tab's
-// unit scope (see useUnitScopeMatch).
-export function useMapUnits(options: ResolvedOptions, selectedId: string | null) {
+// unit scope (see useUnitScopeMatch). With at (the sketch timeline's past
+// state), the units are where they were then, without their status, and
+// those without a position by then are left out.
+export function useMapUnits(
+  options: ResolvedOptions,
+  selectedId: string | null,
+  at: string | null = null,
+) {
   const enabled = options['show-units'] !== false;
   const onlySelected = options['only-selected'] === true;
-  // Neither is loaded while the units are hidden.
+  // None is loaded while the units are hidden.
   const { data, error } = useResource<UnitList>(enabled ? unitsPath : null);
+  const { data: pastData, error: pastError } = useUnitPositionsAt(enabled ? at : null);
+  const pastPositions = useMemo(
+    () =>
+      at === null || !pastData
+        ? null
+        : new Map<string, UnitPosition>(pastData.positions.map((p) => [p.unit_id, p])),
+    [at, pastData],
+  );
   const { data: assigned } = useResource<MissionUnit[]>(
     enabled ? activeMissionUnitsPath : null,
     fetchMissionUnits,
@@ -138,13 +157,16 @@ export function useMapUnits(options: ResolvedOptions, selectedId: string | null)
 
   const units = useMemo<UnitMarker[]>(() => {
     if (!enabled || !data?.enabled) return [];
+    const past = at !== null;
+    // Nothing until the past positions are loaded, rather than the latest.
+    if (past && !pastPositions) return [];
     return data.units.flatMap((u) => {
-      const p = u.position;
+      const p = past ? pastPositions?.get(u.id) : u.position;
       if (!p) return [];
       const missionId = byUnit.get(u.id) ?? null;
       const selected = missionId !== null && missionId === selectedId;
       if (onlySelected ? !selected : !scopeMatch(u.id)) return [];
-      const status = u.status?.code ?? null;
+      const status = past ? null : (u.status?.code ?? null);
       const lines = [unitLabel(u)];
       if (u.call_sign && u.name !== u.call_sign) lines.push(u.name);
       if (status !== null) lines.push(`${status}: ${fmsStatusLabels[status] ?? ''}`);
@@ -160,12 +182,16 @@ export function useMapUnits(options: ResolvedOptions, selectedId: string | null)
           title: lines.join('\n'),
           status,
           tone: status === null ? null : fmsTone(status),
+          past,
           missionId,
           selected,
         },
       ];
     });
-  }, [enabled, data, byUnit, selectedId, onlySelected, scopeMatch]);
+  }, [enabled, data, at, pastPositions, byUnit, selectedId, onlySelected, scopeMatch]);
 
-  return { units, error: enabled && data?.enabled ? error : null };
+  return {
+    units,
+    error: enabled && data?.enabled ? (error ?? (at === null ? null : pastError)) : null,
+  };
 }

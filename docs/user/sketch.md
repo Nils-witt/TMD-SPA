@@ -6,7 +6,7 @@ The buttons at the map's top left switch the mode:
 
 - **View** shows the sketch.
 - **Edit** (pencil) opens the drawing tools. It needs `sketches.edit` and a connection; offline the sketch is read-only.
-- **Timeline** (clock) steps back through the sketch's earlier states with the arrows, the slider or the list. **Latest** returns to the current sketch. Earlier states are read-only.
+- **Timeline** (clock) steps back through the sketch's earlier states with the arrows, the slider or the list. **Latest** returns to the current sketch. Earlier states are read-only. While one is shown, the map puts the units where they were when that state was made (their newest position by then, from the units server's position history), without their status; units with no position by then are not shown.
 
 On `/m` the map has View and Timeline only.
 

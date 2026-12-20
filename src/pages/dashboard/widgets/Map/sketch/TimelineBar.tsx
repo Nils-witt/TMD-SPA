@@ -9,14 +9,15 @@ const pointLabel = (p: SketchTimelinePoint) =>
   `${timeFormat.format(new Date(p.created_at))}${p.description ? ` · ${p.description}` : ''}`;
 
 // Steps through the sketch's past states, oldest to newest; null is the
-// latest, the live sketch. A past state is shown read-only.
+// latest, the live sketch. A past state is shown read-only. onChange gets
+// the point, whose time the map shows the units at.
 export default function TimelineBar({
   pointId,
   onChange,
   loadError,
 }: {
   pointId: string | null;
-  onChange: (id: string | null) => void;
+  onChange: (point: SketchTimelinePoint | null) => void;
   loadError: string | null;
 }) {
   const timeline = useSketchTimeline(true);
@@ -27,7 +28,7 @@ export default function TimelineBar({
   const index = pointId ? points.findIndex((p) => p.id === pointId) : -1;
   // The slider's last stop is Latest.
   const at = index < 0 ? points.length : index;
-  const go = (i: number) => onChange(i >= points.length ? null : (points[i]?.id ?? null));
+  const go = (i: number) => onChange(i >= points.length ? null : (points[i] ?? null));
 
   return (
     <div className={styles.timeline} role="group" aria-label="Timeline">
@@ -62,7 +63,7 @@ export default function TimelineBar({
       <select
         aria-label="Point in time"
         value={pointId ?? ''}
-        onChange={(e) => onChange(e.target.value || null)}
+        onChange={(e) => onChange(points.find((p) => p.id === e.target.value) ?? null)}
       >
         <option value="">Latest</option>
         {points.toReversed().map((p) => (
