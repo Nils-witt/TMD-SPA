@@ -85,7 +85,13 @@ export function ancestors(groups: readonly GroupRow[], id: string | null): strin
 export const canMoveGroup = (groups: readonly GroupRow[], group: string, target: string | null) =>
   target === null || !ancestors(groups, target).includes(group);
 
-export type Hidden = { shapes: readonly string[]; groups: readonly string[] };
+// scopes: the sub scopes whose folders are shown, as they start hidden
+// (withHiddenFolders).
+export type Hidden = {
+  shapes: readonly string[];
+  groups: readonly string[];
+  scopes?: readonly string[];
+};
 
 // Hiding a group hides everything in it, subgroups included.
 export function isShapeHidden(hidden: Hidden, groups: readonly GroupRow[], s: ShapeRow): boolean {
@@ -114,6 +120,87 @@ export function groupTree(view: SketchView): GroupTree {
     shapes: view.shapes.filter((s) => parentOf(s.group_id) === parent).toSorted(byName),
   });
   return build(null);
+}
+
+// The sub scopes' sketches show as folders, one per sub scope, below the
+// scope's own groups. Their ids carry this prefix, which no uuid has.
+const scopeFolderPrefix = 'scope:';
+export const scopeFolderId = (scope: string) => scopeFolderPrefix + scope;
+export const scopeOfFolder = (id: string): string | null =>
+  id.startsWith(scopeFolderPrefix) ? id.slice(scopeFolderPrefix.length) : null;
+
+type Scoped = { scope_id?: string | null };
+export type SubScopeRows = {
+  shapes: readonly (ShapeRow & Scoped)[];
+  groups: readonly (GroupRow & Scoped)[];
+};
+export type SubScope = { id: string; name: string; parent_id?: string | null };
+
+// view with the sub scopes' rows in their scope's folder, nested as the
+// scopes are; a folder shows only when it or one below it holds something.
+// foreign: the ids of what is not the scope's own and so stays read-only.
+export function withSubScopes(
+  view: SketchView,
+  sub: SubScopeRows,
+  scopes: readonly SubScope[],
+): { view: SketchView; foreign: ReadonlySet<string> } {
+  if (sub.shapes.length === 0 && sub.groups.length === 0) return { view, foreign: new Set() };
+  const byId = new Map(scopes.map((s) => [s.id, s]));
+  const folders = new Map<string, GroupRow>();
+  const addFolder = (scope: string) => {
+    // Stops on a scope already added, which also ends a cycle.
+    for (let id: string | null = scope; id !== null && !folders.has(id);) {
+      const s = byId.get(id);
+      const parent = s?.parent_id && byId.has(s.parent_id) ? s.parent_id : null;
+      folders.set(id, {
+        id: scopeFolderId(id),
+        parent_id: parent === null ? null : scopeFolderId(parent),
+        // A scope missing from the catalog (deleted, not loaded yet).
+        name: s?.name ?? 'Sub scope',
+      });
+      id = parent;
+    }
+  };
+  const groupIds = new Set(sub.groups.map((g) => g.id));
+  // A row of Global (no scope) never comes, as Global has no sub scopes.
+  const folderOf = (r: Scoped) => (r.scope_id ? scopeFolderId(r.scope_id) : null);
+  const groups = sub.groups.map((g) => {
+    if (g.scope_id) addFolder(g.scope_id);
+    return g.parent_id !== null && groupIds.has(g.parent_id) ? g : { ...g, parent_id: folderOf(g) };
+  });
+  const shapes = sub.shapes.map((s) => {
+    if (s.scope_id) addFolder(s.scope_id);
+    return s.group_id !== null && groupIds.has(s.group_id) ? s : { ...s, group_id: folderOf(s) };
+  });
+  const folderRows = [...folders.values()];
+  const foreign = new Set<string>([
+    ...folderRows.map((f) => f.id),
+    ...groups.map((g) => g.id),
+    ...shapes.map((s) => s.id),
+  ]);
+  return {
+    view: {
+      shapes: [...view.shapes, ...shapes],
+      groups: [...view.groups, ...folderRows, ...groups],
+    },
+    foreign,
+  };
+}
+
+// The sub scopes' folders start hidden: hidden plus every folder of view not
+// among shownScopes.
+export function withHiddenFolders(
+  hidden: Hidden,
+  view: SketchView,
+  shownScopes: readonly string[],
+): Hidden {
+  const folders = view.groups
+    .map((g) => g.id)
+    .filter((id) => {
+      const scope = scopeOfFolder(id);
+      return scope !== null && !shownScopes.includes(scope);
+    });
+  return folders.length === 0 ? hidden : { ...hidden, groups: [...hidden.groups, ...folders] };
 }
 
 // A name for a new shape: its kind and the next free number, "Polygon 2".

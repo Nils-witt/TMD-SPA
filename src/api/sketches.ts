@@ -75,10 +75,12 @@ export type SketchShapeInput = {
   sign: SignSpec | null;
 };
 
-export type SketchShape = EntityMeta & SketchShapeInput & { id: string };
+// scope_id: the scope whose sketch holds the row, null for Global; absent
+// from an older API and from rows replicated before it.
+export type SketchShape = EntityMeta & SketchShapeInput & { id: string; scope_id?: string | null };
 
 export type SketchGroupInput = { parent_id: string | null; name: string };
-export type SketchGroup = EntityMeta & SketchGroupInput & { id: string };
+export type SketchGroup = EntityMeta & SketchGroupInput & { id: string; scope_id?: string | null };
 
 // What a history entry or timeline point lists: an action on a shape or group.
 export type SketchChange = { action: string; id: string; name: string };
@@ -166,6 +168,24 @@ export const useSketchTimeline = (enabled = true) =>
   useResource<SketchTimelinePoint[]>(enabled ? sketchTimelinePath : null, fetchTimeline, {
     persist: true,
   });
+
+const fetchSubShapes = listFetcher<SketchShape>('sketch_shapes');
+const fetchSubGroups = listFetcher<SketchGroup>('sketch_groups');
+// The sketches of the session scope's sub scopes, read-only: resources, not
+// replicated, so they never mix with the scope's own rows. The sketch events
+// reload them too, as their paths start with the tables'.
+export const useSubScopeSketch = (enabled: boolean) => ({
+  shapes: useResource<SketchShape[]>(
+    enabled ? `${sketchShapesPath}?sub_scopes=true` : null,
+    fetchSubShapes,
+    { persist: true },
+  ),
+  groups: useResource<SketchGroup[]>(
+    enabled ? `${sketchGroupsPath}?sub_scopes=true` : null,
+    fetchSubGroups,
+    { persist: true },
+  ),
+});
 
 const fetchPoint = (path: string) => request<SketchTimelineDetail>(path);
 // A point read once stays in the resources store, so stepping back works

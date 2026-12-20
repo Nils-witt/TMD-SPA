@@ -30,6 +30,8 @@ If someone else changed a shape in the meantime, your change is refused and the 
 
 The panel at the top right lists the shapes **In view** (each with its colour, a sign with its symbol) with their length, area or position, and the **Groups** tree. In Edit mode you can create, rename and delete groups (a deleted group's content moves up) and move shapes and groups by dragging them onto a group, or onto the list to take them out of their group. A click on a shape selects it and zooms the map to it, beside the panel; a click on a group's name zooms to all its shapes.
 
-The eye button hides a shape or group, only for you and per scope; the mode bar's **hidden** button shows them all again. The arrow collapses the panel. Drag the panel's bottom-left corner to resize it (or focus it and use the arrow keys); double-click the corner to go back to the default size. The size is kept in this browser.
+The sketches of the scope's sub scopes are listed in **Groups** too, each as a folder named after its sub scope (nested as the scopes are; only those with something drawn). They are read-only: you draw only in your session's scope. Their folders start hidden; the eye button shows one, and the choice is kept like any other. Their shapes are listed **In view** only while their folder is shown.
+
+The eye button hides a shape or group, only for you and per scope; the mode bar's **hidden** button shows them all again, but leaves the sub scopes' folders as they are. The arrow collapses the panel. Drag the panel's bottom-left corner to resize it (or focus it and use the arrow keys); double-click the corner to go back to the default size. The size is kept in this browser.
 
 The **History** on the left lists the latest changes with who made them.
