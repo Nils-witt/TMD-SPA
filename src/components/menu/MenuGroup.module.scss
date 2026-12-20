@@ -1,0 +1,17 @@
+// A flex column like the dropdown, so its items (buttons) span its width.
+.group {
+  display: flex;
+  flex-direction: column;
+  break-inside: avoid;
+
+  & + & {
+    margin-top: 6px;
+  }
+}
+
+.heading {
+  padding: 4px 10px 2px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
