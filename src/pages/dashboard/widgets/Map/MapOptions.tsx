@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type { Overlay } from '@/api/maps';
 import { storageSupported } from '@/api/storageEstimate';
 import StorageUsage from '@/components/StorageUsage';
@@ -18,10 +18,13 @@ type Props = {
   onOverlayChange: (id: string, state: OverlayState) => void;
 };
 
+// The widget has one action bar: further actions join Options in it.
+type BarProps = Props & { actions?: ReactNode };
+
 // Opened from the widget's action bar as a modal dialog. Every change applies
 // at once, so the map behind the backdrop shows it; Done, Escape and the
 // backdrop close it.
-function MapOptions(props: Props) {
+function MapOptions({ actions, ...props }: BarProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -30,6 +33,7 @@ function MapOptions(props: Props) {
         <WidgetAction pressed={open} title="Map options" onClick={() => setOpen(true)}>
           Options
         </WidgetAction>
+        {actions}
       </WidgetActionBar>
       {open && <MapOptionsDialog {...props} onClose={() => setOpen(false)} />}
     </>

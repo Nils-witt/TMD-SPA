@@ -38,6 +38,7 @@ import { formatPlace, useMapActions } from './mapActions';
 import styles from './Map.module.scss';
 import MapOptions from './MapOptions';
 import { parseZoom } from './selectionZoom';
+import ScopeViewAction from './ScopeViewAction';
 import { startView } from './startView';
 import { defaultOverlayState, parseOverlayStates, type OverlayState } from './overlayState';
 import { useWidgetState } from '../widgetState';
@@ -513,6 +514,7 @@ export function MissionMap({
           overlays={(!overlayControl && listed) || noOverlayList}
           overlayState={overlayState}
           onOverlayChange={setOverlay}
+          actions={<ScopeViewAction map={mapInstance} />}
         />
       </div>
     </div>
