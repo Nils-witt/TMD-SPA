@@ -6,7 +6,7 @@ The buttons at the map's top left switch the mode:
 
 - **View** shows the sketch.
 - **Edit** (pencil) opens the drawing tools. It needs `sketches.edit` and a connection; offline the sketch is read-only.
-- **Timeline** (clock) steps back through the sketch's earlier states with the arrows, the slider or the list. **Latest** returns to the current sketch. Earlier states are read-only. While one is shown, the map puts the units where they were when that state was made (their newest position by then, from the units server's position history), without their status; units with no position by then are not shown.
+- **Timeline** (clock) shows the sketch as it was at an earlier time, picked on the time ruler at the bottom of the map: the time under the line in the middle is the one shown. Drag or scroll the ruler, or click a time on it; it reaches from the sketch's first saved state to now. Dots mark the saved states, and the line snaps to one close by; the arrows jump to the previous or next state. Zoom with the magnifiers, <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + scroll, a pinch, or <kbd>+</kbd> / <kbd>−</kbd> on the focused ruler (whose arrow keys move by the ticks, Page Up / Page Down by an hour, Home to the first state, End to now). **Live** returns to the current sketch. Earlier states are read-only. At an earlier time the map shows the newest state saved by then and puts the units where they were at that time (their newest position by then, from the units server's position history), without their status; units with no position by then are not shown.
 
 On `/m` the map has View and Timeline only.
 

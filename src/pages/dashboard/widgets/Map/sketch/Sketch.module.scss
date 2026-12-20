@@ -312,24 +312,201 @@
   object-fit: contain;
 }
 
+// The time ruler, at the bottom where it is clear of the modes, the shape
+// panel and the map's attribution.
 .timeline {
   @extend %floating;
-  top: 0.5rem;
+  bottom: calc(0.5rem + env(safe-area-inset-bottom));
   left: 50%;
   display: flex;
-  align-items: center;
-  width: min(36rem, calc(100% - 12rem));
+  flex-direction: column;
+  width: min(44rem, calc(100% - 4rem));
   padding: 0.25rem;
-  gap: 0.25rem;
+  gap: 0.125rem;
   transform: translateX(-50%);
+}
 
-  input[type='range'] {
-    flex: 1;
-    min-width: 4rem;
+.timelineHead {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.timelineText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding-inline: 0.25rem;
+  line-height: 1.25;
+}
+
+.timelineTime {
+  color: var(--primary);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.timelineState {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timelineZoomInfo {
+  padding-inline: 0.25rem;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  @media (max-width: 30rem) {
+    display: none;
+  }
+}
+
+.timelineTrack {
+  position: relative;
+  border-radius: 6px;
+
+  &:has(.timelineTape:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+}
+
+// Drag, fling, wheel and pinch move it; vertical swipes still scroll the page.
+.timelineTape {
+  position: relative;
+  height: 3.25rem;
+  overflow: hidden;
+  outline: none;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+
+  &:active {
+    cursor: grabbing;
   }
 
-  select {
-    max-width: 12rem;
+  &[aria-disabled='true'] {
+    cursor: default;
+  }
+}
+
+// Before the first saved state and after now: nothing to pick.
+.timelineOutside {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(135deg, var(--hover) 0 4px, transparent 4px 8px);
+}
+
+.tick {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 100%;
+  pointer-events: none;
+
+  i {
+    position: absolute;
+    bottom: 1.375rem;
+    left: -0.5px;
+    width: 1px;
+    height: 6px;
+    background: var(--divider);
+  }
+
+  &[data-level='five'] i {
+    height: 9px;
+    background: var(--text-disabled);
+  }
+
+  &[data-level='quarter'] i,
+  &[data-level='half'] i {
+    height: 12px;
+    background: var(--text-disabled);
+  }
+
+  &[data-level='hour'] i {
+    height: 16px;
+    background: var(--text-secondary);
+  }
+
+  &[data-level='day'] i {
+    left: -1px;
+    width: 2px;
+    height: 22px;
+    background: var(--text);
+  }
+
+  b {
+    position: absolute;
+    bottom: 0.125rem;
+    left: 0;
+    color: var(--text-secondary);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  &[data-level='day'] b {
+    color: var(--text);
+    font-weight: 700;
+  }
+}
+
+// A saved state of the sketch, on the baseline.
+.stateMark {
+  position: absolute;
+  bottom: calc(1.375rem - 4px);
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border: 1.5px solid var(--surface);
+  border-radius: 50%;
+  background: var(--text-secondary);
+  pointer-events: none;
+
+  &[data-current] {
+    background: var(--primary);
+  }
+}
+
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 1.125rem;
+  left: 50%;
+  width: 0;
+  pointer-events: none;
+
+  &::before {
+    position: absolute;
+    top: 5px;
+    bottom: 0;
+    left: -1px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--primary);
+    content: '';
+  }
+
+  &::after {
+    position: absolute;
+    top: 0;
+    left: -5px;
+    border: 5px solid transparent;
+    border-top-color: var(--primary);
+    border-bottom-width: 0;
+    content: '';
   }
 }
 
@@ -377,4 +554,9 @@
   .swatch {
     transition: background-color 0.15s;
   }
+}
+
+// While the time ruler takes the bottom.
+.aboveTimeline {
+  bottom: calc(7rem + env(safe-area-inset-bottom));
 }

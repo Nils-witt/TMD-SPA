@@ -26,9 +26,9 @@ const emptyView: SketchView = { shapes: [], groups: [] };
 const noRows = { shapes: [], groups: [] };
 
 // The scope's sketch over the map: View shows it, Edit draws (editable maps
-// only), Timeline steps through its past states read-only. onPastChange gets
-// the time of the past state shown, or null for the live map, so the map can
-// show the units where they were then.
+// only), Timeline shows it as it was at a past time, read-only. onPastChange
+// gets that time, or null for the live map, so the map can show the units
+// where they were then.
 export default function SketchOverlay({
   map,
   styleLoads,
@@ -44,6 +44,7 @@ export default function SketchOverlay({
   const [storedMode, setMode] = useWidgetState<Mode>('sketchMode', 'view', parseMode);
   const mode = storedMode === 'edit' && !editable ? 'view' : storedMode;
   const [pointId, setPointId] = useState<string | null>(null);
+  const [pastAt, setPastAt] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [owned, setOwned] = useState<ReadonlySet<string>>(noIds);
   const scope = useSelectedScope().scopeId;
@@ -81,11 +82,12 @@ export default function SketchOverlay({
 
   if (!sketch.canView) return null;
 
-  // The point's last change made the state it shows; a change group open
-  // then still collected changes after it was created.
-  const choosePoint = (p: SketchTimelinePoint | null) => {
+  // p is the state in effect at the time: the newest by its last change, as
+  // a change group open then still collected changes after it was created.
+  const choosePoint = (p: SketchTimelinePoint | null, at: string | null = null) => {
     setPointId(p?.id ?? null);
-    onPastChange?.(p?.updated_at ?? null);
+    setPastAt(at);
+    onPastChange?.(at);
   };
   const switchMode = (m: Mode) => {
     setMode(m);
@@ -134,7 +136,11 @@ export default function SketchOverlay({
       </div>
 
       {(sketch.error || sketch.loadError) && (
-        <div className={styles.notice}>
+        <div
+          className={
+            mode === 'timeline' ? `${styles.notice} ${styles.aboveTimeline}` : styles.notice
+          }
+        >
           {sketch.error ? (
             <Alert severity="error" onClose={sketch.dismissError}>
               {sketch.error}
@@ -146,7 +152,7 @@ export default function SketchOverlay({
       )}
 
       {mode === 'timeline' && (
-        <TimelineBar pointId={pointId} onChange={choosePoint} loadError={point.error} />
+        <TimelineBar at={pastAt} onChange={choosePoint} loadError={point.error} />
       )}
 
       {editing && map && (
