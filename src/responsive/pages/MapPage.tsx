@@ -9,6 +9,7 @@ import { shortLocation } from '@/api/missions';
 import SymbolIcon from '@/components/symbols/SymbolIcon';
 import { useMission } from '@/data/missionsContext';
 import { useMissionTypeName } from '@/data/missionTypeName';
+import { useSelectedScope } from '@/data/selectedScope';
 import { MissionMap } from '@/pages/dashboard/widgets/Map/Map.tsx';
 import { formatPlace, useMapActions } from '@/pages/dashboard/widgets/Map/mapActions';
 import { NewMissionDialogMUI } from '../widgets/shared/DialogsMUI';
@@ -58,8 +59,12 @@ function MapPage() {
   // Chosen on the Settings page; the map shows no switcher of its own.
   const overlays = useOverlaySettings();
   const select = (id: string | null) => setParams(id ? { mission: id } : {}, { replace: true });
+  // Saved per scope; Default and Global have no ID.
+  const sessionScope = useSelectedScope();
+  const scopeKey = sessionScope.global ? 'global' : (sessionScope.scopeId ?? 'default');
   // Read once: the map is created with it, and later moves are only saved.
-  const [options] = useState(() => ({ ...defaults, ...readMapView() }));
+  // Without a saved view the defaults leave the start to the scope's view.
+  const [options] = useState(() => ({ ...defaults, ...readMapView(scopeKey) }));
   const actions = useMapActions(selected, (m) => select(m.id));
   // Lifting the finger after a long press may click the menu's backdrop.
   const openedAt = useRef(0);
@@ -71,7 +76,7 @@ function MapPage() {
         selectedId={selectedId}
         onSelect={select}
         overlayControl={{ state: overlays, onChange: setOverlay }}
-        onViewChange={saveMapView}
+        onViewChange={(view) => saveMapView(scopeKey, view)}
         sketchEditable={false}
         onContextMenu={(at, p) => {
           openedAt.current = Date.now();

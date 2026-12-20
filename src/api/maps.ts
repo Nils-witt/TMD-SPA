@@ -242,9 +242,14 @@ export const mapSettingsApi = {
     request<MapSettings>(mapSettingsPath, { method: 'PATCH', body: JSON.stringify(input) }),
 };
 
+// Where a map starts.
+export type MapView = { latitude: number; longitude: number; zoom: number };
+
 // The overlays the maps of the session's scope start with: its own
 // default_overlays (null while it inherits), else its nearest parent scope's,
-// else the map settings' (always so in Global). Set and cleared with the
+// else the map settings' (always so in Global). The view they start at is
+// inherited the same way on its own; without one up the tree
+// (view_source 'none') each map starts at its own. Set and cleared with the
 // functional maps.scope_overlays in a mission scope.
 export type ScopeMapSettings = {
   scope_id: string | null;
@@ -252,6 +257,11 @@ export type ScopeMapSettings = {
   effective_default_overlays: string[];
   source: 'scope' | 'parent' | 'global';
   source_scope_id: string | null;
+  // Absent from an API before the view.
+  default_view?: MapView | null;
+  effective_default_view?: MapView | null;
+  view_source?: 'scope' | 'parent' | 'none';
+  view_source_scope_id?: string | null;
 } & Partial<EntityMeta>;
 
 export const scopeMapSettingsPath = '/api/v1/scope-map-settings';
@@ -262,14 +272,27 @@ export function useScopeMapSettings() {
   return { settings: data, error, reload };
 }
 
+// A patch changes only the fields it names; null lets the scope inherit one.
+export type ScopeMapSettingsPatch = {
+  default_overlays?: string[] | null;
+  default_view?: MapView | null;
+};
+
 export const scopeMapSettingsApi = {
-  replace: (overlays: string[]) =>
+  patch: (input: ScopeMapSettingsPatch) =>
     request<ScopeMapSettings>(scopeMapSettingsPath, {
-      method: 'PUT',
-      body: JSON.stringify({ default_overlays: overlays }),
+      method: 'PATCH',
+      body: JSON.stringify(input),
     }),
   clear: () => request<ScopeMapSettings>(scopeMapSettingsPath, { method: 'DELETE' }),
 };
+
+// The view the maps of the session's scope start at; null without one (or
+// while loading, or from an API without it).
+export function useScopeMapView(): MapView | null {
+  const { settings } = useScopeMapSettings();
+  return settings?.effective_default_view ?? null;
+}
 
 const noDefaults: Readonly<Record<string, OverlayState>> = {};
 
