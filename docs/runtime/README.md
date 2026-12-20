@@ -1,6 +1,6 @@
 # Admin widgets
 
-Everything the app can be configured with while it runs is stored by the API, and set in widgets of the **Admin** category. Open them from the menu bar, or add them to a layout. A widget is listed only for users who hold its permission. Those marked _admin group_ are for members of the API's `ADMIN_GROUP`.
+Everything the app can be configured with while it runs is stored by the API, and set in widgets of the **Admin** category. Open them from the menu bar's **Admin** menu, which groups them like the sections below, or add them to a layout. A widget is listed only for users who hold its permission. Those marked _admin group_ are for members of the API's `ADMIN_GROUP`.
 
 What each setting does in the API, and the permissions themselves, are in the [API's runtime configuration](https://nils-witt.github.io/TMD-API/#/runtime/).
 

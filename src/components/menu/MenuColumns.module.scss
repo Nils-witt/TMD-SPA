@@ -1,0 +1,8 @@
+// The dropdown shrinks to its content, which gives columns no width to share:
+// so they get one, the dropdown's minimum each.
+.columns {
+  width: 540px;
+  max-width: calc(100vw - 20px);
+  columns: 2;
+  column-gap: 5px;
+}

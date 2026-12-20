@@ -1,6 +1,8 @@
 import { hasPermission, useHasPermission, useIsAdmin, useSession } from '../app/session';
 import { InfoIcon } from '../components/icons';
 import MenuBar from '../components/menu/MenuBar';
+import MenuColumns from '../components/menu/MenuColumns';
+import MenuGroup from '../components/menu/MenuGroup';
 import MenuSeparator from '../components/menu/MenuSeparator';
 import AboutProvider from './AboutProvider';
 import MissionCloseProvider from './MissionCloseProvider';
@@ -116,35 +118,50 @@ function Nav() {
               )}
               {adminMenu && (
                 <TopLevelMenu label="Admin">
-                  <NavMenuItem label="Mission Types" widget="MissionTypes" />
-                  <NavMenuItem label="Logbook Types" widget="LogbookTypes" />
-                  <NavMenuItem label="Text Blocks" widget="TextBlocks" />
-                  <NavMenuItem label="File Types" widget="FileTypes" />
-                  <NavMenuItem label="Medical Categories" widget="MedicalCategories" />
-                  <NavMenuItem label="Scopes" widget="Scopes" />
-                  <NavMenuItem label="UHS" widget="Uhs" />
-                  <NavMenuItem label="Unit Types" widget="UnitTypes" />
-                  <NavMenuItem label="AAO Rules" widget="AaoRules" />
-                  <NavMenuItem label="AAO Settings" widget="AaoSettings" />
-                  <NavMenuItem label="Map Defaults" widget="MapAdmin" />
-                  <NavMenuItem label="Map Styles" widget="MapStyles" />
-                  <NavMenuItem label="Message Settings" widget="MessageSettings" />
-                  <NavMenuItem label="Service URLs" widget="ServiceUrls" />
-                  <NavMenuItem label="Message Tags" widget="MessageTags" />
-                  <NavMenuItem label="Transmission Ways" widget="TransmissionWays" />
-                  <NavMenuItem label="Export Templates" widget="ExportTemplates" />
-                  <NavMenuItem label="Workflows" widget="Workflows" />
-                  <NavMenuItem label="Backup Servers" widget="BackupInstances" />
-                  <NavMenuItem label="Backup Status" widget="BackupStatus" />
-                  <NavMenuItem label="Layouts" widget="Layouts" />
-                  <NavMenuItem label="Import / Export" widget="ConfigTransfer" />
-                  <MenuSeparator />
-                  <NavMenuItem label="Users" widget="Users" />
-                  <NavMenuItem label="Groups" widget="Groups" />
-                  <NavMenuItem label="Permissions" widget="Permissions" />
-                  <NavMenuItem label="User Functions" widget="UserFunctions" />
-                  <NavMenuItem label="Sessions" widget="Sessions" />
-                  <NavMenuItem label="Audit Log" widget="AuditLog" />
+                  <MenuColumns>
+                    <MenuGroup label="Access">
+                      <NavMenuItem label="Users" widget="Users" />
+                      <NavMenuItem label="Groups" widget="Groups" />
+                      <NavMenuItem label="Permissions" widget="Permissions" />
+                      <NavMenuItem label="User Functions" widget="UserFunctions" />
+                      <NavMenuItem label="Sessions" widget="Sessions" />
+                      <NavMenuItem label="Scopes" widget="Scopes" />
+                      <NavMenuItem label="UHS" widget="Uhs" />
+                    </MenuGroup>
+                    <MenuGroup label="Catalogs">
+                      <NavMenuItem label="Mission Types" widget="MissionTypes" />
+                      <NavMenuItem label="Logbook Types" widget="LogbookTypes" />
+                      <NavMenuItem label="Text Blocks" widget="TextBlocks" />
+                      <NavMenuItem label="File Types" widget="FileTypes" />
+                      <NavMenuItem label="Medical Categories" widget="MedicalCategories" />
+                    </MenuGroup>
+                    <MenuGroup label="AAO">
+                      <NavMenuItem label="Unit Types" widget="UnitTypes" />
+                      <NavMenuItem label="AAO Rules" widget="AaoRules" />
+                      <NavMenuItem label="AAO Settings" widget="AaoSettings" />
+                    </MenuGroup>
+                    <MenuGroup label="Messages">
+                      <NavMenuItem label="Message Settings" widget="MessageSettings" />
+                      <NavMenuItem label="Message Tags" widget="MessageTags" />
+                      <NavMenuItem label="Transmission Ways" widget="TransmissionWays" />
+                    </MenuGroup>
+                    <MenuGroup label="Maps">
+                      <NavMenuItem label="Map Defaults" widget="MapAdmin" />
+                      <NavMenuItem label="Map Styles" widget="MapStyles" />
+                    </MenuGroup>
+                    <MenuGroup label="Missions & Reports">
+                      <NavMenuItem label="Workflows" widget="Workflows" />
+                      <NavMenuItem label="Export Templates" widget="ExportTemplates" />
+                    </MenuGroup>
+                    <MenuGroup label="Operations">
+                      <NavMenuItem label="Service URLs" widget="ServiceUrls" />
+                      <NavMenuItem label="Layouts" widget="Layouts" />
+                      <NavMenuItem label="Backup Servers" widget="BackupInstances" />
+                      <NavMenuItem label="Backup Status" widget="BackupStatus" />
+                      <NavMenuItem label="Import / Export" widget="ConfigTransfer" />
+                      <NavMenuItem label="Audit Log" widget="AuditLog" />
+                    </MenuGroup>
+                  </MenuColumns>
                 </TopLevelMenu>
               )}
               <ViewMenu />
