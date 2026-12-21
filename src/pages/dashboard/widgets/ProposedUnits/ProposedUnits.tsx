@@ -13,6 +13,7 @@ import tableStyles from '../shared/CatalogManager.module.scss';
 import { accuracyThreshold } from '../shared/accuracy';
 import { formatDistance } from '../shared/distance';
 import FmsBadge from '../shared/FmsBadge';
+import UnitLogEntryItem from '../shared/UnitLogEntryItem';
 import WidgetActionBar, { WidgetAction } from '../shared/WidgetActionBar';
 import type { WidgetProps } from '../widgetOptions';
 import { EmptyState, NoMission } from '../shared/WidgetStates';
@@ -228,10 +229,20 @@ function ProposalTable({ items, typeName, onMore, onReplace, ...row }: TableProp
 }
 
 // A unit already on the mission that counts for the item: shown so the rule's
-// rows stay put once assigned, but without selection, assigning or a menu.
+// rows stay put once assigned, but without selection or assigning; its
+// context menu only logs an entry.
 function AssignedRow({ a, typeName }: { a: AssignedUnit; typeName: (id: string) => string }) {
+  const menu = useContextMenu();
+  const { selectedId } = useDashboard();
   return (
-    <tr className={styles.assignedRow} aria-disabled="true" title="Assigned to the mission">
+    <tr
+      className={styles.assignedRow}
+      aria-disabled="true"
+      title="Assigned to the mission"
+      // Focusable so the context-menu key and Shift+F10 open the menu too.
+      tabIndex={0}
+      onContextMenu={menu.onContextMenu}
+    >
       <td>
         <span className={styles.unit}>
           {a.unitType?.name ?? ''}
@@ -240,7 +251,13 @@ function AssignedRow({ a, typeName }: { a: AssignedUnit; typeName: (id: string) 
       </td>
       <td title={a.name}>{a.label}</td>
       <td>{a.status !== null && <FmsBadge code={a.status} />}</td>
-      <td>Assigned</td>
+      <td>
+        Assigned
+        {/* Portaled to the body; it sits here only to stay valid table markup. */}
+        <ContextMenu at={menu.at} onClose={menu.close} label={a.label}>
+          <UnitLogEntryItem unit={{ id: a.unit_id, label: a.label }} missionId={selectedId} />
+        </ContextMenu>
+      </td>
     </tr>
   );
 }
@@ -293,6 +310,8 @@ function Row({
   onSelect,
 }: RowProps) {
   const menu = useContextMenu();
+  // The proposal's mission, even for a unit on another one.
+  const { selectedId } = useDashboard();
   const selected = u.unit_id === selectedUnitId;
   return (
     <tr
@@ -349,6 +368,7 @@ function Row({
           )}
           <MenuItem onClick={onReplace}>Replace…</MenuItem>
           {onUndo && <MenuItem onClick={onUndo}>Undo Replacement</MenuItem>}
+          <UnitLogEntryItem unit={{ id: u.unit_id, label: unitText(u) }} missionId={selectedId} />
         </ContextMenu>
       </td>
     </tr>

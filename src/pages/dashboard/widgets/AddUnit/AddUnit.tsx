@@ -1,6 +1,8 @@
 import { useId } from 'react';
 import Alert from '@/components/Alert';
 import { FormError } from '@/components/form';
+import ContextMenu from '@/components/menu/ContextMenu';
+import { useContextMenu } from '@/components/menu/useContextMenu';
 import Spinner from '@/components/Spinner';
 import { unitLabel } from '@/api/units';
 import { useSelectedMission } from '@/data/selectedMissionContext';
@@ -13,6 +15,7 @@ import { type AssignableUnit, useAssignUnit } from '../MissionUnits/missionUnits
 import FilterToggle from '../shared/FilterToggle';
 import { useUnitFunctionFilter } from '../shared/unitFunctionFilter';
 import UnitFunctionFilterSection from '../shared/UnitFunctionFilterSection';
+import UnitLogEntryItem from '../shared/UnitLogEntryItem';
 import type { WidgetProps } from '../widgetOptions';
 import styles from './AddUnit.module.scss';
 
@@ -113,6 +116,7 @@ function AddUnit({ options }: WidgetProps) {
                 <Row
                   key={u.unit.id}
                   item={u}
+                  missionId={mission.id}
                   canAssign={!readOnly}
                   assigning={assigning === u.unit.id}
                   onAssign={() => assign(u.unit)}
@@ -130,16 +134,30 @@ function AddUnit({ options }: WidgetProps) {
 
 type RowProps = {
   item: AssignableUnit;
+  missionId: string;
   canAssign: boolean;
   assigning: boolean;
   onAssign: () => void;
   onShowMission: (missionId: string) => void;
 };
 
-function Row({ item: { unit, state }, canAssign, assigning, onAssign, onShowMission }: RowProps) {
+function Row({
+  item: { unit, state },
+  missionId,
+  canAssign,
+  assigning,
+  onAssign,
+  onShowMission,
+}: RowProps) {
   const label = unitLabel(unit);
+  const menu = useContextMenu();
   return (
-    <tr className={state.kind === 'elsewhere' ? styles.unavailable : undefined}>
+    <tr
+      className={state.kind === 'elsewhere' ? styles.unavailable : undefined}
+      // Focusable so the context-menu key and Shift+F10 open the menu too.
+      tabIndex={0}
+      onContextMenu={menu.onContextMenu}
+    >
       <td>
         {label}
         {label !== unit.name && <span className={tableStyles.meta}> {unit.name}</span>}
@@ -171,6 +189,14 @@ function Row({ item: { unit, state }, canAssign, assigning, onAssign, onShowMiss
             </button>
           </span>
         )}
+        {/* Portaled to the body; it sits here only to stay valid table markup. */}
+        <ContextMenu at={menu.at} onClose={menu.close} label={label}>
+          {/* A unit on another mission logs to that one, any other to this. */}
+          <UnitLogEntryItem
+            unit={{ id: unit.id, label }}
+            missionId={state.kind === 'elsewhere' ? state.missionId : missionId}
+          />
+        </ContextMenu>
       </td>
     </tr>
   );

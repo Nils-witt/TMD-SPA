@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import Alert from '@/components/Alert';
 import { FormError } from '@/components/form';
+import ContextMenu from '@/components/menu/ContextMenu';
+import { useContextMenu } from '@/components/menu/useContextMenu';
 import Spinner from '@/components/Spinner';
 import { useActiveMissionUnits } from '@/api/missionUnits';
 import { unitLabel } from '@/api/units';
@@ -12,6 +14,7 @@ import FmsBadge from '../shared/FmsBadge';
 import { formatTime } from '../shared/logbookEntries';
 import { useUnitFunctionFilter } from '../shared/unitFunctionFilter';
 import UnitFunctionFilterSection from '../shared/UnitFunctionFilterSection';
+import UnitLogEntryItem from '../shared/UnitLogEntryItem';
 import WidgetActionBar, { WidgetAction } from '../shared/WidgetActionBar';
 import { EmptyState } from '../shared/WidgetStates';
 import type { WidgetProps } from '../widgetOptions';
@@ -151,6 +154,7 @@ function Row({
   onAcknowledge,
 }: RowProps) {
   const label = unitLabel(unit);
+  const menu = useContextMenu();
   const pending = r.acknowledged_at === null;
   // A pending request is acknowledged by clicking its row (or Enter/Space on it).
   const clickable = pending && canAcknowledge && !acknowledging;
@@ -164,7 +168,8 @@ function Row({
   return (
     <tr
       className={className || undefined}
-      tabIndex={pending ? 0 : undefined}
+      // Focusable so the context-menu key and Shift+F10 open the menu too.
+      tabIndex={0}
       aria-disabled={pending && !clickable ? true : undefined}
       title={
         pending
@@ -174,6 +179,7 @@ function Row({
           : undefined
       }
       onClick={clickable ? onAcknowledge : undefined}
+      onContextMenu={menu.onContextMenu}
       onKeyDown={
         clickable
           ? (e) => {
@@ -203,6 +209,10 @@ function Row({
             Acknowledged {r.acknowledged_at && formatTime(r.acknowledged_at)}
           </span>
         )}
+        {/* Portaled to the body; it sits here only to stay valid table markup. */}
+        <ContextMenu at={menu.at} onClose={menu.close} label={label}>
+          <UnitLogEntryItem unit={{ id: unit.id, label }} />
+        </ContextMenu>
       </td>
     </tr>
   );

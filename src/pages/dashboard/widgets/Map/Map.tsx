@@ -9,7 +9,7 @@ import {
   setWorkerUrl,
 } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiTarget, authHeaders } from '@/api/client';
 import type { Coordinates } from '@/api/missions';
 import {
@@ -43,6 +43,7 @@ import ScopeViewAction from './ScopeViewAction';
 import { startView } from './startView';
 import { defaultOverlayState, parseOverlayStates, type OverlayState } from './overlayState';
 import { useWidgetState } from '../widgetState';
+import UnitLogEntryItem from '../shared/UnitLogEntryItem';
 import { circlePolygon } from './sketch/geometry';
 import { firstSketchLayer } from './sketch/layers';
 import SketchOverlay from './sketch/SketchOverlay';
@@ -122,7 +123,12 @@ function markerElement(m: MapMarker, onClick: () => void): HTMLElement {
 // selects that mission. A unit shown where it was at a past time has no
 // status, which is not known for then. A position less accurate than the
 // threshold gets a warning badge, one of unknown accuracy a muted "?".
-function unitElement(u: UnitMarker, focused: boolean, onClick: () => void): HTMLElement {
+function unitElement(
+  u: UnitMarker,
+  focused: boolean,
+  onClick: () => void,
+  onContextMenu: ((at: Point) => void) | null,
+): HTMLElement {
   const el = document.createElement('button');
   el.type = 'button';
   el.className = markerStyles.unit;
@@ -166,6 +172,20 @@ function unitElement(u: UnitMarker, focused: boolean, onClick: () => void): HTML
     e.stopPropagation();
     onClick();
   });
+  if (onContextMenu) {
+    el.addEventListener('contextmenu', (e) => {
+      // Kept from the map, whose own menu is about the position.
+      e.preventDefault();
+      e.stopPropagation();
+      // The context-menu key gives no pointer position.
+      if (e.clientX === 0 && e.clientY === 0) {
+        const r = el.getBoundingClientRect();
+        onContextMenu({ x: r.left + r.width / 2, y: r.bottom });
+      } else {
+        onContextMenu({ x: e.clientX, y: e.clientY });
+      }
+    });
+  }
   return el;
 }
 
@@ -333,6 +353,7 @@ export function MissionMap({
   overlayControl,
   onViewChange,
   onContextMenu,
+  onUnitContextMenu,
   notice,
   sketchEditable = true,
 }: WidgetProps & {
@@ -349,6 +370,8 @@ export function MissionMap({
   // A right click or long press on the map, with the viewport point and the
   // position under it; without it the browser's own menu shows.
   onContextMenu?: (at: Point, position: Coordinates) => void;
+  // A right click on a unit's marker; without it the browser's own menu shows.
+  onUnitContextMenu?: (at: Point, unit: UnitMarker) => void;
   // Shown with the map's own alerts.
   notice?: ReactNode;
   // Without it the sketch offers View and Timeline only (/m).
@@ -435,11 +458,15 @@ export function MissionMap({
   const selectRef = useRef(select);
   const viewChangeRef = useRef(onViewChange);
   const contextMenuRef = useRef(onContextMenu);
+  const unitMenuRef = useRef(onUnitContextMenu);
   useEffect(() => {
     selectRef.current = select;
     viewChangeRef.current = onViewChange;
     contextMenuRef.current = onContextMenu;
+    unitMenuRef.current = onUnitContextMenu;
   });
+  // The markers are rebuilt when it comes or goes, not when it changes.
+  const hasUnitMenu = onUnitContextMenu !== undefined;
 
   // Created once, sized to the widget as its frame is resized; the style is set
   // once the styles are loaded.
@@ -611,7 +638,12 @@ export function MissionMap({
           if (missionId) selectRef.current(missionId);
           setFocusedRef.current(next);
         };
-        const element = unitElement(u, u.id === focusedUnitId, onClick);
+        const element = unitElement(
+          u,
+          u.id === focusedUnitId,
+          onClick,
+          hasUnitMenu ? (at) => unitMenuRef.current?.(at, u) : null,
+        );
         const marker = new Marker({ element, anchor: 'center' })
           .setLngLat([u.longitude, u.latitude])
           .addTo(m);
@@ -624,7 +656,7 @@ export function MissionMap({
       refocusUnit.current = placed.find((p) => p.marker.getElement() === active)?.id ?? null;
       placed.forEach((p) => p.marker.remove());
     };
-  }, [units, focusedUnitId]);
+  }, [units, focusedUnitId, hasUnitMenu]);
 
   // Escape within the map clears the focused unit.
   const hasFocusedUnit = focusedUnit !== undefined;
@@ -744,6 +776,8 @@ function MapWidget({ options }: WidgetProps) {
   const { mission } = useSelectedMission();
   const actions = useMapActions(mission, (m) => update({ selectedId: m.id }));
   const [event, setEvent] = useState('');
+  const [unitMenu, setUnitMenu] = useState<{ at: Point; unit: UnitMarker } | null>(null);
+  const closeUnitMenu = useCallback(() => setUnitMenu(null), []);
 
   return (
     <>
@@ -761,7 +795,20 @@ function MapWidget({ options }: WidgetProps) {
           )
         }
         onContextMenu={actions.open}
+        onUnitContextMenu={(at, unit) => setUnitMenu({ at, unit })}
       />
+      <ContextMenu
+        at={unitMenu?.at ?? null}
+        onClose={closeUnitMenu}
+        label={unitMenu?.unit.fullLabel}
+      >
+        {unitMenu && (
+          <UnitLogEntryItem
+            unit={{ id: unitMenu.unit.id, label: unitMenu.unit.fullLabel }}
+            missionId={unitMenu.unit.missionId}
+          />
+        )}
+      </ContextMenu>
       <ContextMenu at={actions.menu?.at ?? null} onClose={actions.closeMenu} label="Map">
         <MenuItem
           onClick={() => {

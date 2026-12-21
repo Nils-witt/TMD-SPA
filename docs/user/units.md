@@ -11,9 +11,13 @@ Units, their FMS statuses and positions come from the units server, through the 
 | Add unit         | Assigns units to the selected mission                                                               |
 | Map              | Units at their positions                                                                            |
 
+## Logging an entry for a unit
+
+Right-click a unit (or press the context-menu key on it) in Unit status, Unit requests, Units in mission, Add unit, Proposed units or on the Map and choose **Log Entry…**: a New logbook entry window opens with the unit as sender. The entry goes to the mission of the widget (Units in mission, Proposed units), else to the mission the unit is on, which is selected first, else to the selected mission; with none of them the item is disabled.
+
 ## Units in mission
 
-Right-click a current unit (or press the context-menu key on it) for its menu:
+Right-click a unit (or press the context-menu key on it) for its menu. Besides **Log Entry…**, a current unit offers:
 
 - **Send Alarm…** alarms the unit to the mission again, after you confirm, with the same alarm the AAO sends: the mission type, address and position (`units.alarm`). It is not offered offline or on a closed mission, and a mission without a position cannot be alarmed.
 - **Release** releases the unit from the mission (`missions.edit`).
@@ -29,7 +33,7 @@ The AAO (Alarm- und Ausrückeordnung) proposes units for a mission from the rule
 - Double-click a unit, or press Enter on it, to assign it; **Assign All Proposed** assigns every proposed unit (`missions.edit`).
 - With `units.alarm`, assigning also alarms the unit while **Alarm Units** in the action bar is on (it starts on).
 - Clicking a unit selects it: the Map focuses it and centers on it, even when its filters would hide it, and draws a dotted line from it to the mission. Click it again to clear the selection. Selecting another mission clears it too.
-- Right-click a row for **Replace…** (**Pick Unit…** on a row with only its type): a dialog lists the further candidates of that type, nearest first; click one to put it in the row's place. **Undo Replacement** brings back the proposed unit. The choice lasts until the proposal is reloaded, such as when units change. A unit's menu also offers **Assign**.
+- Right-click a row for **Replace…** (**Pick Unit…** on a row with only its type): a dialog lists the further candidates of that type, nearest first; click one to put it in the row's place. **Undo Replacement** brings back the proposed unit. The choice lasts until the proposal is reloaded, such as when units change. A unit's menu also offers **Assign** and **Log Entry…**, an assigned unit's only **Log Entry…**.
 - Proposals need the API: they are not available offline.
 
 A unit whose position is less accurate than the widget's threshold has its distance marked with a warning and the accuracy, such as ⚠ ±450 m; one whose accuracy is unknown shows ±?. The threshold, 100 m unless set, is the widget's **Position accuracy threshold (m)** option.

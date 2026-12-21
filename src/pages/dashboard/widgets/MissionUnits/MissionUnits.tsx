@@ -21,6 +21,7 @@ import { EmptyState, NoMission } from '../shared/WidgetStates';
 import FilterToggle from '../shared/FilterToggle';
 import { useUnitFunctionFilter } from '../shared/unitFunctionFilter';
 import UnitFunctionFilterSection from '../shared/UnitFunctionFilterSection';
+import UnitLogEntryItem from '../shared/UnitLogEntryItem';
 import type { WidgetProps } from '../widgetOptions';
 import { useWidgetState } from '../widgetState';
 import { type MissionUnitRow, useMissionUnits } from './missionUnits';
@@ -94,6 +95,7 @@ function MissionUnits({ options }: WidgetProps) {
                 <Row
                   key={r.assignment.id}
                   row={r}
+                  missionId={mission.id}
                   canRelease={!readOnly}
                   releasing={releasing === r.assignment.id}
                   onRelease={() => release(r.assignment)}
@@ -130,6 +132,7 @@ function MissionUnits({ options }: WidgetProps) {
 
 type RowProps = {
   row: MissionUnitRow;
+  missionId: string;
   canRelease: boolean;
   releasing: boolean;
   onRelease: () => void;
@@ -139,6 +142,7 @@ type RowProps = {
 
 function Row({
   row: { assignment: a, unit },
+  missionId,
   canRelease,
   releasing,
   onRelease,
@@ -151,13 +155,12 @@ function Row({
   const menu = useContextMenu();
   const { unitTypes } = useCatalogs();
   const substitutes = a.aao_substitutes ? unitTypes.byId.get(a.aao_substitutes)?.name : undefined;
-  const hasMenu = active && (canRelease || canAlarm);
   return (
     <tr
       className={active ? undefined : styles.released}
       // Focusable so the context-menu key and Shift+F10 open the menu too.
-      tabIndex={hasMenu ? 0 : undefined}
-      onContextMenu={hasMenu ? menu.onContextMenu : undefined}
+      tabIndex={0}
+      onContextMenu={menu.onContextMenu}
     >
       <td>
         <span className={styles.unit}>
@@ -188,20 +191,20 @@ function Row({
           </>
         )}
         {/* Portaled to the body; it sits here only to stay valid table markup. */}
-        {hasMenu && (
-          <ContextMenu at={menu.at} onClose={menu.close} label="Unit">
-            {canAlarm && (
-              <MenuItem icon={<NotificationsIcon />} onClick={onAlarm}>
-                Send Alarm…
-              </MenuItem>
-            )}
-            {canRelease && (
-              <MenuItem icon={<LinkOffIcon />} disabled={releasing} onClick={onRelease}>
-                Release
-              </MenuItem>
-            )}
-          </ContextMenu>
-        )}
+        <ContextMenu at={menu.at} onClose={menu.close} label="Unit">
+          {/* Released units too: a report may still come in after release. */}
+          <UnitLogEntryItem unit={{ id: a.unit_id, label: label ?? name }} missionId={missionId} />
+          {active && canAlarm && (
+            <MenuItem icon={<NotificationsIcon />} onClick={onAlarm}>
+              Send Alarm…
+            </MenuItem>
+          )}
+          {active && canRelease && (
+            <MenuItem icon={<LinkOffIcon />} disabled={releasing} onClick={onRelease}>
+              Release
+            </MenuItem>
+          )}
+        </ContextMenu>
       </td>
     </tr>
   );

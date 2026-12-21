@@ -107,6 +107,8 @@ export type UnitMarker = {
   longitude: number;
   // Short enough for the marker; title has the rest.
   label: string;
+  // The call sign, else the name: what a logbook entry names it by.
+  fullLabel: string;
   // The tactical symbol as a data URL; null without one.
   symbol: string | null;
   // The symbol shows the call sign itself.
@@ -192,6 +194,7 @@ export function useMapUnits(
           latitude: p.lat,
           longitude: p.lon,
           label: shortUnitLabel(u),
+          fullLabel: unitLabel(u),
           symbol: unitSymbolUrl(u.symbol, u.tactical_name),
           symbolNamed: !!u.tactical_name,
           title: lines.join('\n'),
