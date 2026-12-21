@@ -524,7 +524,8 @@ const ProposedUnits: Widget = {
   category: 'missions',
   permission: 'missions.view',
   description:
-    'The units the AAO proposes for the selected mission, nearest first, with Assign and Assign All.',
+    'The units the AAO proposes for the selected mission, nearest first, assigned by a double click or all at once. Clicking a unit shows it on the Map.',
+  emits: ['selection'],
   consumes: ['selection'],
   minWidth: 20,
   maxWidth: 120,

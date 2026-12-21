@@ -37,11 +37,14 @@ function DashboardProvider({ children }: { children: ReactNode }) {
     const opened = specs.flatMap(({ id, events }) => {
       const b = openChannelBus(layoutId, id, {
         events,
-        current: () => ({ selection: stateRef.current.selectedId }),
+        current: () => ({
+          selection: stateRef.current.selectedId,
+          unit: stateRef.current.selectedUnitId,
+        }),
+        // The sender clears the unit itself when the mission changes.
         onEvent: (event, value) => {
-          if (event === 'selection') {
-            setState((s) => (s.selectedId === value ? s : { ...s, selectedId: value }));
-          }
+          const key = event === 'selection' ? 'selectedId' : 'selectedUnitId';
+          setState((s) => (s[key] === value ? s : { ...s, [key]: value }));
         },
         currentDrafts: localMissionDrafts,
         onDrafts: (from, drafts) => {
@@ -74,10 +77,19 @@ function DashboardProvider({ children }: { children: ReactNode }) {
   }, [layoutId, specs]);
 
   const update = useCallback((patch: Partial<DashboardState>) => {
-    setState((s) => ({ ...s, ...patch }));
+    // The selected unit belongs to the mission it was picked with.
+    const next =
+      'selectedId' in patch &&
+      !('selectedUnitId' in patch) &&
+      patch.selectedId !== stateRef.current.selectedId
+        ? { ...patch, selectedUnitId: null }
+        : patch;
+    stateRef.current = { ...stateRef.current, ...next };
+    setState((s) => ({ ...s, ...next }));
     // Only changes made here, not taken from a channel, are sent.
-    if ('selectedId' in patch) {
-      for (const b of buses.current) b.send('selection', patch.selectedId ?? null);
+    for (const b of buses.current) {
+      if ('selectedId' in next) b.send('selection', next.selectedId ?? null);
+      if ('selectedUnitId' in next) b.send('unit', next.selectedUnitId ?? null);
     }
   }, []);
 

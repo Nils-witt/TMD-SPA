@@ -44,6 +44,11 @@ export const missionUnitsApi = {
     request<MissionUnit>(`${missionUnitsPath}/${encodeURIComponent(id)}/release`, {
       method: 'POST',
     }),
+  // Sends the unit the mission's alarm again (units.alarm); 204, no body.
+  alarm: (id: string) =>
+    request<void>(`${missionUnitsPath}/${encodeURIComponent(id)}/alarm`, {
+      method: 'POST',
+    }),
 };
 
 export const isAssigned = (u: MissionUnit) => u.released_at === null;

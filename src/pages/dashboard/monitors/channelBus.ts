@@ -3,8 +3,13 @@ import type { MissionDrafts } from '../widgets/MissionDetails/missionDrafts';
 
 // The events with one value for the whole channel. drafts is per window
 // instead: each window shares its own, and every window shows them all.
-type ChannelState = { selection: string | null };
+// unit (the selected unit) goes with the selection, so layouts need no
+// event of their own for it.
+type ChannelState = { selection: string | null; unit: string | null };
 type StateEvent = keyof ChannelState;
+
+const sharedWith: Record<StateEvent, ChannelEvent> = { selection: 'selection', unit: 'selection' };
+const stateEvents = Object.keys(sharedWith) as StateEvent[];
 
 // A window that opens sends hello; every window that knows the channel's state
 // answers with state, and every window with drafts answers with them. event
@@ -57,7 +62,7 @@ export function openChannelBus(
   const bc = new BroadcastChannel(channelName(layoutId, channelId));
   const shared = new Set(events);
   const sharesDrafts = shared.has('drafts');
-  const stateEvents = [...shared].filter((e): e is StateEvent => e !== 'drafts');
+  const sharedState = stateEvents.filter((e) => shared.has(sharedWith[e]));
   // known is whether this window knows the channel's state: it got the
   // state from another window, or an event was sent or taken. A window
   // that does not know it does not answer hello, so it never passes on
@@ -88,10 +93,10 @@ export function openChannelBus(
             post({ type: 'drafts', from: windowId, drafts });
           }
         }
-        if (!known || stateEvents.length === 0) return;
+        if (!known || sharedState.length === 0) return;
         const now = current();
         const state: Partial<ChannelState> = {};
-        for (const ev of stateEvents) state[ev] = now[ev];
+        for (const ev of sharedState) state[ev] = now[ev];
         post({ type: 'state', state });
         return;
       }
@@ -100,10 +105,11 @@ export function openChannelBus(
         if (known || stated) return;
         stated = true;
         known = true;
-        for (const ev of stateEvents) if (ev in m.state) onEvent(ev, m.state[ev] ?? null);
+        for (const ev of sharedState) if (ev in m.state) onEvent(ev, m.state[ev] ?? null);
         return;
       case 'event':
-        if (!shared.has(m.event)) return;
+        // An event this version does not know is left out.
+        if (!sharedState.includes(m.event)) return;
         known = true;
         onEvent(m.event, m.value);
         return;
@@ -128,7 +134,7 @@ export function openChannelBus(
 
   return {
     send: (event, value) => {
-      if (!shared.has(event)) return;
+      if (!shared.has(sharedWith[event])) return;
       known = true;
       post({ type: 'event', event, value });
     },

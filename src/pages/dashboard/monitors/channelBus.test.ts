@@ -20,7 +20,7 @@ function bus(events: ChannelEvent[], own: MissionDrafts = {}) {
   const got: (MissionDrafts | null)[] = [];
   const b = openChannelBus(`l${layout}`, 'c1', {
     events,
-    current: () => ({ selection: null }),
+    current: () => ({ selection: null, unit: null }),
     onEvent: () => {},
     currentDrafts: () => own,
     onDrafts: (_from, d) => got.push(d),
@@ -72,5 +72,48 @@ describe('openChannelBus drafts', () => {
     a.b.sendDrafts(draft);
     await settle();
     expect(other.got).toEqual([]);
+  });
+});
+
+describe('openChannelBus selected unit', () => {
+  function stateBus(events: ChannelEvent[], unit: string | null = null) {
+    const got: [string, string | null][] = [];
+    const b = openChannelBus(`l${layout}`, 'c1', {
+      events,
+      current: () => ({ selection: 'm1', unit }),
+      onEvent: (event, value) => got.push([event, value]),
+      currentDrafts: () => ({}),
+      onDrafts: () => {},
+    })!;
+    open.push(b);
+    return { b, got };
+  }
+
+  it('goes with the selection', async () => {
+    const a = stateBus(['selection']);
+    const other = stateBus(['selection']);
+    a.b.send('unit', 'u1');
+    await settle();
+    expect(other.got).toEqual([['unit', 'u1']]);
+  });
+
+  it('is not shared by a channel without the selection', async () => {
+    const a = stateBus(['drafts']);
+    const other = stateBus(['drafts']);
+    a.b.send('unit', 'u1');
+    await settle();
+    expect(other.got).toEqual([]);
+  });
+
+  it('is answered to a window that opens', async () => {
+    const a = stateBus(['selection'], 'u1');
+    a.b.send('selection', 'm1');
+    await settle();
+    const late = stateBus(['selection']);
+    await settle();
+    expect(late.got).toEqual([
+      ['selection', 'm1'],
+      ['unit', 'u1'],
+    ]);
   });
 });

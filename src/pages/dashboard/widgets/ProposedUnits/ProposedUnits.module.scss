@@ -1,10 +1,3 @@
-.alarm {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 8px 0;
-}
-
 .results {
   display: flex;
   align-items: flex-start;
@@ -22,18 +15,41 @@
   color: var(--error);
 }
 
-.item {
-  margin: 12px 0;
+// A click on a row selects its unit, for the Map; above the table's hover.
+.selectable tbody tr {
+  cursor: pointer;
 }
 
-.heading {
-  margin: 0 0 6px;
-  font-size: 1em;
+// A unit on the mission already: no selection, no hover, no menu.
+.selectable tbody tr.assignedRow,
+.selectable tbody tr.assignedRow:hover {
+  background: none;
+  cursor: default;
+
+  // The FMS badge fades with the text.
+  td {
+    opacity: 0.5;
+  }
 }
 
-.missing {
-  color: var(--warning);
-  font-weight: normal;
+// A unit of the rule none fills: no selection, only the context menu.
+.selectable tbody tr.missingRow {
+  cursor: context-menu;
+}
+
+.selectable tr.selected,
+.selectable tr.selected:hover {
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.select {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .unit {
@@ -41,11 +57,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-}
-
-.shortfall {
-  margin: 6px 0;
-  color: var(--text-secondary);
 }
 
 // After the distance: the accuracy of the unit's position when it is above

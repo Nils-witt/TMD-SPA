@@ -221,6 +221,44 @@ function applyAccuracyCircle(m: MapLibreMap, circle: AccuracyCircle | null) {
   );
 }
 
+// A dotted line from the focused unit to the selected mission, below the
+// accuracy circle and the sketch, above the overlays.
+const unitLinkId = 'unit-mission-link';
+// MUI's error red, as the paint cannot read the CSS variables.
+const unitLinkColor = '#d32f2f';
+
+type UnitLink = { from: [number, number]; to: [number, number] };
+
+function applyUnitLink(m: MapLibreMap, link: UnitLink | null) {
+  if (link === null) {
+    if (m.getLayer(unitLinkId)) m.removeLayer(unitLinkId);
+    if (m.getSource(unitLinkId)) m.removeSource(unitLinkId);
+    return;
+  }
+  const data: GeoJSON.Feature<GeoJSON.LineString> = {
+    type: 'Feature',
+    properties: {},
+    geometry: { type: 'LineString', coordinates: [link.from, link.to] },
+  };
+  const source = m.getSource<GeoJSONSource>(unitLinkId);
+  if (source) {
+    source.setData(data);
+    return;
+  }
+  m.addSource(unitLinkId, { type: 'geojson', data });
+  m.addLayer(
+    {
+      id: unitLinkId,
+      type: 'line',
+      source: unitLinkId,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      // Round caps on near-empty dashes make dots.
+      paint: { 'line-color': unitLinkColor, 'line-width': 3, 'line-dasharray': [0.1, 2] },
+    },
+    m.getLayer(accuracyFillId) ? accuracyFillId : firstSketchLayer(m),
+  );
+}
+
 // Of the MapLibre source and layer.
 const overlaySourceId = (id: string) => `overlay-${id}`;
 
@@ -257,8 +295,12 @@ function applyOverlays(
         });
       }
       if (!m.getLayer(key)) {
-        // Below a unit's accuracy circle, if one is shown.
-        const before = m.getLayer(accuracyFillId) ? accuracyFillId : firstSketchLayer(m);
+        // Below a unit's link and accuracy circle, if they are shown.
+        const before = m.getLayer(unitLinkId)
+          ? unitLinkId
+          : m.getLayer(accuracyFillId)
+            ? accuracyFillId
+            : firstSketchLayer(m);
         m.addLayer({ id: key, type: 'raster', source: key }, before);
       }
       m.setPaintProperty(key, 'raster-opacity', s.opacity);
@@ -286,6 +328,8 @@ export function MissionMap({
   options,
   selectedId,
   onSelect: select,
+  selectedUnitId,
+  onSelectUnit,
   overlayControl,
   onViewChange,
   onContextMenu,
@@ -294,6 +338,11 @@ export function MissionMap({
 }: WidgetProps & {
   selectedId: string | null;
   onSelect: (id: string) => void;
+  // The focused unit, kept by the caller (the dashboard's selected unit);
+  // without onSelectUnit the map keeps it itself. One focused elsewhere is
+  // flown to.
+  selectedUnitId?: string | null;
+  onSelectUnit?: (id: string | null) => void;
   overlayControl?: OverlayControl;
   // Called after each pan or zoom (and fly to the selected mission).
   onViewChange?: (view: { latitude: number; longitude: number; zoom: number }) => void;
@@ -308,12 +357,22 @@ export function MissionMap({
   const { markers, selected, error } = useMapMarkers(options, selectedId);
   // The time of the sketch timeline's past state, where the units are shown.
   const [pastAt, setPastAt] = useState<string | null>(null);
-  const { units, error: unitsError } = useMapUnits(options, selectedId, pastAt);
-  // The unit clicked last, whose accuracy circle is shown while its position
-  // is less accurate than the threshold. Cleared by a click on the map, by
-  // Escape, or by clicking it again; a unit no longer shown is not focused.
-  const [focusedUnitId, setFocusedUnitId] = useState<string | null>(null);
+  // The unit clicked last, or selected in another widget, whose accuracy
+  // circle is shown while its position is less accurate than the threshold.
+  // Cleared by a click on the map, by Escape, or by clicking it again; a unit
+  // no longer shown is not focused.
+  const [ownFocusedUnitId, setOwnFocusedUnitId] = useState<string | null>(null);
+  const focusedUnitId = onSelectUnit ? (selectedUnitId ?? null) : ownFocusedUnitId;
+  const setFocusedUnitId = onSelectUnit ?? setOwnFocusedUnitId;
+  // The map's handlers, added once, call the latest setter.
+  const setFocusedRef = useRef(setFocusedUnitId);
+  useEffect(() => {
+    setFocusedRef.current = setFocusedUnitId;
+  });
+  const { units, error: unitsError } = useMapUnits(options, selectedId, pastAt, focusedUnitId);
   const focusedUnit = units.find((u) => u.id === focusedUnitId);
+  // The unit focused by a click on the map, which is not flown to.
+  const clickedUnitId = useRef<string | null>(null);
   const wrapper = useRef<HTMLDivElement>(null);
   const mapStyles = useMapStyles();
   const container = useRef<HTMLDivElement>(null);
@@ -397,7 +456,7 @@ export function MissionMap({
     m.addControl(new NavigationControl(), 'top-right');
     m.on('style.load', () => setStyleLoads((n) => n + 1));
     // The unit markers stop their clicks, so this is a click beside them.
-    m.on('click', () => setFocusedUnitId(null));
+    m.on('click', () => setFocusedRef.current(null));
     m.on('moveend', () => {
       const { lng, lat } = m.getCenter();
       viewChangeRef.current?.({ latitude: lat, longitude: lng, zoom: m.getZoom() });
@@ -546,8 +605,11 @@ export function MissionMap({
       .map((u) => {
         const missionId = u.missionId;
         const onClick = () => {
-          setFocusedUnitId((prev) => (prev === u.id ? null : u.id));
+          const next = u.id === focusedUnitId ? null : u.id;
+          clickedUnitId.current = next;
+          // The mission first: selecting another one clears the unit.
           if (missionId) selectRef.current(missionId);
+          setFocusedRef.current(next);
         };
         const element = unitElement(u, u.id === focusedUnitId, onClick);
         const marker = new Marker({ element, anchor: 'center' })
@@ -570,11 +632,29 @@ export function MissionMap({
     const el = wrapper.current;
     if (!el || !hasFocusedUnit) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setFocusedUnitId(null);
+      if (e.key === 'Escape') setFocusedRef.current(null);
     };
     el.addEventListener('keydown', onKeyDown);
     return () => el.removeEventListener('keydown', onKeyDown);
   }, [hasFocusedUnit]);
+
+  // A string, so the effect runs only when the line itself changes; none
+  // while the unit is at the mission's location.
+  const linkKey =
+    focusedUnit && selected
+      ? `${focusedUnit.longitude},${focusedUnit.latitude},${selected.longitude},${selected.latitude}`
+      : '';
+  useEffect(() => {
+    const m = map.current;
+    if (!m || styleLoads === 0) return;
+    const [ulng = 0, ulat = 0, mlng = 0, mlat = 0] = linkKey.split(',').map(Number);
+    const same = ulng === mlng && ulat === mlat;
+    try {
+      applyUnitLink(m, linkKey === '' || same ? null : { from: [ulng, ulat], to: [mlng, mlat] });
+    } catch {
+      // A new style is still loading; its style.load draws the line again.
+    }
+  }, [linkKey, styleLoads]);
 
   // A string, so the effect runs only when the circle itself changes.
   const circleKey =
@@ -601,6 +681,26 @@ export function MissionMap({
     const [lng = 0, lat = 0] = target.split(',').map(Number);
     m.flyTo({ center: [lng, lat], zoom: Math.max(m.getZoom(), selectionZoomRef.current) });
   }, [target]);
+
+  // Fly to a unit focused elsewhere once it is shown, after the mission;
+  // once per focus, so its moves do not pull the map back.
+  const flownUnitId = useRef<string | null>(null);
+  const unitTarget = focusedUnit ? `${focusedUnit.longitude},${focusedUnit.latitude}` : '';
+  useEffect(() => {
+    const m = map.current;
+    if (focusedUnitId === null) {
+      flownUnitId.current = null;
+      clickedUnitId.current = null;
+    }
+    if (!m || unitTarget === '' || focusedUnitId === null) return;
+    if (flownUnitId.current === focusedUnitId) return;
+    flownUnitId.current = focusedUnitId;
+    const clicked = clickedUnitId.current === focusedUnitId;
+    clickedUnitId.current = null;
+    if (clicked) return;
+    const [lng = 0, lat = 0] = unitTarget.split(',').map(Number);
+    m.flyTo({ center: [lng, lat], zoom: Math.max(m.getZoom(), selectionZoomRef.current) });
+  }, [focusedUnitId, unitTarget]);
 
   return (
     <div ref={wrapper} className={styles.wrapper}>
@@ -640,7 +740,7 @@ export function MissionMap({
 
 // The context menu is useMapActions'.
 function MapWidget({ options }: WidgetProps) {
-  const { selectedId, update } = useDashboard();
+  const { selectedId, selectedUnitId, update } = useDashboard();
   const { mission } = useSelectedMission();
   const actions = useMapActions(mission, (m) => update({ selectedId: m.id }));
   const [event, setEvent] = useState('');
@@ -651,6 +751,8 @@ function MapWidget({ options }: WidgetProps) {
         options={options}
         selectedId={selectedId}
         onSelect={(id) => update({ selectedId: id })}
+        selectedUnitId={selectedUnitId}
+        onSelectUnit={(id) => update({ selectedUnitId: id })}
         notice={
           actions.error && (
             <Alert severity="error" onClose={actions.clearError}>
