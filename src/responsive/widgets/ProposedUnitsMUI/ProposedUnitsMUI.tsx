@@ -13,8 +13,11 @@ import { fmsStatusLabels, type FmsTone, fmsTone } from '@/api/units';
 import { useHasPermission } from '@/app/session';
 import { useCatalogs } from '@/data/catalogContext';
 import { useSelectedMission } from '@/data/selectedMissionContext';
+import { accuracyThreshold } from '@/pages/dashboard/widgets/shared/accuracy';
 import { formatDistance } from '@/pages/dashboard/widgets/shared/distance';
+import type { WidgetProps } from '@/pages/dashboard/widgets/widgetOptions';
 import {
+  distanceAccuracyHint,
   distanceUnknown,
   outcomeText,
   type ProposalItemView,
@@ -33,8 +36,9 @@ const toneColor: Record<FmsTone, 'success' | 'warning' | 'error' | 'info'> = {
 };
 
 // The Proposed Units widget in MUI, on the same useProposedUnits.
-function ProposedUnitsMUI() {
+function ProposedUnitsMUI({ options }: WidgetProps) {
   const state = useProposedUnits(useSelectedMission());
+  const thresholdM = accuracyThreshold(options);
   const { mission, status, items, assigning, results } = state;
   const editor = useHasPermission('missions.edit');
   const { unitTypes } = useCatalogs();
@@ -102,6 +106,7 @@ function ProposedUnitsMUI() {
               item={it}
               typeName={(id) => unitTypeName(unitTypes.byId, id)}
               editor={editor}
+              thresholdM={thresholdM}
               canAssign={state.canAssign && !busy}
               assigning={assigning}
               onAssign={(u) => void state.assign([u])}
@@ -119,6 +124,7 @@ function ItemMUI({
   item,
   typeName,
   editor,
+  thresholdM,
   canAssign,
   assigning,
   onAssign,
@@ -127,6 +133,7 @@ function ItemMUI({
   item: ProposalItemView;
   typeName: (id: string) => string;
   editor: boolean;
+  thresholdM: number;
   canAssign: boolean;
   assigning: ReadonlySet<string>;
   onAssign: (u: ProposedUnit) => void;
@@ -170,6 +177,7 @@ function ItemMUI({
                   {u.distance_m === null
                     ? `Distance ${distanceUnknown}`
                     : formatDistance(u.distance_m)}
+                  <AccuracyHintMUI u={u} thresholdM={thresholdM} />
                   {u.substitute_for && ` · instead of ${typeName(u.substitute_for)}`}
                 </Typography>
               </Box>
@@ -208,6 +216,26 @@ function ItemMUI({
         </Box>
       )}
     </Stack>
+  );
+}
+
+// After the distance, as on the desktop: the accuracy in the warning color
+// when above the threshold; ±? when unknown.
+function AccuracyHintMUI({ u, thresholdM }: { u: ProposedUnit; thresholdM: number }) {
+  const hint = distanceAccuracyHint(u, thresholdM);
+  if (hint === null) return null;
+  return (
+    <Typography
+      component="span"
+      variant="body2"
+      role="img"
+      aria-label={hint.text}
+      title={hint.text}
+      color={hint.state === 'inaccurate' ? 'warning.main' : 'text.secondary'}
+      sx={{ ml: 0.75, fontWeight: hint.state === 'inaccurate' ? 500 : undefined }}
+    >
+      {hint.state === 'inaccurate' ? `⚠ ${hint.label}` : hint.label}
+    </Typography>
   );
 }
 

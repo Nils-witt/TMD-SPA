@@ -3,6 +3,7 @@ import { missionStatuses } from '@/api/missions';
 import { maxUnitStatusChanges } from '@/api/units';
 import { frameCount, frameKeys, windowUnits } from './ActiveMissions/ActiveMissions.ts';
 import { defaultStartView } from './Map/startView';
+import { accuracyThresholdOption } from './shared/accuracy';
 import { logbookFilterOptions } from './shared/logbookFilterOptions';
 import { unitFunctionOption } from './shared/unitFunctionFilter';
 import { statisticsWindows } from './UhsStatistics/uhsStatistics';
@@ -362,7 +363,8 @@ const MapView: Widget = {
   id: 'Map',
   name: 'Map',
   category: 'map',
-  description: 'Missions and units on a map; click a mission, or a unit on one, to select it.',
+  description:
+    'Missions and units on a map; click a mission, or a unit on one, to select it. Units with an inaccurate position are marked; a click shows the area they may be in.',
   emits: ['selection'],
   consumes: ['selection', 'drafts'],
   minWidth: 15,
@@ -420,6 +422,8 @@ const MapView: Widget = {
     // A mission's unsaved edits in Mission Details (position, status, title).
     { key: 'show-unsaved', label: 'Show unsaved changes', type: 'boolean', default: true },
     { key: 'show-units', label: 'Show units', type: 'boolean', default: true },
+    // Above it a unit is marked; a click on it shows the area it may be in.
+    accuracyThresholdOption,
   ],
   Component: MapWidget,
 };
@@ -528,6 +532,8 @@ const ProposedUnits: Widget = {
   maxHeight: 800,
   defaultWidth: 30,
   defaultHeight: 30,
+  // Above it a unit's distance is marked as unreliable.
+  options: [accuracyThresholdOption],
   Component: ProposedUnitsWidget,
 };
 

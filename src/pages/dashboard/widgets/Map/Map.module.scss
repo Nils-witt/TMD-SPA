@@ -119,6 +119,18 @@
     outline-offset: 1px;
   }
 
+  // The unit clicked last; its accuracy circle is drawn while inaccurate.
+  &.focused .unitChip,
+  &.focused .unitSymbol {
+    outline: 2px dashed var(--text);
+    outline-offset: 3px;
+  }
+
+  // A position less accurate than the threshold.
+  &[data-accuracy='inaccurate'] .unitChip {
+    border: 1px dashed var(--warning);
+  }
+
   &:focus-visible {
     outline: none;
 
@@ -165,6 +177,27 @@
     border: 1px solid #fff;
     border-radius: var(--radius);
     box-shadow: 0 1px 2px rgb(0 0 0 / 40%);
+  }
+}
+
+// In the bottom-left corner: "!" for a position less accurate than the
+// threshold, "?" for one of unknown accuracy.
+.unitAccuracy {
+  position: absolute;
+  bottom: -0.375rem;
+  left: -0.375rem;
+  min-width: 1.2em;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: var(--text-disabled);
+  color: #fff;
+  font-weight: 700;
+  line-height: 1.2em;
+  text-align: center;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 40%);
+
+  [data-accuracy='inaccurate'] > & {
+    background: var(--warning);
   }
 }
 

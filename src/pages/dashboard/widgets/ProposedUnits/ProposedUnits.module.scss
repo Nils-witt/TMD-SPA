@@ -47,3 +47,27 @@
   margin: 6px 0;
   color: var(--text-secondary);
 }
+
+// After the distance: the accuracy of the unit's position when it is above
+// the threshold (a warning) or unknown (muted).
+.accuracy {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+  white-space: nowrap;
+
+  svg {
+    width: 1em;
+    height: 1em;
+    fill: currentcolor;
+  }
+
+  &[data-accuracy='inaccurate'] {
+    color: var(--warning);
+  }
+
+  &[data-accuracy='unknown'] {
+    color: var(--text-secondary);
+  }
+}

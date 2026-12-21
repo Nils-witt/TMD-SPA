@@ -14,6 +14,30 @@ export function distance([lon1, lat1]: Position, [lon2, lat2]: Position): number
   return 2 * earthRadius * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
+// A ring of points radiusM from center (closed: the last is the first), for
+// drawing a circle on the map, such as the area a unit may be in.
+export function circlePolygon([lon, lat]: Position, radiusM: number, points = 64): Position[] {
+  const d = radiusM / earthRadius;
+  const lat1 = rad(lat);
+  const lon1 = rad(lon);
+  const ring: Position[] = [];
+  for (let i = 0; i < points; i++) {
+    const bearing = (2 * Math.PI * i) / points;
+    const lat2 = Math.asin(
+      Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(bearing),
+    );
+    const lon2 =
+      lon1 +
+      Math.atan2(
+        Math.sin(bearing) * Math.sin(d) * Math.cos(lat1),
+        Math.cos(d) - Math.sin(lat1) * Math.sin(lat2),
+      );
+    ring.push([(lon2 * 180) / Math.PI, (lat2 * 180) / Math.PI]);
+  }
+  ring.push(ring[0]!);
+  return ring;
+}
+
 export function lineLength(coords: readonly Position[]): number {
   let total = 0;
   for (let i = 1; i < coords.length; i++) total += distance(coords[i - 1]!, coords[i]!);

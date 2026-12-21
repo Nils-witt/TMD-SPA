@@ -150,6 +150,9 @@ export type ProposedUnit = {
   status: number | null;
   // null when the unit's position is unknown.
   distance_m: number | null;
+  // The radius in metres the unit's position is accurate to; null when
+  // unknown. Absent from an API older than TMD-API #63.
+  accuracy_m?: number | null;
   // The required unit type the unit stands in for; null when it is of it.
   substitute_for: string | null;
   // 0 for the required type, 1 for its substitutes, 2 for theirs …

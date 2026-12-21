@@ -1,5 +1,6 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
+  type GeoJSONSource,
   Map as MapLibreMap,
   Marker,
   NavigationControl,
@@ -42,6 +43,7 @@ import ScopeViewAction from './ScopeViewAction';
 import { startView } from './startView';
 import { defaultOverlayState, parseOverlayStates, type OverlayState } from './overlayState';
 import { useWidgetState } from '../widgetState';
+import { circlePolygon } from './sketch/geometry';
 import { firstSketchLayer } from './sketch/layers';
 import SketchOverlay from './sketch/SketchOverlay';
 
@@ -80,7 +82,9 @@ const markerStyles = styles as Readonly<
     | 'unitLabel'
     | 'withSymbol'
     | 'unitSymbol'
-    | 'unitChip',
+    | 'unitChip'
+    | 'focused'
+    | 'unitAccuracy',
     string
   >
 >;
@@ -114,14 +118,19 @@ function markerElement(m: MapMarker, onClick: () => void): HTMLElement {
 // A unit is its tactical symbol with its FMS status in a corner, or without a
 // symbol a label with its status and short call sign; the short call sign is
 // also shown below a symbol that does not name the unit. Centered on its
-// position; one on a mission selects that mission when clicked. A unit shown
-// where it was at a past time has no status, which is not known for then.
-function unitElement(u: UnitMarker, onClick: (() => void) | null): HTMLElement {
-  const el = document.createElement(onClick ? 'button' : 'div');
-  if (el instanceof HTMLButtonElement) el.type = 'button';
+// position; a click focuses it (see MissionMap) and, for one on a mission,
+// selects that mission. A unit shown where it was at a past time has no
+// status, which is not known for then. A position less accurate than the
+// threshold gets a warning badge, one of unknown accuracy a muted "?".
+function unitElement(u: UnitMarker, focused: boolean, onClick: () => void): HTMLElement {
+  const el = document.createElement('button');
+  el.type = 'button';
   el.className = markerStyles.unit;
   if (u.tone) el.dataset.tone = u.tone;
+  el.dataset.accuracy = u.accuracyState;
   if (u.selected) el.classList.add(markerStyles.selected);
+  if (focused) el.classList.add(markerStyles.focused);
+  el.setAttribute('aria-pressed', String(focused));
   el.title = u.missionId ? u.title : `${u.title}\n(no mission)`;
   el.setAttribute('aria-label', el.title.replaceAll('\n', ', '));
   const status = document.createElement('span');
@@ -146,13 +155,70 @@ function unitElement(u: UnitMarker, onClick: (() => void) | null): HTMLElement {
     chip.append(label);
     el.append(chip);
   }
-  if (onClick) {
-    el.addEventListener('click', (e) => {
-      e.stopPropagation();
-      onClick();
-    });
+  if (u.accuracyState !== 'ok') {
+    const badge = document.createElement('span');
+    badge.className = markerStyles.unitAccuracy;
+    badge.setAttribute('aria-hidden', 'true');
+    badge.textContent = u.accuracyState === 'inaccurate' ? '!' : '?';
+    el.append(badge);
   }
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    onClick();
+  });
   return el;
+}
+
+// The area a focused unit may be in: a circle of its accuracy around its
+// position, below the sketch and above the overlays.
+const accuracySourceId = 'unit-accuracy';
+const accuracyFillId = 'unit-accuracy-fill';
+const accuracyLineId = 'unit-accuracy-line';
+// MUI's warning orange; the map's paint cannot read the CSS variables.
+const accuracyColor = '#ed6c02';
+
+type AccuracyCircle = { longitude: number; latitude: number; radiusM: number };
+
+function applyAccuracyCircle(m: MapLibreMap, circle: AccuracyCircle | null) {
+  if (circle === null) {
+    if (m.getLayer(accuracyLineId)) m.removeLayer(accuracyLineId);
+    if (m.getLayer(accuracyFillId)) m.removeLayer(accuracyFillId);
+    if (m.getSource(accuracySourceId)) m.removeSource(accuracySourceId);
+    return;
+  }
+  const data: GeoJSON.Feature<GeoJSON.Polygon> = {
+    type: 'Feature',
+    properties: {},
+    geometry: {
+      type: 'Polygon',
+      coordinates: [circlePolygon([circle.longitude, circle.latitude], circle.radiusM)],
+    },
+  };
+  const source = m.getSource<GeoJSONSource>(accuracySourceId);
+  if (source) {
+    source.setData(data);
+    return;
+  }
+  m.addSource(accuracySourceId, { type: 'geojson', data });
+  const before = firstSketchLayer(m);
+  m.addLayer(
+    {
+      id: accuracyFillId,
+      type: 'fill',
+      source: accuracySourceId,
+      paint: { 'fill-color': accuracyColor, 'fill-opacity': 0.15 },
+    },
+    before,
+  );
+  m.addLayer(
+    {
+      id: accuracyLineId,
+      type: 'line',
+      source: accuracySourceId,
+      paint: { 'line-color': accuracyColor, 'line-width': 2, 'line-dasharray': [2, 2] },
+    },
+    before,
+  );
 }
 
 // Of the MapLibre source and layer.
@@ -191,7 +257,9 @@ function applyOverlays(
         });
       }
       if (!m.getLayer(key)) {
-        m.addLayer({ id: key, type: 'raster', source: key }, firstSketchLayer(m));
+        // Below a unit's accuracy circle, if one is shown.
+        const before = m.getLayer(accuracyFillId) ? accuracyFillId : firstSketchLayer(m);
+        m.addLayer({ id: key, type: 'raster', source: key }, before);
       }
       m.setPaintProperty(key, 'raster-opacity', s.opacity);
     } else {
@@ -241,6 +309,12 @@ export function MissionMap({
   // The time of the sketch timeline's past state, where the units are shown.
   const [pastAt, setPastAt] = useState<string | null>(null);
   const { units, error: unitsError } = useMapUnits(options, selectedId, pastAt);
+  // The unit clicked last, whose accuracy circle is shown while its position
+  // is less accurate than the threshold. Cleared by a click on the map, by
+  // Escape, or by clicking it again; a unit no longer shown is not focused.
+  const [focusedUnitId, setFocusedUnitId] = useState<string | null>(null);
+  const focusedUnit = units.find((u) => u.id === focusedUnitId);
+  const wrapper = useRef<HTMLDivElement>(null);
   const mapStyles = useMapStyles();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
@@ -322,6 +396,8 @@ export function MissionMap({
     });
     m.addControl(new NavigationControl(), 'top-right');
     m.on('style.load', () => setStyleLoads((n) => n + 1));
+    // The unit markers stop their clicks, so this is a click beside them.
+    m.on('click', () => setFocusedUnitId(null));
     m.on('moveend', () => {
       const { lng, lat } = m.getCenter();
       viewChangeRef.current?.({ latitude: lat, longitude: lng, zoom: m.getZoom() });
@@ -457,6 +533,10 @@ export function MissionMap({
     return () => placed.forEach((p) => p.remove());
   }, [markers]);
 
+  // The unit whose marker had keyboard focus when the markers were replaced,
+  // so the new one gets it back.
+  const refocusUnit = useRef<string | null>(null);
+
   // Below the mission pins (their z-index), the selected mission's on top.
   useEffect(() => {
     const m = map.current;
@@ -465,15 +545,52 @@ export function MissionMap({
       .toSorted((a, b) => Number(a.selected) - Number(b.selected))
       .map((u) => {
         const missionId = u.missionId;
-        return new Marker({
-          element: unitElement(u, missionId ? () => selectRef.current(missionId) : null),
-          anchor: 'center',
-        })
+        const onClick = () => {
+          setFocusedUnitId((prev) => (prev === u.id ? null : u.id));
+          if (missionId) selectRef.current(missionId);
+        };
+        const element = unitElement(u, u.id === focusedUnitId, onClick);
+        const marker = new Marker({ element, anchor: 'center' })
           .setLngLat([u.longitude, u.latitude])
           .addTo(m);
+        if (refocusUnit.current === u.id) element.focus({ preventScroll: true });
+        return { id: u.id, marker };
       });
-    return () => placed.forEach((p) => p.remove());
-  }, [units]);
+    refocusUnit.current = null;
+    return () => {
+      const active = document.activeElement;
+      refocusUnit.current = placed.find((p) => p.marker.getElement() === active)?.id ?? null;
+      placed.forEach((p) => p.marker.remove());
+    };
+  }, [units, focusedUnitId]);
+
+  // Escape within the map clears the focused unit.
+  const hasFocusedUnit = focusedUnit !== undefined;
+  useEffect(() => {
+    const el = wrapper.current;
+    if (!el || !hasFocusedUnit) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFocusedUnitId(null);
+    };
+    el.addEventListener('keydown', onKeyDown);
+    return () => el.removeEventListener('keydown', onKeyDown);
+  }, [hasFocusedUnit]);
+
+  // A string, so the effect runs only when the circle itself changes.
+  const circleKey =
+    focusedUnit?.accuracyState === 'inaccurate' && focusedUnit.accuracy !== null
+      ? `${focusedUnit.longitude},${focusedUnit.latitude},${focusedUnit.accuracy}`
+      : '';
+  useEffect(() => {
+    const m = map.current;
+    if (!m || styleLoads === 0) return;
+    const [longitude = 0, latitude = 0, radiusM = 0] = circleKey.split(',').map(Number);
+    try {
+      applyAccuracyCircle(m, circleKey === '' ? null : { longitude, latitude, radiusM });
+    } catch {
+      // A new style is still loading; its style.load draws the circle again.
+    }
+  }, [circleKey, styleLoads]);
 
   // Fly again when the selected mission, or where it is, changes; not when
   // only the selection zoom does.
@@ -486,7 +603,7 @@ export function MissionMap({
   }, [target]);
 
   return (
-    <div className={styles.wrapper}>
+    <div ref={wrapper} className={styles.wrapper}>
       {notice}
       {error && <Alert severity="error">{error}</Alert>}
       {unitsError && <Alert severity="warning">Units: {unitsError}</Alert>}

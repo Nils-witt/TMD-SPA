@@ -3,6 +3,7 @@ import {
   bboxOf,
   bboxesIntersect,
   centerOf,
+  circlePolygon,
   distance,
   formatArea,
   formatLength,
@@ -63,5 +64,15 @@ describe('geometry', () => {
     expect(formatArea(25000)).toBe('2.50 ha');
     expect(formatArea(3e6)).toBe('3.00 km²');
     expect(measure('point', { type: 'Point', coordinates: [7.1, 50.7] })).toBe('50.70000, 7.10000');
+  });
+});
+
+describe('circlePolygon', () => {
+  it('is a closed ring at the radius', () => {
+    const center: [number, number] = [7.1, 50.7];
+    const ring = circlePolygon(center, 450, 32);
+    expect(ring).toHaveLength(33);
+    expect(ring.at(-1)).toEqual(ring[0]);
+    for (const p of ring) expect(Math.abs(distance(center, p) - 450)).toBeLessThan(4.5);
   });
 });

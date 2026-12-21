@@ -16,6 +16,12 @@ import { useCatalogs } from '@/data/catalogContext';
 import { useMission, useMissions } from '@/data/missionsContext';
 import { useSelectedScope } from '@/data/selectedScope';
 import { useMissionDrafts } from '../MissionDetails/missionDrafts';
+import {
+  accuracyText,
+  accuracyThreshold,
+  type PositionAccuracy,
+  positionAccuracy,
+} from '../shared/accuracy';
 import { useUnitScopeMatch } from '../shared/unitScopeFilter';
 import { unitSymbolUrl } from '../shared/unitSymbol';
 import type { ResolvedOptions } from '../widgetOptions';
@@ -115,6 +121,10 @@ export type UnitMarker = {
   missionId: string | null;
   // On the selected mission.
   selected: boolean;
+  // The radius in metres its position is accurate to; null when unknown.
+  accuracy: number | null;
+  // Measured against the accuracy-threshold option.
+  accuracyState: PositionAccuracy;
 };
 
 // The tactical code ("12/83-1" of "Rotkreuz Musterstadt 12/83-1") is what the
@@ -127,7 +137,8 @@ function shortUnitLabel(u: { call_sign: string; name: string }): string {
 // keeps those on the selected mission; currentScopeOnly those in the tab's
 // unit scope (see useUnitScopeMatch). With at (the sketch timeline's past
 // state), the units are where they were then, without their status, and
-// those without a position by then are left out.
+// those without a position by then are left out. Each is measured against
+// accuracy-threshold.
 export function useMapUnits(
   options: ResolvedOptions,
   selectedId: string | null,
@@ -154,6 +165,7 @@ export function useMapUnits(
     [assigned],
   );
   const scopeMatch = useUnitScopeMatch(options.currentScopeOnly === true);
+  const thresholdM = accuracyThreshold(options);
 
   const units = useMemo<UnitMarker[]>(() => {
     if (!enabled || !data?.enabled) return [];
@@ -171,6 +183,7 @@ export function useMapUnits(
       if (u.call_sign && u.name !== u.call_sign) lines.push(u.name);
       if (status !== null) lines.push(`${status}: ${fmsStatusLabels[status] ?? ''}`);
       if (p.at) lines.push(`Position ${new Date(p.at).toLocaleString()}`);
+      lines.push(accuracyText(p.accuracy, thresholdM));
       return [
         {
           id: u.id,
@@ -185,10 +198,12 @@ export function useMapUnits(
           past,
           missionId,
           selected,
+          accuracy: p.accuracy,
+          accuracyState: positionAccuracy(p.accuracy, thresholdM),
         },
       ];
     });
-  }, [enabled, data, at, pastPositions, byUnit, selectedId, onlySelected, scopeMatch]);
+  }, [enabled, data, at, pastPositions, byUnit, selectedId, onlySelected, scopeMatch, thresholdM]);
 
   return {
     units,
