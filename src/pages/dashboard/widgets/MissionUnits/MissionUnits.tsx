@@ -1,8 +1,12 @@
-import { missionUnitLabel } from '@/api/missionUnits';
+import { useState } from 'react';
+import { type MissionUnit, missionUnitLabel, missionUnitsApi } from '@/api/missionUnits';
+import { useOffline } from '@/api/connectivity';
+import { useHasPermission } from '@/app/session';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import { fmsStatusLabels } from '@/api/units';
 import Chip from '@/components/Chip';
 import { FormError } from '@/components/form';
-import { LinkOffIcon } from '@/components/icons';
+import { LinkOffIcon, NotificationsIcon } from '@/components/icons';
 import ContextMenu from '@/components/menu/ContextMenu';
 import MenuItem from '@/components/menu/MenuItem';
 import { useContextMenu } from '@/components/menu/useContextMenu';
@@ -32,6 +36,9 @@ function MissionUnits({ options }: WidgetProps) {
   const { mission, readOnly, current, released, releasing, release } = state;
   const { openWidget } = useWidgetWindows();
   const [showReleased, setShowReleased] = useWidgetState('showReleased', true, parseBool);
+  const canAlarm = useHasPermission('units.alarm');
+  const offline = useOffline();
+  const [alarming, setAlarming] = useState<MissionUnit | null>(null);
 
   const actions = (
     <WidgetActionBar label="Unit actions">
@@ -90,6 +97,9 @@ function MissionUnits({ options }: WidgetProps) {
                   canRelease={!readOnly}
                   releasing={releasing === r.assignment.id}
                   onRelease={() => release(r.assignment)}
+                  // Alarming needs units.alarm, not missions.edit, so not readOnly.
+                  canAlarm={canAlarm && !offline && mission.status !== 'closed'}
+                  onAlarm={() => setAlarming(r.assignment)}
                 />
               ))}
             </tbody>
@@ -97,6 +107,23 @@ function MissionUnits({ options }: WidgetProps) {
         </div>
       )}
       <FormError error={state.error} onClose={state.clearError} />
+      {alarming !== null && (
+        <ConfirmDialog
+          title="Send alarm"
+          message={
+            <>
+              Alarm {missionUnitLabel(alarming)} to “{mission.occurred_event}” again? The unit gets
+              the mission&rsquo;s alarm: its type, address and position.
+            </>
+          }
+          confirmLabel="Send Alarm"
+          onCancel={() => setAlarming(null)}
+          onConfirm={async () => {
+            await missionUnitsApi.alarm(alarming.id);
+            setAlarming(null);
+          }}
+        />
+      )}
     </>
   );
 }
@@ -106,16 +133,25 @@ type RowProps = {
   canRelease: boolean;
   releasing: boolean;
   onRelease: () => void;
+  canAlarm: boolean;
+  onAlarm: () => void;
 };
 
-function Row({ row: { assignment: a, unit }, canRelease, releasing, onRelease }: RowProps) {
+function Row({
+  row: { assignment: a, unit },
+  canRelease,
+  releasing,
+  onRelease,
+  canAlarm,
+  onAlarm,
+}: RowProps) {
   const active = a.released_at === null;
   const label = unit ? unit.call_sign || unit.name : missionUnitLabel(a);
   const name = unit ? unit.name : a.unit_name;
   const menu = useContextMenu();
   const { unitTypes } = useCatalogs();
   const substitutes = a.aao_substitutes ? unitTypes.byId.get(a.aao_substitutes)?.name : undefined;
-  const hasMenu = active && canRelease;
+  const hasMenu = active && (canRelease || canAlarm);
   return (
     <tr
       className={active ? undefined : styles.released}
@@ -154,9 +190,16 @@ function Row({ row: { assignment: a, unit }, canRelease, releasing, onRelease }:
         {/* Portaled to the body; it sits here only to stay valid table markup. */}
         {hasMenu && (
           <ContextMenu at={menu.at} onClose={menu.close} label="Unit">
-            <MenuItem icon={<LinkOffIcon />} disabled={releasing} onClick={onRelease}>
-              Release
-            </MenuItem>
+            {canAlarm && (
+              <MenuItem icon={<NotificationsIcon />} onClick={onAlarm}>
+                Send Alarm…
+              </MenuItem>
+            )}
+            {canRelease && (
+              <MenuItem icon={<LinkOffIcon />} disabled={releasing} onClick={onRelease}>
+                Release
+              </MenuItem>
+            )}
           </ContextMenu>
         )}
       </td>

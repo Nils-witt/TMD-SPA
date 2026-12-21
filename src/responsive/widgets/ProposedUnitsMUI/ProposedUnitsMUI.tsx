@@ -24,6 +24,7 @@ import {
   proposalHints,
   unitText,
   useProposedUnits,
+  stillNeeded,
 } from '@/pages/dashboard/widgets/ProposedUnits/proposedUnits';
 import { ActionMUI, ActionsMUI } from '../shared/ActionsMUI';
 import { FormErrorMUI, MutedMUI } from '../shared/FormMUI';
@@ -141,7 +142,8 @@ function ItemMUI({
 }) {
   const proposedCount = item.proposed.length + item.substitutes.length;
   const rows = [...item.proposed, ...item.substitutes, ...item.extra];
-  const shortfall = item.missing - proposedCount;
+  // missing is what not even the proposal fills.
+  const needed = stillNeeded(item);
   return (
     <Stack component="section" aria-label={item.unit_type.name} sx={{ gap: 0.5 }}>
       <Typography sx={{ fontWeight: 500 }}>
@@ -149,10 +151,10 @@ function ItemMUI({
         <Typography
           component="span"
           variant="body2"
-          color={item.missing > 0 ? 'warning.main' : 'text.secondary'}
+          color={needed > 0 ? 'warning.main' : 'text.secondary'}
         >
           {item.assigned} / {item.required} assigned
-          {item.missing > 0 && `, ${item.missing} missing`}
+          {needed > 0 && `, ${needed} missing`}
         </Typography>
       </Typography>
       <Stack component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
@@ -203,9 +205,9 @@ function ItemMUI({
           </Fragment>
         ))}
       </Stack>
-      {shortfall > 0 && (
+      {item.missing > 0 && (
         <MutedMUI>
-          No unit found for {shortfall} of the {item.missing} missing.
+          No unit found for {item.missing} of the {needed} missing.
         </MutedMUI>
       )}
       {item.remaining > 0 && (

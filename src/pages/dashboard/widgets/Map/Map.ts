@@ -138,11 +138,13 @@ function shortUnitLabel(u: { call_sign: string; name: string }): string {
 // unit scope (see useUnitScopeMatch). With at (the sketch timeline's past
 // state), the units are where they were then, without their status, and
 // those without a position by then are left out. Each is measured against
-// accuracy-threshold.
+// accuracy-threshold. The selected unit (selectedUnitId) is shown whatever
+// only-selected and the scope, as the selected mission is.
 export function useMapUnits(
   options: ResolvedOptions,
   selectedId: string | null,
   at: string | null = null,
+  selectedUnitId: string | null = null,
 ) {
   const enabled = options['show-units'] !== false;
   const onlySelected = options['only-selected'] === true;
@@ -177,7 +179,7 @@ export function useMapUnits(
       if (!p) return [];
       const missionId = byUnit.get(u.id) ?? null;
       const selected = missionId !== null && missionId === selectedId;
-      if (onlySelected ? !selected : !scopeMatch(u.id)) return [];
+      if (u.id !== selectedUnitId && (onlySelected ? !selected : !scopeMatch(u.id))) return [];
       const status = past ? null : (u.status?.code ?? null);
       const lines = [unitLabel(u)];
       if (u.call_sign && u.name !== u.call_sign) lines.push(u.name);
@@ -203,7 +205,18 @@ export function useMapUnits(
         },
       ];
     });
-  }, [enabled, data, at, pastPositions, byUnit, selectedId, onlySelected, scopeMatch, thresholdM]);
+  }, [
+    enabled,
+    data,
+    at,
+    pastPositions,
+    byUnit,
+    selectedId,
+    selectedUnitId,
+    onlySelected,
+    scopeMatch,
+    thresholdM,
+  ]);
 
   return {
     units,
