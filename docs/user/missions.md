@@ -4,7 +4,7 @@
 
 - **Missions** lists the active missions by status; pick one to work on it. Its options choose which statuses start collapsed or are hidden.
 - **Mission archive** searches all missions by their fields and lists the matches in a table.
-- **Map** shows missions and units; click a mission, or a unit on one, to select it.
+- **Map** shows missions and units; click a mission, or a unit on one, to select it. A click on a unit also shows the area it may be in when its position is inaccurate (see [Units](units.md#position-accuracy-on-the-map)).
 - **Active missions** counts the missions that were active within recent time frames.
 
 A closed mission is read-only in every widget.

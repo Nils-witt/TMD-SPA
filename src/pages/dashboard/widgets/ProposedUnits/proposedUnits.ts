@@ -17,6 +17,12 @@ import { useResource } from '@/api/resource';
 import { useUnits } from '@/api/units';
 import { useHasPermission } from '@/app/session';
 import type { MissionData } from '@/data/missionData';
+import {
+  accuracyText,
+  formatAccuracy,
+  type PositionAccuracy,
+  positionAccuracy,
+} from '../shared/accuracy';
 
 // The state of the Proposed Units widget, shared by the desktop widget and
 // its MUI variant on /m.
@@ -31,6 +37,31 @@ export const proposalHints: Record<Exclude<AaoProposalStatus, 'ok'>, string> = {
 export const unitText = (u: ProposedUnit) => u.call_sign || u.name;
 
 export const distanceUnknown = 'unknown';
+
+export type DistanceAccuracyHint = {
+  state: Exclude<PositionAccuracy, 'ok'>;
+  // ±450 m, or ±? when unknown.
+  label: string;
+  // For the tooltip and accessible name.
+  text: string;
+};
+
+// Marks a unit's distance as unreliable: its position is less accurate than
+// the threshold, or its accuracy unknown. None without a distance, and none
+// while the API sends no accuracy_m at all, which would mark every unit.
+export function distanceAccuracyHint(
+  u: ProposedUnit,
+  thresholdM: number,
+): DistanceAccuracyHint | null {
+  if (u.distance_m === null || u.accuracy_m === undefined) return null;
+  const state = positionAccuracy(u.accuracy_m, thresholdM);
+  if (state === 'ok') return null;
+  return {
+    state,
+    label: u.accuracy_m === null ? '±?' : formatAccuracy(u.accuracy_m),
+    text: accuracyText(u.accuracy_m, thresholdM),
+  };
+}
 
 // Units move and change status all the time; a burst of changes reloads the
 // proposal once.
