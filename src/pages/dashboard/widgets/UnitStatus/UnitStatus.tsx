@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import Alert from '@/components/Alert';
 import Spinner from '@/components/Spinner';
+import ContextMenu from '@/components/menu/ContextMenu';
+import { useContextMenu } from '@/components/menu/useContextMenu';
 import {
   type UnitStatusChange,
   unitFunctions,
@@ -16,6 +18,7 @@ import FilterToggle from '../shared/FilterToggle';
 import { useUnitFunctionFilter } from '../shared/unitFunctionFilter';
 import { useUnitScopeMatch } from '../shared/unitScopeFilter';
 import UnitFunctionFilterSection from '../shared/UnitFunctionFilterSection';
+import UnitLogEntryItem from '../shared/UnitLogEntryItem';
 import { EmptyState } from '../shared/WidgetStates';
 import tableStyles from '../shared/CatalogManager.module.scss';
 import styles from './UnitStatus.module.scss';
@@ -125,8 +128,10 @@ type UnitText = 'both' | 'label' | 'name';
 
 function Change({ change: c, unitText }: { change: UnitStatusChange; unitText: UnitText }) {
   const label = unitLabel(c);
+  const menu = useContextMenu();
   return (
-    <tr>
+    // Focusable so the context-menu key and Shift+F10 open the menu too.
+    <tr tabIndex={0} onContextMenu={menu.onContextMenu}>
       <td className={styles.nowrap} title={`Received ${formatTime(c.received_at)}`}>
         {formatTime(c.at)}
       </td>
@@ -166,6 +171,10 @@ function Change({ change: c, unitText }: { change: UnitStatusChange; unitText: U
             ></span>
           )}
         </span>
+        {/* Portaled to the body; it sits here only to stay valid table markup. */}
+        <ContextMenu at={menu.at} onClose={menu.close} label={label}>
+          <UnitLogEntryItem unit={{ id: c.unit_id, label }} />
+        </ContextMenu>
       </td>
     </tr>
   );

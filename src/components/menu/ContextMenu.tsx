@@ -58,6 +58,9 @@ function ContextMenu({ at, onClose, label, children }: Props) {
   if (at === null) return null;
 
   const onKeyDown = (e: KeyboardEvent) => {
+    // React events bubble out of the portal to the opener: Enter on an item
+    // must not also reach a row that acts on Enter.
+    e.stopPropagation();
     switch (e.key) {
       case 'Escape':
       case 'Tab':
@@ -88,6 +91,9 @@ function ContextMenu({ at, onClose, label, children }: Props) {
         aria-label={label}
         style={{ position: 'fixed', left: at.x, top: at.y }}
         onKeyDown={onKeyDown}
+        // Nor may an item's click reach a row that acts on clicks.
+        onClick={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
         onContextMenu={(e) => {
           // React events bubble out of the portal: keep the opener from
           // reopening the menu at the new point.

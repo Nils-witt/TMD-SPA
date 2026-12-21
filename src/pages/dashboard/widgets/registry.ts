@@ -245,7 +245,7 @@ const LogbookForm: Widget = {
   defaultHeight: 20,
   options: [
     { key: 'showMission', label: 'Show the selected mission', type: 'boolean', default: true },
-    // Unit Requests sets it to the acknowledged unit.
+    // Unit Requests sets it to the acknowledged unit, the unit widgets' Log Entry… to theirs.
     { key: 'sender', label: 'Sender', type: 'text', default: '' },
   ],
   Component: LogbookFormWidget,
