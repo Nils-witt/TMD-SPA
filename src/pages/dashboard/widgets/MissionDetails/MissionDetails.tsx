@@ -119,12 +119,13 @@ export function MissionForm({
             {mission ? `${formatTime(mission.created_at)} · ${mission.created_by}` : '-/-'}
           </SectionText>
         </Section>
-        <Section legend="Scope" disabled={readOnly || scopeLocked}>
+        <Section legend="Scope" disabled={readOnly}>
           <FieldRow id={id('scope')} label="Scope">
             {/* Scope IDs are UUIDs, so '' stands for Default. */}
             <select
               id={id('scope')}
               className="grow"
+              disabled={scopeLocked}
               title={
                 scopeLocked
                   ? mission
@@ -142,8 +143,6 @@ export function MissionForm({
               ))}
             </select>
           </FieldRow>
-        </Section>
-        <Section legend="Status" disabled={readOnly}>
           <FieldRow id={id('status')} label="Status">
             <StatusSelect
               id={id('status')}
@@ -151,32 +150,6 @@ export function MissionForm({
               value={status}
               stored={storedStatus}
               onChange={(v) => set('status', v)}
-            />
-          </FieldRow>
-          <FieldRow id={id('type')} label="Type">
-            <MissionTypeInput key={resetKey} id={id('type')} value={typeValue} onChange={setType} />
-          </FieldRow>
-        </Section>
-        {(['address', 'destination'] as const).map((kind) => (
-          <AddressSection
-            key={kind}
-            kind={kind}
-            value={value}
-            set={set}
-            coordValue={coordValue}
-            readOnly={readOnly}
-            id={id}
-          />
-        ))}
-        <Section legend="Callee" disabled={readOnly}>
-          <FieldRow id={id('callee')} label="Name / Phone">
-            {text('callee', 'Name', 'grow', id('callee'))}
-            <input
-              type="tel"
-              className="grow"
-              aria-label="Phone"
-              value={value('callee_phone')}
-              onChange={(e) => set('callee_phone', e.target.value)}
             />
           </FieldRow>
         </Section>
@@ -190,7 +163,31 @@ export function MissionForm({
               onChange={(e) => set('occurred_event', e.target.value)}
             />
           </FieldRow>
+          <FieldRow id={id('type')} label="Type">
+            <MissionTypeInput key={resetKey} id={id('type')} value={typeValue} onChange={setType} />
+          </FieldRow>
+          <FieldRow id={id('callee')} label="Callee / Phone">
+            {text('callee', 'Callee', 'grow', id('callee'))}
+            <input
+              type="tel"
+              className="grow"
+              aria-label="Callee phone"
+              value={value('callee_phone')}
+              onChange={(e) => set('callee_phone', e.target.value)}
+            />
+          </FieldRow>
         </Section>
+        {(['address', 'destination'] as const).map((kind) => (
+          <AddressSection
+            key={kind}
+            kind={kind}
+            value={value}
+            set={set}
+            coordValue={coordValue}
+            readOnly={readOnly}
+            id={id}
+          />
+        ))}
         <FormActionBar
           label="Mission"
           form={formId}

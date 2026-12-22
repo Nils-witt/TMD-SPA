@@ -117,7 +117,7 @@ export function MissionFormMUI({
             {mission ? `${formatTime(mission.created_at)} · ${mission.created_by}` : '-/-'}
           </Typography>
         </FormSectionMUI>
-        <FormSectionMUI legend="Scope" disabled={readOnly || scopeLocked}>
+        <FormSectionMUI legend="Scope" disabled={readOnly}>
           {/* Scope IDs are UUIDs, so '' stands for Default. */}
           <TextField
             select
@@ -133,8 +133,6 @@ export function MissionFormMUI({
               </MenuItem>
             ))}
           </TextField>
-        </FormSectionMUI>
-        <FormSectionMUI legend="Status" disabled={readOnly}>
           <FieldRowMUI>
             <StatusSelectMUI
               value={status}
@@ -143,6 +141,16 @@ export function MissionFormMUI({
               disabled={readOnly}
             />
           </FieldRowMUI>
+        </FormSectionMUI>
+        <FormSectionMUI legend="Description" disabled={readOnly}>
+          <TextField
+            label="Occurred event"
+            size="small"
+            required
+            value={value('occurred_event')}
+            disabled={readOnly}
+            onChange={(e) => set('occurred_event', e.target.value)}
+          />
           <FieldRowMUI>
             <MissionTypeInputMUI
               key={resetKey}
@@ -150,6 +158,10 @@ export function MissionFormMUI({
               onChange={setType}
               disabled={readOnly}
             />
+          </FieldRowMUI>
+          <FieldRowMUI>
+            {text('callee', 'Callee')}
+            {text('callee_phone', 'Callee phone', 'tel')}
           </FieldRowMUI>
         </FormSectionMUI>
         {(['address', 'destination'] as const).map((kind) => (
@@ -162,22 +174,6 @@ export function MissionFormMUI({
             readOnly={readOnly}
           />
         ))}
-        <FormSectionMUI legend="Callee" disabled={readOnly}>
-          <FieldRowMUI>
-            {text('callee', 'Name')}
-            {text('callee_phone', 'Phone', 'tel')}
-          </FieldRowMUI>
-        </FormSectionMUI>
-        <FormSectionMUI legend="Description" disabled={readOnly}>
-          <TextField
-            label="Occurred event"
-            size="small"
-            required
-            value={value('occurred_event')}
-            disabled={readOnly}
-            onChange={(e) => set('occurred_event', e.target.value)}
-          />
-        </FormSectionMUI>
         <FormActionBarMUI
           label="Mission"
           form={formId}
