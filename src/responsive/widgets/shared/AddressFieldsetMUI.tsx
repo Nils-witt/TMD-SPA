@@ -14,18 +14,20 @@ function AddressFieldsetMUI({
   value,
   set,
   readOnly,
+  required = () => false,
 }: {
   legend: string;
   value: (k: AddressKey) => string;
   set: (k: AddressKey, v: string) => void;
   readOnly: boolean;
+  required?: (k: AddressKey) => boolean;
 }) {
   const suggest = useAddressSuggest(value, set, (la, lo) => {
     set('lat', la);
     set('lon', lo);
   });
   const address = (k: AddressField, label: string) => (
-    <AddressFieldMUI {...suggest[k]} label={label} disabled={readOnly} />
+    <AddressFieldMUI {...suggest[k]} label={label} disabled={readOnly} required={required(k)} />
   );
 
   return (
@@ -51,6 +53,7 @@ function AddressFieldsetMUI({
             label={label}
             size="small"
             placeholder={example}
+            required={required(k)}
             value={value(k)}
             disabled={readOnly}
             onChange={(e) => set(k, e.target.value)}

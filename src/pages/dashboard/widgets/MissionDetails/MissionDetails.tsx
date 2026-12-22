@@ -1,8 +1,16 @@
 import { useId, useState } from 'react';
 import Alert from '@/components/Alert';
 import ConfirmDialog from '@/components/ConfirmDialog';
-import { FieldRow, FormError, Section, SectionText, WidgetForm } from '@/components/form';
+import {
+  FieldRow,
+  FormError,
+  RequiredMark,
+  Section,
+  SectionText,
+  WidgetForm,
+} from '@/components/form';
 import type { Mission } from '@/api/missions';
+import { missionFieldNames, type RequirableMissionField } from '@/api/missionSettings';
 import { formatTime } from '../shared/logbookEntries';
 import { StatusSelect } from '../shared/MissionStatus';
 import { MissionTypeInput } from '../shared/MissionType';
@@ -15,6 +23,7 @@ import {
   type TextKey,
   addressKey,
   coordKey,
+  requirableKey,
   useMissionDetailsWidget,
   useMissionForm,
 } from './MissionDetails.ts';
@@ -28,6 +37,7 @@ function AddressSection({
   set,
   coordValue,
   readOnly,
+  required,
   id: formId,
 }: {
   kind: AddressKind;
@@ -35,6 +45,7 @@ function AddressSection({
   set: (k: TextKey | CoordKey, v: string) => void;
   coordValue: (k: CoordKey) => string;
   readOnly: boolean;
+  required: (k: RequirableMissionField) => boolean;
   id: (k: string) => string;
 }) {
   const isCoord = (k: AddressKey): k is 'lat' | 'lon' => k === 'lat' || k === 'lon';
@@ -48,6 +59,7 @@ function AddressSection({
       value={fieldValue}
       set={setField}
       readOnly={readOnly}
+      required={(k) => required(requirableKey(kind, k))}
       id={(k) => formId(`${kind}-${k}`)}
     />
   );
@@ -73,6 +85,8 @@ export function MissionForm({
     set,
     typeValue,
     setType,
+    required,
+    missing,
     dirty,
     canSubmit,
     busy,
@@ -97,11 +111,12 @@ export function MissionForm({
   const [form, setForm] = useState<HTMLFormElement | null>(null);
   const formId = useId();
   useRegisterMissionSave(form, !readOnly && canSubmit && !busy);
-  const text = (k: TextKey, label: string, className = 'grow', inputId?: string) => (
+  const text = (k: 'callee', label: string, className = 'grow', inputId?: string) => (
     <input
       id={inputId}
       className={className}
       aria-label={inputId ? undefined : label}
+      required={required(k)}
       value={value(k)}
       onChange={(e) => set(k, e.target.value)}
     />
@@ -163,15 +178,30 @@ export function MissionForm({
               onChange={(e) => set('occurred_event', e.target.value)}
             />
           </FieldRow>
-          <FieldRow id={id('type')} label="Type">
-            <MissionTypeInput key={resetKey} id={id('type')} value={typeValue} onChange={setType} />
+          <FieldRow id={id('type')} label="Type" marked={required('mission_type')}>
+            <MissionTypeInput
+              key={resetKey}
+              id={id('type')}
+              value={typeValue}
+              onChange={setType}
+              required={required('mission_type')}
+            />
           </FieldRow>
-          <FieldRow id={id('callee')} label="Callee / Phone">
+          <FieldRow
+            id={id('callee')}
+            label={
+              <>
+                Callee{required('callee') && <RequiredMark />} / Phone
+                {required('callee_phone') && <RequiredMark />}
+              </>
+            }
+          >
             {text('callee', 'Callee', 'grow', id('callee'))}
             <input
               type="tel"
               className="grow"
               aria-label="Callee phone"
+              required={required('callee_phone')}
               value={value('callee_phone')}
               onChange={(e) => set('callee_phone', e.target.value)}
             />
@@ -185,9 +215,15 @@ export function MissionForm({
             set={set}
             coordValue={coordValue}
             readOnly={readOnly}
+            required={required}
             id={id}
           />
         ))}
+        {dirty && missing.length > 0 && (
+          <SectionText>
+            <span className="muted">Still required: {missionFieldNames(missing)}</span>
+          </SectionText>
+        )}
         <FormActionBar
           label="Mission"
           form={formId}

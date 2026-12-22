@@ -7,6 +7,11 @@ import {
   patchMission,
 } from '@/api/missions';
 import { useOffline } from '@/api/connectivity';
+import {
+  missingMissionFields,
+  type RequirableMissionField,
+  useRequiredMissionFields,
+} from '@/api/missionSettings';
 import { useHasPermission } from '@/app/session';
 import { useMissions } from '@/data/missionsContext';
 import { useSelectedMission } from '@/data/selectedMissionContext';
@@ -20,6 +25,7 @@ import {
 } from '@/data/selectedScope';
 import { useDashboard } from '@/pages/dashboard/dashboardContext';
 import type { AddressField } from '../shared/AddressSuggest';
+import type { AddressKey } from '../shared/addressEdits';
 import { type MissionDraft, useRegisterMissionDraft } from './missionDrafts';
 
 export type TextKey =
@@ -60,6 +66,10 @@ const isCoordKey = (k: string): k is CoordKey => k in coordSource;
 
 // The coordinate key of kind a for lat or lon.
 export const coordKey = (a: AddressKind, k: 'lat' | 'lon'): CoordKey => coordFields[a][k];
+
+// The field of kind a that admins can require for k: both coordinates are one.
+export const requirableKey = (a: AddressKind, k: AddressKey): RequirableMissionField =>
+  k === 'lat' || k === 'lon' ? coordFields[a].field : `${a}_${k}`;
 
 // The text key of kind a's field f.
 export const addressKey = (a: AddressKind, f: AddressField): TextKey => `${a}_${f}`;
@@ -165,7 +175,28 @@ export function useMissionForm(mission: Mission | null, onSaved: (m: Mission) =>
     ),
   );
   const dirty = changedText.length > 0 || changedCoords.length > 0 || typeChanged || scopeChanged;
-  const canSubmit = dirty && value('occurred_event').trim() !== '';
+  // The fields the admins require of a new mission; an existing one is not
+  // held to them. Coordinates count once both are typed; save parses them.
+  const requiredFields = useRequiredMissionFields();
+  const typedCoords = (a: AddressKind) => {
+    const { lat, lon } = coordFields[a];
+    return coordValue(lat).trim() && coordValue(lon).trim() ? { lat: 0, lon: 0 } : null;
+  };
+  const missing = creating
+    ? missingMissionFields(
+        {
+          ...base,
+          ...edits,
+          status: undefined,
+          mission_type: typeValue,
+          address_coordinates: typedCoords('address'),
+          destination_coordinates: typedCoords('destination'),
+        },
+        requiredFields,
+      )
+    : [];
+  const required = (k: RequirableMissionField) => creating && requiredFields.includes(k);
+  const canSubmit = dirty && value('occurred_event').trim() !== '' && missing.length === 0;
 
   // What the Map shows before the save. Coordinates only once both parse (or
   // both are blank), so a half-typed one doesn't move the pin.
@@ -342,6 +373,8 @@ export function useMissionForm(mission: Mission | null, onSaved: (m: Mission) =>
     set,
     typeValue,
     setType: setTypeEdit,
+    required,
+    missing,
     dirty,
     canSubmit,
     busy,

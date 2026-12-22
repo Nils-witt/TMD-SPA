@@ -150,6 +150,7 @@ function Nav() {
                       <NavMenuItem label="Map Styles" widget="MapStyles" />
                     </MenuGroup>
                     <MenuGroup label="Missions & Reports">
+                      <NavMenuItem label="Mission Settings" widget="MissionSettings" />
                       <NavMenuItem label="Workflows" widget="Workflows" />
                       <NavMenuItem label="Export Templates" widget="ExportTemplates" />
                     </MenuGroup>

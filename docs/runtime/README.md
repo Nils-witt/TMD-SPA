@@ -56,10 +56,11 @@ The **Service URLs** widget (admin group) sets the URLs of address-serv and the 
 
 ## Missions and reports
 
-| Widget           | Permission                | What                                                      |
-| ---------------- | ------------------------- | --------------------------------------------------------- |
-| Workflows        | `workflows.view`          | The workflows the API runs when missions and tasks change |
-| Export templates | `export-templates.manage` | The templates missions are printed and reports made with  |
+| Widget           | Permission                | What                                                                                                    |
+| ---------------- | ------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Mission settings | admin group               | The fields that must be filled in when a mission is created, besides the occurred event, in every scope |
+| Workflows        | `workflows.view`          | The workflows the API runs when missions and tasks change                                               |
+| Export templates | `export-templates.manage` | The templates missions are printed and reports made with                                                |
 
 ## Operations
 

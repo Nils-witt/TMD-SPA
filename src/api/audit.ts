@@ -8,6 +8,7 @@ export const auditEntityTypes = [
   'groups',
   'user_groups',
   'missions',
+  'mission_settings',
   'mission_type_groups',
   'mission_types',
   'logbook_types',

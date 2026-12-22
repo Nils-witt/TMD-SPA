@@ -39,6 +39,7 @@ const MapWidget = lazy(() => import('./Map/Map.tsx'));
 const MapStylesWidget = lazy(() => import('./MapStyles/MapStyles.tsx'));
 const MapAdminWidget = lazy(() => import('./MapAdmin/MapAdmin.tsx'));
 const ScopeMapDefaultsWidget = lazy(() => import('./ScopeMapDefaults/ScopeMapDefaults.tsx'));
+const MissionSettingsWidget = lazy(() => import('./MissionSettings/MissionSettings.tsx'));
 const MessageSettingsWidget = lazy(() => import('./MessageSettings/MessageSettings.tsx'));
 const ServiceUrlsWidget = lazy(() => import('./ServiceUrls/ServiceUrls.tsx'));
 const MessageTagsWidget = lazy(() => import('./MessageTags/MessageTags.tsx'));
@@ -1049,6 +1050,15 @@ const ServiceUrls: Widget = {
   Component: ServiceUrlsWidget,
 };
 
+// The fields a new mission must have (admin group).
+const MissionSettings: Widget = {
+  ...adminWidget,
+  id: 'MissionSettings',
+  name: 'Mission settings',
+  description: 'Sets which fields must be filled in when a mission is created.',
+  Component: MissionSettingsWidget,
+};
+
 // The priority labels and the Default scope's chat flag.
 const MessageSettings: Widget = {
   ...adminWidget,
@@ -1199,6 +1209,7 @@ export const widgets: Record<string, Widget> = Object.fromEntries(
     MapStyles,
     MapAdmin,
     ScopeMapDefaults,
+    MissionSettings,
     MessageSettings,
     ServiceUrls,
     MessageTags,
