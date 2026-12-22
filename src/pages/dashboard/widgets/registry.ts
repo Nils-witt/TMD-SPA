@@ -3,6 +3,7 @@ import { missionStatuses } from '@/api/missions';
 import { maxUnitStatusChanges } from '@/api/units';
 import { frameCount, frameKeys, windowUnits } from './ActiveMissions/ActiveMissions.ts';
 import { defaultStartView } from './Map/startView';
+import { missionSorts } from './MissionsList/missionSort';
 import { accuracyThresholdOption } from './shared/accuracy';
 import { logbookFilterOptions } from './shared/logbookFilterOptions';
 import { unitFunctionOption } from './shared/unitFunctionFilter';
@@ -103,6 +104,13 @@ const MissionsList: Widget = {
   defaultWidth: 6,
   defaultHeight: 4,
   options: [
+    {
+      key: 'sort',
+      label: 'Sort by',
+      type: 'select',
+      default: 'created',
+      choices: [...missionSorts],
+    },
     { key: 'groupByStatus', label: 'Group by status', type: 'boolean', default: false },
     ...missionStatuses.map((s) => ({
       key: `collapse-${s.value}`,

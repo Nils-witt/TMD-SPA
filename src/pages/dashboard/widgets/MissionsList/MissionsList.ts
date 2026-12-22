@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
 import { type Mission, missionStatuses } from '@/api/missions';
+import { useCatalogs } from '@/data/catalogContext';
 import { useMissions } from '@/data/missionsContext';
 import { useSelectedScope } from '@/data/selectedScope';
 import { useDashboard } from '@/pages/dashboard/dashboardContext';
+import { type MissionSort, sortMissions } from './missionSort';
 
 export type MissionSection = { status: string; label: string; missions: Mission[] };
 
@@ -29,8 +31,13 @@ export function sectionsByStatus(missions: readonly Mission[]): MissionSection[]
 
 // `hidden` holds the statuses whose missions, and sections, are left out.
 // Closed missions are loaded only if shown. currentScopeOnly leaves out the
-// missions of other scopes than the selected one (null = Default).
-export function useMissionsListWidget(hidden: readonly string[], currentScopeOnly: boolean) {
+// missions of other scopes than the selected one (null = Default). sort orders
+// the list, or each section.
+export function useMissionsListWidget(
+  hidden: readonly string[],
+  currentScopeOnly: boolean,
+  sort: MissionSort,
+) {
   const { items: loaded, error, loading } = useMissions({ closed: !hidden.includes('closed') });
   const { matches } = useSelectedScope();
   const all = useMemo(
@@ -43,10 +50,11 @@ export function useMissionsListWidget(hidden: readonly string[], currentScopeOnl
     () => new Set(hiddenKey === '' ? [] : hiddenKey.split('\n')),
     [hiddenKey],
   );
-  const missions = useMemo(
-    () => (hiddenSet.size === 0 ? all : all.filter((m) => !hiddenSet.has(m.status))),
-    [all, hiddenSet],
-  );
+  const { missionTypes } = useCatalogs();
+  const missions = useMemo(() => {
+    const shown = hiddenSet.size === 0 ? all : all.filter((m) => !hiddenSet.has(m.status));
+    return sortMissions(shown, sort, missionTypes.byId);
+  }, [all, hiddenSet, sort, missionTypes.byId]);
   const sections = useMemo(
     () => sectionsByStatus(missions).filter((s) => !hiddenSet.has(s.status)),
     [missions, hiddenSet],

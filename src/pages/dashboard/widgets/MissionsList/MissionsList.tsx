@@ -5,6 +5,7 @@ import { useMissionTypeName } from '@/data/missionTypeName';
 import { EmptyState } from '../shared/WidgetStates';
 import type { WidgetProps } from '../widgetOptions';
 import { useMissionsListWidget } from './MissionsList.ts';
+import type { MissionSort } from './missionSort';
 import styles from './MissionsList.module.scss';
 
 function MissionItem({
@@ -68,6 +69,7 @@ function MissionsListWidget({ options }: WidgetProps) {
   const { missions, sections, error, loading, selectedId, select } = useMissionsListWidget(
     hidden,
     options.currentScopeOnly === true,
+    options.sort as MissionSort,
   );
 
   if (error) return <Alert severity="error">{error}</Alert>;
