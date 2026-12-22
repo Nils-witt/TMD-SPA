@@ -4,6 +4,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useId, useState } from 'react';
 import type { Mission } from '@/api/missions';
+import { missionFieldNames, type RequirableMissionField } from '@/api/missionSettings';
 import type { AddressKey } from '@/pages/dashboard/widgets/shared/addressEdits';
 import { formatTime } from '@/pages/dashboard/widgets/shared/logbookEntries';
 import {
@@ -12,13 +13,14 @@ import {
   type TextKey,
   addressKey,
   coordKey,
+  requirableKey,
   useMissionForm,
 } from '@/pages/dashboard/widgets/MissionDetails/MissionDetails.ts';
 import { useRegisterMissionSave } from '@/pages/dashboard/widgets/MissionDetails/missionSave';
 import AddressFieldsetMUI from '../shared/AddressFieldsetMUI';
 import { FormActionBarMUI } from '../shared/ActionsMUI';
 import { ConfirmDialogMUI } from '../shared/DialogsMUI';
-import { FieldRowMUI, FormErrorMUI, FormMUI, FormSectionMUI } from '../shared/FormMUI';
+import { FieldRowMUI, FormErrorMUI, FormMUI, FormSectionMUI, MutedMUI } from '../shared/FormMUI';
 import { MissionTypeInputMUI, StatusSelectMUI } from '../shared/MissionInputsMUI';
 
 // The fields of the mission's address or its destination, as on the desktop.
@@ -28,12 +30,14 @@ function AddressSectionMUI({
   set,
   coordValue,
   readOnly,
+  required,
 }: {
   kind: AddressKind;
   value: (k: TextKey) => string;
   set: (k: TextKey | CoordKey, v: string) => void;
   coordValue: (k: CoordKey) => string;
   readOnly: boolean;
+  required: (k: RequirableMissionField) => boolean;
 }) {
   const isCoord = (k: AddressKey): k is 'lat' | 'lon' => k === 'lat' || k === 'lon';
   const fieldValue = (k: AddressKey) =>
@@ -46,6 +50,7 @@ function AddressSectionMUI({
       value={fieldValue}
       set={setField}
       readOnly={readOnly}
+      required={(k) => required(requirableKey(kind, k))}
     />
   );
 }
@@ -72,6 +77,8 @@ export function MissionFormMUI({
     set,
     typeValue,
     setType,
+    required,
+    missing,
     dirty,
     canSubmit,
     busy,
@@ -95,11 +102,12 @@ export function MissionFormMUI({
   const [form, setForm] = useState<HTMLFormElement | null>(null);
   const formId = useId();
   useRegisterMissionSave(form, !readOnly && canSubmit && !busy);
-  const text = (k: TextKey, label: string, type?: string) => (
+  const text = (k: 'callee' | 'callee_phone', label: string, type?: string) => (
     <TextField
       label={label}
       size="small"
       type={type}
+      required={required(k)}
       value={value(k)}
       disabled={readOnly}
       onChange={(e) => set(k, e.target.value)}
@@ -156,6 +164,7 @@ export function MissionFormMUI({
               key={resetKey}
               value={typeValue}
               onChange={setType}
+              required={required('mission_type')}
               disabled={readOnly}
             />
           </FieldRowMUI>
@@ -172,8 +181,12 @@ export function MissionFormMUI({
             set={set}
             coordValue={coordValue}
             readOnly={readOnly}
+            required={required}
           />
         ))}
+        {dirty && missing.length > 0 && (
+          <MutedMUI>Still required: {missionFieldNames(missing)}</MutedMUI>
+        )}
         <FormActionBarMUI
           label="Mission"
           form={formId}

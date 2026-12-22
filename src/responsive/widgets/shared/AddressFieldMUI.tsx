@@ -11,11 +11,20 @@ type Props = {
   suggestions: Suggestion[];
   onActive?: (active: boolean) => void;
   disabled?: boolean;
+  required?: boolean;
 };
 
 // As SuggestInput: any text can be typed in, suggestions never restrict it;
 // picking one also fills in what it knows (onPick).
-function AddressFieldMUI({ label, value, onChange, suggestions, onActive, disabled }: Props) {
+function AddressFieldMUI({
+  label,
+  value,
+  onChange,
+  suggestions,
+  onActive,
+  disabled,
+  required,
+}: Props) {
   // An option equal to the text adds nothing, unless others share its value.
   const shown = suggestions.length === 1 && suggestions[0]?.value === value ? [] : suggestions;
   return (
@@ -53,7 +62,9 @@ function AddressFieldMUI({ label, value, onChange, suggestions, onActive, disabl
           )}
         </Box>
       )}
-      renderInput={(params) => <TextField {...params} label={label} size="small" />}
+      renderInput={(params) => (
+        <TextField {...params} label={label} size="small" required={required} />
+      )}
     />
   );
 }

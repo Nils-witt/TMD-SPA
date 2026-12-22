@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { addressFields, formatAddress, type ReverseAddress, reverseGeocode } from '@/api/address';
 import { offline } from '@/api/connectivity';
 import { type Coordinates, createMission, type Mission, patchMission } from '@/api/missions';
+import {
+  missingMissionFields,
+  missionFieldNames,
+  useRequiredMissionFields,
+} from '@/api/missionSettings';
 import type { Point } from '@/components/menu/useContextMenu';
 import { useMissions } from '@/data/missionsContext';
 import { useSelectedScope } from '@/data/selectedScope';
@@ -25,6 +30,7 @@ export const formatPlace = (p: Coordinates, address: ReverseAddress | null | und
 export function useMapActions(selected: Mission | null, onCreated: (m: Mission) => void) {
   const missions = useMissions();
   const { scopeId } = useSelectedScope();
+  const requiredFields = useRequiredMissionFields();
   const [menu, setMenu] = useState<{ at: Point; position: Coordinates } | null>(null);
   // Where the new mission's dialog creates it.
   const [creating, setCreating] = useState<Coordinates | null>(null);
@@ -82,12 +88,20 @@ export function useMapActions(selected: Mission | null, onCreated: (m: Mission) 
     const occurred = occurredEvent.trim();
     if (occurred === '') throw new Error('Enter the occurred event');
     const a = await foundAddress();
-    const m = await createMission({
+    const fields = {
       occurred_event: occurred,
       address_coordinates: creating,
       scope: scopeId,
       ...(a && addressFields(a)),
-    });
+    };
+    // The dialog asks for the occurred event only.
+    const missing = missingMissionFields(fields, requiredFields);
+    if (missing.length > 0) {
+      throw new Error(
+        `A new mission also needs ${missionFieldNames(missing)}: create it with the mission form instead`,
+      );
+    }
+    const m = await createMission(fields);
     await missions.reload();
     setCreating(null);
     onCreated(m);

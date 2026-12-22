@@ -13,6 +13,8 @@ A closed mission is read-only in every widget.
 
 **Mission** shows and edits the selected mission, or creates a new one in your session's scope. Missions of its sub scopes are listed too. Address fields suggest addresses from address-serv, where it is configured.
 
+Fields marked * must be filled in to create a mission: the occurred event, and those your admins require (Mission settings). The map's **Create New Mission Here** asks for the occurred event only; when another required field is missing, create the mission in **Mission** instead. Existing missions can be changed without the required fields.
+
 ## Logbook and files
 
 - **Logbook** is the selected mission's logbook. Entries can't be changed; attachments can only be revoked.

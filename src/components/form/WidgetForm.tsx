@@ -82,7 +82,9 @@ export function SectionHeading({
   );
 }
 
-function RequiredMark() {
+// Marks one field in a label that names several; FieldRow's marked marks a
+// whole label.
+export function RequiredMark() {
   return (
     <span className={styles.required} aria-hidden="true">
       {' '}

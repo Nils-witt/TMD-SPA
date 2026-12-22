@@ -17,10 +17,12 @@ export function MissionTypeInput({
   id,
   value,
   onChange,
+  required,
 }: {
   id?: string;
   value: string | null;
   onChange: (typeId: string | null) => void;
+  required?: boolean;
 }) {
   const { options, byId } = useMissionTypeOptions();
   const current = value === null ? '' : (byId.get(value)?.label ?? 'Unknown type');
@@ -40,6 +42,7 @@ export function MissionTypeInput({
   return (
     <SuggestInput
       id={id}
+      required={required}
       className="grow"
       aria-label={id ? undefined : 'Mission type'}
       placeholder="Search group or type…"

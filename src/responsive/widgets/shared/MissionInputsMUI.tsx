@@ -54,10 +54,12 @@ export function MissionTypeInputMUI({
   value,
   onChange,
   disabled,
+  required,
 }: {
   value: string | null;
   onChange: (typeId: string | null) => void;
   disabled?: boolean;
+  required?: boolean;
 }) {
   const { options, byId } = useMissionTypeOptions();
   const type = value === null ? null : (byId.get(value) ?? null);
@@ -94,6 +96,7 @@ export function MissionTypeInputMUI({
         <TextField
           {...params}
           label="Type"
+          required={required}
           size="small"
           placeholder="Search group or type…"
           helperText={type?.description || undefined}

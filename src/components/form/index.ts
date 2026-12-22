@@ -2,6 +2,7 @@ export {
   FieldRow,
   FormActions,
   FormError,
+  RequiredMark,
   Section,
   SectionHeading,
   SectionText,

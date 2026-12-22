@@ -59,6 +59,7 @@ const typePaths: Record<string, string[]> = {
   // Deleting a tag keeps it on messages, which show its name.
   message_tags: ['/api/v1/message-tags'],
   message_settings: ['/api/v1/message-settings'],
+  mission_settings: ['/api/v1/mission-settings'],
   // The tactical sketch: shapes and groups are replicated (replica.ts); every
   // change records history and timeline.
   sketch_shapes: ['/api/v1/sketch-shapes'],
