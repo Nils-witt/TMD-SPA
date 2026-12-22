@@ -38,4 +38,4 @@ npm ci
 make dev        # Vite dev server on http://localhost:5173 (fixed port)
 ```
 
-The dev server calls the API at `VITE_API_BASE_URL` (`.env.development`; override it in `.env.development.local`). Register `http://localhost:5173/callback` as a redirect URI in Authentik and add `http://localhost:5173` to the services' CORS settings ([Services and sign-in](external/dependencies.md)).
+The dev server calls the API at `VITE_API_BASE_URL` (set it in `.env.development`, which Git ignores: copy `.env.example`). Register `http://localhost:5173/callback` as a redirect URI in Authentik and add `http://localhost:5173` to the services' CORS settings ([Services and sign-in](external/dependencies.md)).

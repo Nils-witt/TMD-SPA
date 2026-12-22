@@ -83,7 +83,7 @@ Each directory is its own Git repository with its own `main`. The TMD root does 
 
 ## Commands
 
-- `make dev`: Vite dev server on port 5173 (fixed, because the redirect URI and CORS depend on it). The API is at `VITE_API_BASE_URL` (`.env.development`: `http://localhost:8080`).
+- `make dev`: Vite dev server on port 5173 (fixed, because the redirect URI and CORS depend on it). The API is at `VITE_API_BASE_URL` (`.env.development`, not tracked: copy `.env.example`, which has `http://localhost:8080`).
 - Authentik: register `http://localhost:5173/callback` (and the production `<origin>/callback`) as redirect URIs. Add the SPA origin to the API's `CORS_ALLOWED_ORIGINS` and, for address suggestions, to address-serv's `CORS_ALLOWED_ORIGINS`, whose `OIDC_READONLY_ISSUERS` must list the issuer of the SPA's tokens. For map overlays, add it to the tile server's `CORS_ALLOWED_ORIGINS` and the SPA's issuer to its `OIDC_READONLY_ISSUERS`; the tile server's map permissions decide who sees which overlay.
 - `make build`: `tsc -b && vite build` into `dist/`.
 - `make lint` (oxlint; warnings fail), `make fmt` / `make fmt-check` (Prettier, `.prettierrc.json`), `make test` (Vitest), `make vuln` (`npm audit` of the runtime dependencies), `make check` (lint, format check, tests and build: what CI runs). `./actions.sh` runs the CI workflow's jobs locally (never a release or image push; `-l` lists them). `make` lists the targets.
