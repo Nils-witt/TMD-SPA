@@ -5,7 +5,7 @@ npm ci
 make dev        # Vite dev server on http://localhost:5173 (fixed port)
 ```
 
-The port is fixed, because the redirect URI and the services' CORS settings depend on it. The dev server calls the API at `VITE_API_BASE_URL` (`.env.development`: `http://localhost:8080`; override it in `.env.development.local`).
+The port is fixed, because the redirect URI and the services' CORS settings depend on it. The dev server calls the API at `VITE_API_BASE_URL` (set it in `.env.development`, which Git ignores: copy `.env.example`, which has `http://localhost:8080`).
 
 | Command                      | What it does                                       |
 | ---------------------------- | -------------------------------------------------- |

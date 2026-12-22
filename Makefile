@@ -18,7 +18,7 @@ node_modules: package.json package-lock.json
 build: node_modules ## Type-check and build the SPA into dist/
 	npm run build
 
-dev: node_modules ## Run the Vite dev server (API at VITE_API_BASE_URL, see .env.development)
+dev: node_modules ## Run the Vite dev server (API at VITE_API_BASE_URL, set in .env.development, copied from .env.example)
 	npm run dev
 
 preview: build ## Serve the built dist/ locally
