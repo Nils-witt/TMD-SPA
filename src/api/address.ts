@@ -229,11 +229,11 @@ export function useAddressSuggestions(
     'districts',
     active === 'district' ? { name: q.district, city: q.city } : null,
   );
+  // By name alone: picking an object replaces the typed address, which may be
+  // another place's.
   const objects = useLookup<GeoObjectSuggestion>(
     'geo-objects',
-    active === 'object_name' && q.object_name.trim().length >= 2
-      ? { name: q.object_name, city: q.city, district: q.district }
-      : null,
+    active === 'object_name' && q.object_name.trim().length >= 2 ? { name: q.object_name } : null,
   );
   return active === null ? none : { streets, houseNumbers, cities, districts, objects };
 }
