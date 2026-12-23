@@ -1,6 +1,6 @@
 import { type FormEvent, useId, useMemo, useState } from 'react';
 import { type UnitType, type UnitTypeInput, unitTypesApi } from '@/api/aao';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { type Unit, unitFunctions, unitLabel, useUnits } from '@/api/units';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import {
@@ -54,7 +54,7 @@ function UnitTypesWidget() {
   const { unitTypes } = useCatalogs();
   const byCode = useUnitsByCode();
   const { openWidget } = useWidgetWindows();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const [draft, setDraft] = useState<Draft>(empty);
   const [editing, setEditing] = useState<UnitType | null>(null);
   const [deleting, setDeleting] = useState<UnitType | null>(null);
@@ -110,7 +110,7 @@ function UnitTypesWidget() {
           function code of its tactical name (“83” in “12/83-1”).
         </span>
       </SectionText>
-      {!offline && (
+      {!readOnly && (
         <WidgetForm onSubmit={(e) => void submit(e)}>
           <Section legend={editing ? `Edit ${editing.name}` : 'New unit type'}>
             <FieldRow id={`${id}-name`} label="Name" marked>
@@ -214,7 +214,7 @@ function UnitTypesWidget() {
                           <button
                             type="button"
                             className="btn"
-                            disabled={offline}
+                            disabled={readOnly}
                             onClick={() => edit(t)}
                           >
                             Edit
@@ -233,7 +233,7 @@ function UnitTypesWidget() {
                             className="icon-btn"
                             aria-label={`Delete ${t.name}`}
                             title="Delete"
-                            disabled={offline}
+                            disabled={readOnly}
                             onClick={() => setDeleting(t)}
                           >
                             <DeleteIcon />
@@ -263,7 +263,7 @@ function UnitTypesWidget() {
                 type="button"
                 className="btn"
                 title={unitsText(byCode.get(c))}
-                disabled={offline}
+                disabled={readOnly}
                 onClick={() => {
                   setEditing(null);
                   setDraft({ ...empty, function_code: c });

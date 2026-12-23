@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Principal } from '@/api/auth';
 import { login, loginWithCertificate } from '@/auth/session';
 import Alert from '@/components/Alert';
+import InstancePicker from '@/components/InstancePicker';
 import styles from './Login.module.scss';
 
 type Props = {
@@ -43,6 +44,7 @@ function Login({ error, onCertificate }: Props) {
             Log In with Client Certificate
           </button>
         </div>
+        <InstancePicker legend="Connect to" className={styles.instances} />
       </div>
     </main>
   );

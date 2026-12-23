@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '@/api/client';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import {
   checkoutBlocker,
   formatPatientName,
@@ -10,6 +10,7 @@ import {
   patientsApi,
   usePatient,
   usePatientStays,
+  patientsUnavailable,
 } from '@/api/patients';
 import { useResourceCache } from '@/api/resource';
 import {
@@ -37,11 +38,11 @@ const UhsTransportMUI = lazy(() => import('../widgets/UhsPatientsMUI/UhsTranspor
 function UhsPatientPage() {
   const { id = '' } = useParams();
   const uhs = useSessionUhs();
-  const offline = useOffline();
-  const canEdit = useHasPermission('patients.edit') && !offline;
-  const patient = usePatient(offline ? null : id);
-  const stays = usePatientStays(offline ? null : id);
-  const transport = usePatientTransport(offline ? null : id);
+  const readOnly = useReadOnly();
+  const canEdit = useHasPermission('patients.edit') && !readOnly;
+  const patient = usePatient(readOnly ? null : id);
+  const stays = usePatientStays(readOnly ? null : id);
+  const transport = usePatientTransport(readOnly ? null : id);
   const cache = useResourceCache();
   const navigate = useNavigate();
   // Removed from the UHS elsewhere (or deleted): out of this session's sight.
@@ -61,11 +62,11 @@ function UhsPatientPage() {
     </div>
   );
 
-  if (offline) {
+  if (readOnly) {
     return (
       <div className={styles.page}>
         {back}
-        <p>Patients are not available offline.</p>
+        <p>{patientsUnavailable}</p>
       </div>
     );
   }
@@ -102,7 +103,7 @@ function UhsPatientPage() {
           />
           <UhsTransportMUI
             transport={transport.data}
-            blocked={transportBlocker(p, transport.data, { canEdit, offline })}
+            blocked={transportBlocker(p, transport.data, { canEdit, readOnly })}
             onOpen={() => void navigate(responsivePaths.uhsTransport(p.id))}
             onRequest={async (missionType) => {
               const r = await transportsApi.request(p.id, missionType);
@@ -114,7 +115,7 @@ function UhsPatientPage() {
             patient={p}
             stays={stays.data ?? []}
             canRemove={canEdit && !!p.uhs}
-            checkoutBlocked={checkoutBlocker(p, { canEdit, offline })}
+            checkoutBlocked={checkoutBlocker(p, { canEdit, readOnly })}
             onArrive={async () => {
               const saved = await patientsApi.arriveUhs(p.id);
               cache.put(patientPath(saved.id), saved);

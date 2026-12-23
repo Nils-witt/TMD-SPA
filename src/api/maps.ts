@@ -4,6 +4,7 @@ import { useCollection } from './collection';
 import { apiTarget, freshAuthHeaders, request, tilesUrl } from './client';
 import type { EntityMeta } from './entity';
 import { listFetcher } from './list';
+import { onCache } from './connectivity';
 import { pruneOverlayCaches } from './mapCaches';
 import { useResource } from './resource';
 import { useServiceUrlsVersion } from './serviceUrls';
@@ -142,7 +143,11 @@ const overlaysKey = () => `tiles:${tilesUrl('') ?? ''}/maps`;
 async function fetchOverlays(): Promise<Overlays> {
   if (tilesUrl('') === null) return { enabled: false, overlays: [] };
   const overlays = toOverlays(await tilesJson<TileMap[]>('/maps'));
-  void pruneOverlayCaches(new Map(overlays.map((o) => [o.id, o.version]))).catch(() => {});
+  // A local cache may still list an older version, which must not cost the
+  // user the downloaded current one.
+  if (!onCache()) {
+    void pruneOverlayCaches(new Map(overlays.map((o) => [o.id, o.version]))).catch(() => {});
+  }
   return { enabled: true, overlays };
 }
 

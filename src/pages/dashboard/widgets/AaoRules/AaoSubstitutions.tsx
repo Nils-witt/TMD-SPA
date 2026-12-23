@@ -1,6 +1,6 @@
 import { type FormEvent, useId, useState } from 'react';
 import { type AaoSubstitution, aaoSubstitutionsApi, unitTypeName } from '@/api/aao';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { FieldRow, FormActions, FormError, SectionText, WidgetForm } from '@/components/form';
 import { DeleteIcon } from '@/components/icons';
@@ -19,7 +19,7 @@ const validPriority = (p: string) => /^\d{1,4}$/.test(p.trim());
 function AaoSubstitutions({ ruleId }: { ruleId: string | null }) {
   const { unitTypes, aaoSubstitutions } = useCatalogs();
   const { openWidget } = useWidgetWindows();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const id = useId();
   const [draft, setDraft] = useState<Draft>(empty);
   const [editing, setEditing] = useState<AaoSubstitution | null>(null);
@@ -108,7 +108,7 @@ function AaoSubstitutions({ ruleId }: { ruleId: string | null }) {
                     <button
                       type="button"
                       className="btn"
-                      disabled={offline}
+                      disabled={readOnly}
                       onClick={() => {
                         setEditing(s);
                         setDraft({
@@ -134,7 +134,7 @@ function AaoSubstitutions({ ruleId }: { ruleId: string | null }) {
                       className="icon-btn"
                       aria-label={`Delete ${name(s.substitute_id)} for ${name(s.unit_type_id)}`}
                       title="Delete"
-                      disabled={offline}
+                      disabled={readOnly}
                       onClick={() => setDeleting(s)}
                     >
                       <DeleteIcon />
@@ -146,7 +146,7 @@ function AaoSubstitutions({ ruleId }: { ruleId: string | null }) {
           </tbody>
         </table>
       </div>
-      {!offline && (
+      {!readOnly && (
         <WidgetForm onSubmit={(e) => void submit(e)}>
           <FieldRow id={`${id}-type`} label="Unit type" marked>
             <select

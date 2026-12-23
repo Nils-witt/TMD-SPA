@@ -6,6 +6,7 @@ import {
   summarizeBackup,
   useBackupStatus,
 } from '@/api/backup';
+import { useOnCache } from '@/api/connectivity';
 import { SectionHeading } from '@/components/form';
 import { ChevronRightIcon } from '@/components/icons';
 import Spinner from '@/components/Spinner';
@@ -20,6 +21,7 @@ import styles from './BackupStatus.module.scss';
 // size in a table. While the API cannot be reached, the last answer stays
 // listed below the error.
 function BackupStatus() {
+  const cache = useOnCache();
   const { data, error, reload } = useBackupStatus();
 
   const actions = (
@@ -28,6 +30,7 @@ function BackupStatus() {
     </WidgetActionBar>
   );
 
+  if (cache) return <EmptyState>The backup status is not available at a local cache.</EmptyState>;
   if (!data) {
     return (
       <>

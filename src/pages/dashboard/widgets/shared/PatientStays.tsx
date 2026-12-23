@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import {
   arriveBlocker,
   formatPatientName,
@@ -32,13 +32,13 @@ type Props = {
 function PatientStays({ patient, onChange }: Props) {
   const stays = usePatientStays(patient.id);
   const { openWidget } = useWidgetWindows();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const canEdit = useHasPermission('patients.edit');
   const uhsSession = useSessionUhs() !== null;
   const now = useNow(60_000);
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ctx = { canEdit, offline, now, uhsSession };
+  const ctx = { canEdit, readOnly, now, uhsSession };
   const assign = uhsBlocker(patient, ctx, 'assign');
   const release = uhsBlocker(patient, ctx, 'release');
   const arrive = arriveBlocker(patient, ctx);

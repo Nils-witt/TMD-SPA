@@ -1,5 +1,10 @@
-import { useOffline } from '@/api/connectivity';
-import { formatPatientName, usePatient, usePatientStays } from '@/api/patients';
+import { useReadOnly } from '@/api/connectivity';
+import {
+  formatPatientName,
+  usePatient,
+  usePatientStays,
+  patientsUnavailable,
+} from '@/api/patients';
 import { FormError, SectionHeading, sectionStack } from '@/components/form';
 import Spinner from '@/components/Spinner';
 import { useMission } from '@/data/missionsContext';
@@ -16,11 +21,11 @@ import type { WidgetProps } from '../widgetOptions';
 // that mission on the dashboard. Online only, like every patient resource.
 function PatientHistory({ options }: WidgetProps) {
   const patientId = String(options.patientId ?? '');
-  const offline = useOffline();
-  const patient = usePatient(offline || patientId === '' ? null : patientId);
-  const stays = usePatientStays(offline || patientId === '' ? null : patientId);
+  const readOnly = useReadOnly();
+  const patient = usePatient(readOnly || patientId === '' ? null : patientId);
+  const stays = usePatientStays(readOnly || patientId === '' ? null : patientId);
 
-  if (offline) return <EmptyState>Patients are not available offline.</EmptyState>;
+  if (readOnly) return <EmptyState>{patientsUnavailable}</EmptyState>;
   const p = patient.data;
   if (p === undefined) {
     return patient.error === null ? (

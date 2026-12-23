@@ -41,6 +41,7 @@ const MapAdminWidget = lazy(() => import('./MapAdmin/MapAdmin.tsx'));
 const ScopeMapDefaultsWidget = lazy(() => import('./ScopeMapDefaults/ScopeMapDefaults.tsx'));
 const MissionSettingsWidget = lazy(() => import('./MissionSettings/MissionSettings.tsx'));
 const MessageSettingsWidget = lazy(() => import('./MessageSettings/MessageSettings.tsx'));
+const InstancesWidget = lazy(() => import('./Instances/Instances.tsx'));
 const ServiceUrlsWidget = lazy(() => import('./ServiceUrls/ServiceUrls.tsx'));
 const MessageTagsWidget = lazy(() => import('./MessageTags/MessageTags.tsx'));
 const TextBlocksWidget = lazy(() => import('./TextBlocks/TextBlocks.tsx'));
@@ -1050,6 +1051,16 @@ const ServiceUrls: Widget = {
   Component: ServiceUrlsWidget,
 };
 
+// The cloud and its local caches, which every browser may connect to (admin
+// group).
+const Instances: Widget = {
+  ...adminWidget,
+  id: 'Instances',
+  name: 'Instances',
+  description: 'Lists the cloud and the read-only local caches the app can connect to.',
+  Component: InstancesWidget,
+};
+
 // The fields a new mission must have (admin group).
 const MissionSettings: Widget = {
   ...adminWidget,
@@ -1212,6 +1223,7 @@ export const widgets: Record<string, Widget> = Object.fromEntries(
     MissionSettings,
     MessageSettings,
     ServiceUrls,
+    Instances,
     MessageTags,
     TransmissionWays,
     ExportTemplates,

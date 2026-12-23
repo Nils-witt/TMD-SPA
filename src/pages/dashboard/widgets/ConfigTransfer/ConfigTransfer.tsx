@@ -1,5 +1,5 @@
 import { type ChangeEvent, useRef, useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { useResourceCache } from '@/api/resource';
 import Alert from '@/components/Alert';
 import { Section, SectionHeading, SectionText, sectionStack } from '@/components/form';
@@ -135,7 +135,7 @@ type Result = { ok: boolean; lines: string[] };
 function ImportSection() {
   const catalogs = useCatalogs();
   const cache = useResourceCache();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const fileInput = useRef<HTMLInputElement>(null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [wanted, setWanted] = useState<Set<SectionKey>>(new Set());
@@ -229,7 +229,7 @@ function ImportSection() {
         <button
           type="button"
           className="btn"
-          disabled={busy || offline}
+          disabled={busy || readOnly}
           onClick={() => fileInput.current?.click()}
         >
           Choose file
@@ -264,7 +264,7 @@ function ImportSection() {
           <button
             type="button"
             className="btn primary"
-            disabled={busy || offline || !planned || planned.plan.steps.length === 0}
+            disabled={busy || readOnly || !planned || planned.plan.steps.length === 0}
             onClick={() => void apply()}
           >
             {busy && planned

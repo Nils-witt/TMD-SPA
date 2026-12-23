@@ -1,6 +1,6 @@
 import { type FormEvent, useId, useState } from 'react';
 import type { ServiceUrlSettings } from '@/api/client';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { serviceUrlsApi, serviceUrlsPath, useServiceUrls } from '@/api/serviceUrls';
 import { useResourceCache } from '@/api/resource';
 import {
@@ -51,7 +51,7 @@ const services: {
 function ServiceUrlsWidget() {
   const urls = useServiceUrls();
   const cache = useResourceCache();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const id = useId();
   // null: unchanged, the stored URLs show.
   const [draft, setDraft] = useState<ServiceUrlSettings | null>(null);
@@ -97,7 +97,7 @@ function ServiceUrlsWidget() {
         value={shown[key]}
         placeholder={placeholder}
         maxLength={2048}
-        disabled={offline || busy}
+        disabled={readOnly || busy}
         onChange={(e) => setDraft({ ...shown, [key]: e.target.value })}
       />
     </FieldRow>
@@ -128,7 +128,7 @@ function ServiceUrlsWidget() {
         <FormActions
           submitLabel="Save"
           busy={busy}
-          canSubmit={draft !== null && !offline}
+          canSubmit={draft !== null && !readOnly}
           dirty={draft !== null}
           onDiscard={() => setDraft(null)}
         />

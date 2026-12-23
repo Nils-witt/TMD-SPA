@@ -7,7 +7,7 @@ import {
   unitTypeName,
 } from '@/api/aao';
 import type { MissionType } from '@/api/catalogs';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import {
   FieldRow,
@@ -196,7 +196,7 @@ function RuleEditor({
 }) {
   const { unitTypes, aaoRules, aaoSubstitutions } = useCatalogs();
   const { openWidget } = useWidgetWindows();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const id = useId();
   const [draft, setDraft] = useState(() => draftOf(rule));
   const [dirty, setDirty] = useState(false);
@@ -272,7 +272,7 @@ function RuleEditor({
                 aria-label={`Unit type ${i + 1}`}
                 className="grow"
                 value={it.unitType}
-                disabled={offline || busy}
+                disabled={readOnly || busy}
                 required
                 onChange={(e) => setItem(i, { unitType: e.target.value })}
               >
@@ -297,7 +297,7 @@ function RuleEditor({
                 step={1}
                 size={4}
                 value={it.count}
-                disabled={offline || busy}
+                disabled={readOnly || busy}
                 required
                 onChange={(e) => setItem(i, { count: e.target.value })}
               />
@@ -306,7 +306,7 @@ function RuleEditor({
                 className="btn"
                 aria-label={`Move unit type ${i + 1} up`}
                 title="Move up"
-                disabled={offline || busy || i === 0}
+                disabled={readOnly || busy || i === 0}
                 onClick={() => move(i, -1)}
               >
                 ↑
@@ -316,7 +316,7 @@ function RuleEditor({
                 className="btn"
                 aria-label={`Move unit type ${i + 1} down`}
                 title="Move down"
-                disabled={offline || busy || i === draft.items.length - 1}
+                disabled={readOnly || busy || i === draft.items.length - 1}
                 onClick={() => move(i, 1)}
               >
                 ↓
@@ -326,7 +326,7 @@ function RuleEditor({
                 className="icon-btn"
                 aria-label={`Remove unit type ${i + 1}`}
                 title="Remove"
-                disabled={offline || busy}
+                disabled={readOnly || busy}
                 onClick={() => change({ ...draft, items: draft.items.filter((_, j) => j !== i) })}
               >
                 <DeleteIcon />
@@ -337,7 +337,7 @@ function RuleEditor({
             <button
               type="button"
               className="btn"
-              disabled={offline || busy || unused.length === 0 || draft.items.length >= maxItems}
+              disabled={readOnly || busy || unused.length === 0 || draft.items.length >= maxItems}
               onClick={() => change({ ...draft, items: [...draft.items, itemDraft('', 1)] })}
             >
               Add unit type
@@ -359,7 +359,7 @@ function RuleEditor({
               inputMode="decimal"
               placeholder="No limit"
               value={draft.maxKm}
-              disabled={offline || busy}
+              disabled={readOnly || busy}
               aria-invalid={maxDistance === undefined}
               onChange={(e) => change({ ...draft, maxKm: e.target.value })}
             />
@@ -371,7 +371,7 @@ function RuleEditor({
               rows={2}
               maxLength={2000}
               value={draft.description}
-              disabled={offline || busy}
+              disabled={readOnly || busy}
               onChange={(e) => change({ ...draft, description: e.target.value })}
             />
           </FieldRow>
@@ -379,7 +379,7 @@ function RuleEditor({
         <FormActions
           submitLabel={rule ? 'Save rule' : 'Create rule'}
           busy={busy}
-          canSubmit={!offline && valid && (dirty || !rule)}
+          canSubmit={!readOnly && valid && (dirty || !rule)}
           onDiscard={() => {
             setDraft(draftOf(rule));
             setDirty(false);
@@ -400,7 +400,7 @@ function RuleEditor({
                 <button
                   type="button"
                   className="btn"
-                  disabled={offline || busy}
+                  disabled={readOnly || busy}
                   onClick={() => setDeleting(true)}
                 >
                   Delete rule

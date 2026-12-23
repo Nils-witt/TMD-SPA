@@ -1,5 +1,5 @@
 import { type ChangeEvent, useRef, useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import Menu from '../components/menu/Menu';
 import MenuItem from '../components/menu/MenuItem';
 import MenuSeparator from '../components/menu/MenuSeparator';
@@ -28,9 +28,9 @@ function ViewMenu() {
     setSharing,
   } = useLayoutView();
   const importInput = useRef<HTMLInputElement>(null);
-  // Layouts are stored by the API, so offline they cannot change.
-  const offline = useOffline();
-  const locked = editing || offline;
+  // Layouts are stored by the API, so they cannot change while read-only.
+  const readOnly = useReadOnly();
+  const locked = editing || readOnly;
   const multiMonitor = active.monitors.length > 1;
 
   const makeDefault = () =>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { type ExportTemplate, exportTemplatesApi, useExportTemplates } from '@/api/exportTemplates';
 import { useErrorState } from '@/api/resource';
 import ConfirmDialog from '@/components/ConfirmDialog';
@@ -38,7 +38,7 @@ const starter = `<style>
 function ExportTemplatesWidget() {
   const templates = useExportTemplates();
   const { openWidget } = useWidgetWindows();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const [error, setError] = useErrorState(templates.error);
   const [editing, setEditing] = useState<ExportTemplate | 'new' | null>(null);
   const [deleting, setDeleting] = useState<ExportTemplate | null>(null);
@@ -108,7 +108,7 @@ function ExportTemplatesWidget() {
                       <button
                         type="button"
                         className="btn"
-                        disabled={offline}
+                        disabled={readOnly}
                         onClick={() => setEditing(t)}
                       >
                         Edit
@@ -127,7 +127,7 @@ function ExportTemplatesWidget() {
                         className="icon-btn"
                         aria-label={`Delete the export template ${t.name}`}
                         title="Delete"
-                        disabled={offline}
+                        disabled={readOnly}
                         onClick={() => setDeleting(t)}
                       >
                         <DeleteIcon />
@@ -144,7 +144,7 @@ function ExportTemplatesWidget() {
         <button
           type="button"
           className="btn primary"
-          disabled={offline}
+          disabled={readOnly}
           onClick={() => setEditing('new')}
         >
           Add template

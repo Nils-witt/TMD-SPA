@@ -1,5 +1,5 @@
 import { type FormEvent, useId, useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import {
   maxTextBlockNameLength,
   maxTextBlockTextLength,
@@ -38,7 +38,7 @@ function TextBlocksWidget() {
   const blocks = (resource.data ?? []).toSorted(byName);
   const types = useCatalogs().logbookTypes.items;
   const typeName = new Map(types.map((t) => [t.id, t.name]));
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const [editing, setEditing] = useState<TextBlock | null>(null);
   const [deleting, setDeleting] = useState<TextBlock | null>(null);
 
@@ -62,7 +62,7 @@ function TextBlocksWidget() {
   return (
     <div>
       <SectionHeading>Text blocks</SectionHeading>
-      {!offline && (
+      {!readOnly && (
         <BlockForm
           // A new key starts the form over with the block's values.
           key={editing?.id ?? 'new'}
@@ -115,7 +115,7 @@ function TextBlocksWidget() {
                     <button
                       type="button"
                       className="btn"
-                      disabled={offline}
+                      disabled={readOnly}
                       onClick={() => setEditing(b)}
                     >
                       Edit
@@ -134,7 +134,7 @@ function TextBlocksWidget() {
                       className="icon-btn"
                       aria-label={`Delete ${b.name}`}
                       title="Delete"
-                      disabled={offline}
+                      disabled={readOnly}
                       onClick={() => setDeleting(b)}
                     >
                       <DeleteIcon />

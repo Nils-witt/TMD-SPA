@@ -52,12 +52,13 @@ describe('request timeout', () => {
     const fetch = vi.fn(async () => new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetch);
     reportRequestOk();
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
     await request(
       '/api/v1/log-files',
       { method: 'POST', body: new FormData() },
       { anonymous: true },
     );
-    const calls = fetch.mock.calls as unknown as [string, RequestInit][];
-    expect(calls[0]![1].signal).toBeUndefined();
+    expect(timeout).not.toHaveBeenCalled();
+    timeout.mockRestore();
   });
 });

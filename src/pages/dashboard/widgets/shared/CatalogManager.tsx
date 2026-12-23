@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useId, useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import type { AuditEntityType } from '@/api/audit';
 import {
   type CatalogApi,
@@ -279,7 +279,7 @@ function CreateEntry({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const id = useId();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   // A sub scope takes its parent's type.
   const nestedParentEntry = nestedIn?.find((t) => t.id === nestedParent);
   const shownType = nestedParentEntry ? scopeTypeOf(nestedParentEntry) : type;
@@ -311,7 +311,7 @@ function CreateEntry({
   };
 
   // Offline nothing can be created.
-  if (offline) return null;
+  if (readOnly) return null;
 
   return (
     <WidgetForm onSubmit={(e) => void submit(e)}>
@@ -460,7 +460,7 @@ function EntryRow({
   } | null>(null);
   const [busy, setBusy] = useState(false);
   const formId = useId();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -612,7 +612,7 @@ function EntryRow({
             <button
               type="button"
               className="btn"
-              disabled={offline}
+              disabled={readOnly}
               onClick={() =>
                 setEdit({
                   name: entry.name,
@@ -635,7 +635,7 @@ function EntryRow({
               className="icon-btn"
               aria-label={`Delete ${entry.name}`}
               title="Delete"
-              disabled={offline}
+              disabled={readOnly}
               onClick={onDelete}
             >
               <DeleteIcon />

@@ -1,5 +1,13 @@
-import { offline, offlineMessage, reportNetworkError, reportRequestOk } from './connectivity';
+import {
+  offline,
+  offlineMessage,
+  onCache,
+  readOnlyMessage,
+  reportNetworkError,
+  reportRequestOk,
+} from './connectivity';
 import { getContent, putContent } from './offlineStore';
+import { openEdits } from './openEdits';
 
 const trimSlashes = (url: string) => url.replace(/\/+$/, '');
 
@@ -26,12 +34,12 @@ export const apiTarget = () => target;
 // overlays. Each with the user's token (oidc), or through the mTLS proxy with
 // the client certificate (mtls). Empty: no suggestions, no overlays.
 export type Service = 'address' | 'tiles';
-type ServiceUrls = Record<ApiTarget, string>;
+export type ServiceUrls = Record<ApiTarget, string>;
 
 const noUrls: ServiceUrls = { oidc: '', mtls: '' };
 
 // An mTLS URL left empty is the OIDC one.
-const serviceUrls = (oidc?: string | null, mtls?: string | null): ServiceUrls => {
+export const serviceUrls = (oidc?: string | null, mtls?: string | null): ServiceUrls => {
   const o = oidc ? trimSlashes(oidc.trim()) : '';
   return { oidc: o, mtls: mtls ? trimSlashes(mtls.trim()) : o };
 };
@@ -42,8 +50,41 @@ const serviceUrls = (oidc?: string | null, mtls?: string | null): ServiceUrls =>
 const configUrls: Record<Service, ServiceUrls> = { address: noUrls, tiles: noUrls };
 const apiUrls: Record<Service, ServiceUrls> = { address: noUrls, tiles: noUrls };
 
-const effectiveUrls = (s: Service): ServiceUrls =>
-  apiUrls[s].oidc !== '' || apiUrls[s].mtls !== '' ? apiUrls[s] : configUrls[s];
+// The origins of one instance of the stack: the cloud or a local cache
+// (instances.ts).
+export type InstanceUrls = { api: ServiceUrls } & Record<Service, ServiceUrls>;
+
+// The instance requests go to instead of config.json's; null for that one.
+// Its three services switch together: a cache's data belongs with its own
+// address directory and maps, and the cloud's may be out of reach.
+let instance: { urls: InstanceUrls; cache: boolean } | null = null;
+
+// Ends what still waits for the instance left, so its late answers neither
+// show nor count as this one's.
+let instanceRequests = new AbortController();
+
+const effectiveUrls = (s: Service): ServiceUrls => {
+  // The service URLs a cache serves are the cloud's.
+  if (instance?.cache) return instance.urls[s];
+  if (apiUrls[s].oidc !== '' || apiUrls[s].mtls !== '') return apiUrls[s];
+  return instance?.urls[s] ?? configUrls[s];
+};
+
+const sameUrls = (a: ServiceUrls, b: ServiceUrls) => a.oidc === b.oidc && a.mtls === b.mtls;
+
+export function setInstanceUrls(next: { urls: InstanceUrls; cache: boolean } | null) {
+  changeServiceUrls(() => {
+    instance = next;
+  });
+}
+
+export function abortInstanceRequests() {
+  instanceRequests.abort();
+  instanceRequests = new AbortController();
+}
+
+// config.json's origins.
+export const homeUrls = (): InstanceUrls => ({ api: { ...baseUrls }, ...configUrls });
 
 // Notified when a service URL changes; serviceUrlsVersion counts the changes,
 // for useSyncExternalStore.
@@ -57,15 +98,23 @@ export function subscribeServiceUrls(listener: () => void): () => void {
 
 export const serviceUrlsVersion = () => urlsVersion;
 
-function setServiceUrls(store: Record<Service, ServiceUrls>, s: Service, next: ServiceUrls) {
-  const before = effectiveUrls(s);
-  store[s] = next;
-  const after = effectiveUrls(s);
-  if (before.oidc !== after.oidc || before.mtls !== after.mtls) {
-    urlsVersion++;
-    serviceUrlListeners.forEach((l) => l());
+function changeServiceUrls(change: () => void) {
+  const before = { address: effectiveUrls('address'), tiles: effectiveUrls('tiles') };
+  change();
+  if (
+    sameUrls(before.address, effectiveUrls('address')) &&
+    sameUrls(before.tiles, effectiveUrls('tiles'))
+  ) {
+    return;
   }
+  urlsVersion++;
+  serviceUrlListeners.forEach((l) => l());
 }
+
+const setServiceUrls = (store: Record<Service, ServiceUrls>, s: Service, next: ServiceUrls) =>
+  changeServiceUrls(() => {
+    store[s] = next;
+  });
 
 // The URLs of GET /api/v1/service-urls; undefined (not loaded, an older API)
 // leaves config.json's.
@@ -126,7 +175,8 @@ export async function loadConfig(): Promise<void> {
   }
 }
 
-export const apiUrl = (path: string, t: ApiTarget = target) => `${baseUrls[t]}${path}`;
+export const apiUrl = (path: string, t: ApiTarget = target) =>
+  `${(instance?.urls.api ?? baseUrls)[t]}${path}`;
 
 // config.json's URLs. Exported for tests; loadConfig sets them.
 export function setAddressBaseUrls(oidc?: string, mtls?: string) {
@@ -260,11 +310,15 @@ type RequestOptions = {
 // take.
 export const requestTimeout = 30_000;
 
-const withTimeout = (signal: AbortSignal | null | undefined, ms: number) => {
-  if (ms <= 0) return signal ?? undefined;
-  const timeout = AbortSignal.timeout(ms);
-  return signal ? AbortSignal.any([signal, timeout]) : timeout;
-};
+const withTimeout = (signals: (AbortSignal | null | undefined)[], ms: number) =>
+  AbortSignal.any([
+    ...signals.filter((s) => s !== null && s !== undefined),
+    ...(ms > 0 ? [AbortSignal.timeout(ms)] : []),
+  ]);
+
+// Every instance has its own sessions, so these are the changes a read-only
+// cache takes.
+const isSessionPath = (path: string) => /^\/api\/v1\/sessions(\/|$)/.test(path);
 
 async function send(
   path: string,
@@ -278,14 +332,20 @@ async function send(
   if (method !== 'GET' && method !== 'HEAD' && offline()) {
     throw new ApiError(0, offlineMessage);
   }
+  if (method !== 'GET' && method !== 'HEAD' && onCache() && !isSessionPath(path)) {
+    throw new ApiError(0, readOnlyMessage);
+  }
+  // Taken before the token renewal: a switch meanwhile ends this request.
+  const switched = instanceRequests.signal;
   if (!anonymous) await refreshToken();
+  switched.throwIfAborted();
   const token = anonymous ? null : accessToken();
   const session = anonymous ? null : sessionId();
   let res: Response;
   try {
     res = await fetch(apiUrl(path, requestTarget), {
       ...init,
-      signal: withTimeout(init?.signal, timeout),
+      signal: withTimeout([init?.signal, switched], timeout),
       // Lets the browser present a TLS client certificate to the API's origin.
       credentials: 'include',
       headers: {
@@ -314,6 +374,7 @@ async function send(
     }
     throw err;
   }
+  if (method !== 'GET' && method !== 'HEAD') openEdits.saved();
   return res;
 }
 

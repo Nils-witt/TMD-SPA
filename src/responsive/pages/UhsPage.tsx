@@ -1,7 +1,7 @@
 import { lazy, Suspense, useDeferredValue, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { useOffline } from '@/api/connectivity';
-import { type Patient, patientsApi } from '@/api/patients';
+import { useReadOnly } from '@/api/connectivity';
+import { type Patient, patientsApi, patientsUnavailable } from '@/api/patients';
 import { useHasPermission, useSessionUhs } from '@/app/session';
 import Alert from '@/components/Alert';
 import Spinner from '@/components/Spinner';
@@ -28,14 +28,14 @@ const views = [
 // with the patient events. Online only.
 function UhsPage() {
   const uhs = useSessionUhs();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const canEdit = useHasPermission('patients.edit');
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const deferred = useDeferredValue(query);
   const navigate = useNavigate();
   const view = params.get('view') === 'inbound' ? 'inbound' : 'patients';
-  const { arrived, inbound, list } = useUhsPatients(uhs && !offline ? uhs.id : null, 'newest');
+  const { arrived, inbound, list } = useUhsPatients(uhs && !readOnly ? uhs.id : null, 'newest');
   const inView = view === 'inbound' ? inbound : arrived;
   const shown = deferred ? inView.filter((p) => matchesPatient(p, deferred)) : inView;
   const [arriveError, setArriveError] = useState<string | null>(null);
@@ -66,7 +66,7 @@ function UhsPage() {
       <div className={styles.toolbar}>
         <div className={styles.headingRow}>
           <h1 className={styles.heading}>{uhs.name}</h1>
-          {offline || !canEdit ? (
+          {readOnly || !canEdit ? (
             <button type="button" className={styles.create} disabled>
               <SymbolIcon name="add" />
               New Patient
@@ -109,8 +109,8 @@ function UhsPage() {
           {arriveError}
         </Alert>
       )}
-      {offline ? (
-        <p className={styles.empty}>Patients are not available offline.</p>
+      {readOnly ? (
+        <p className={styles.empty}>{patientsUnavailable}</p>
       ) : list.error ? (
         <Alert severity="error">{list.error}</Alert>
       ) : list.data === undefined ? (

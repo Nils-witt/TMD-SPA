@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useDebounced } from '@/api/address';
-import { useOffline } from '@/api/connectivity';
-import { linkBlocker, patientsApi, usePatients } from '@/api/patients';
+import { useReadOnly } from '@/api/connectivity';
+import { linkBlocker, patientsApi, usePatients, patientsUnavailable } from '@/api/patients';
 import { useHasPermission } from '@/app/session';
 import { FormError, SectionHeading, sectionStack } from '@/components/form';
 import Spinner from '@/components/Spinner';
@@ -17,15 +17,15 @@ import type { WidgetProps } from '../widgetOptions';
 // be linked again.
 function LinkPatient({ options }: WidgetProps) {
   const missionId = String(options.missionId);
-  const offline = useOffline();
-  const canEdit = useHasPermission('patients.edit') && !offline;
+  const readOnly = useReadOnly();
+  const canEdit = useHasPermission('patients.edit') && !readOnly;
   const { mission, loading } = useMission(missionId === '' ? null : missionId);
   const [q, setQ] = useState('');
   const query = useDebounced(q.trim(), 300);
-  const found = usePatients(query === '' || offline ? null : { q: query });
+  const found = usePatients(query === '' || readOnly ? null : { q: query });
   const [error, setError] = useState<string | null>(null);
 
-  if (offline) return <EmptyState>Patients are not available offline.</EmptyState>;
+  if (readOnly) return <EmptyState>{patientsUnavailable}</EmptyState>;
   if (loading) return <Spinner compact />;
   if (mission === null) return <EmptyState>The mission was not found.</EmptyState>;
   if (mission.status === 'closed') {

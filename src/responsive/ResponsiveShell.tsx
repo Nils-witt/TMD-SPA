@@ -4,6 +4,7 @@ import EventsProvider from '@/api/EventsProvider';
 import ResourceProvider from '@/api/ResourceProvider';
 import { ServiceUrlsSync } from '@/api/serviceUrls';
 import DocumentTitle from '@/app/DocumentTitle';
+import InstancesSync from '@/app/InstancesSync';
 import { useAllowedViews, useSession } from '@/app/session';
 import DataProvider from '@/data/DataProvider';
 import Spinner from '@/components/Spinner';
@@ -50,6 +51,7 @@ function ResponsiveShell() {
         <ResourceProvider>
           <EventsProvider mode={mode}>
             <ServiceUrlsSync />
+            <InstancesSync />
             <DataProvider>
               <WidgetSheets>
                 <DocumentTitle />

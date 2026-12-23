@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { useOverlays } from '@/api/maps';
 import { FormActions, FormError, Section, SectionText, WidgetForm } from '@/components/form';
 import Spinner from '@/components/Spinner';
@@ -36,7 +36,7 @@ export function OverlayListForm({
 }: OverlayListFormProps) {
   const { overlays, error: overlaysError } = useOverlays();
   const { openWidget } = useWidgetWindows();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   // null: unchanged, the stored list shows.
   const [draft, setDraft] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -92,7 +92,7 @@ export function OverlayListForm({
 
   return (
     <WidgetForm onSubmit={submit}>
-      <Section legend={legend} disabled={offline || busy || loadError !== null}>
+      <Section legend={legend} disabled={readOnly || busy || loadError !== null}>
         {hint && (
           <SectionText>
             <span className="muted">{hint}</span>
@@ -124,7 +124,7 @@ export function OverlayListForm({
       <FormActions
         submitLabel="Save"
         busy={busy}
-        canSubmit={dirty && !offline}
+        canSubmit={dirty && !readOnly}
         dirty={dirty}
         onDiscard={() => setDraft(null)}
         extra={
@@ -132,7 +132,7 @@ export function OverlayListForm({
             <button
               type="button"
               className="btn"
-              disabled={busy || offline}
+              disabled={busy || readOnly}
               onClick={() => void run(reset.run)}
             >
               {reset.label}

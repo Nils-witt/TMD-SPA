@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { Collection } from '@/api/collection';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { useHasPermission } from '@/app/session';
 import type { LogEntry, LogFile } from '@/api/logbook';
 import type { MissionUnit } from '@/api/missionUnits';
@@ -38,9 +38,9 @@ export function useMissionData(missionId: string | null): MissionData {
   const tasks = useTable<Task>(id && scopeKey('tasks', id, opts));
   const units = useTable<MissionUnit>(id && scopeKey('mission_units', id, opts));
 
-  const offline = useOffline();
+  const noChanges = useReadOnly();
   const canEdit = useHasPermission('missions.edit');
-  const readOnly = mission?.status === 'closed' || offline || !canEdit;
+  const readOnly = mission?.status === 'closed' || noChanges || !canEdit;
 
   return useMemo(
     () => ({ mission, readOnly, logEntries, logFiles, tasks, units }),

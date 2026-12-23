@@ -1,5 +1,5 @@
 import { type FormEvent, useId, useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import {
   type MedicalCategory,
   type MedicalCategoryInput,
@@ -157,7 +157,7 @@ function CreateCategory({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const id = useId();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -174,7 +174,7 @@ function CreateCategory({
     }
   };
 
-  if (offline) return null;
+  if (readOnly) return null;
 
   // A chosen parent deleted elsewhere falls back to the top level.
   const parentValue = tree.some((n) => n.category.id === parent) ? parent : '';
@@ -226,7 +226,7 @@ function CategoryRow({ node, tree, categories, save, onDelete, onHistory }: RowP
   const [edit, setEdit] = useState<{ name: string; parent: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const formId = useId();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const parentName = categories.find((c) => c.id === category.parent_id)?.name ?? '';
 
   const submit = async (e: FormEvent) => {
@@ -296,7 +296,7 @@ function CategoryRow({ node, tree, categories, save, onDelete, onHistory }: RowP
             <button
               type="button"
               className="btn"
-              disabled={offline}
+              disabled={readOnly}
               onClick={() => setEdit({ name: category.name, parent: category.parent_id ?? '' })}
             >
               Edit
@@ -309,7 +309,7 @@ function CategoryRow({ node, tree, categories, save, onDelete, onHistory }: RowP
               className="icon-btn"
               aria-label={`Delete ${category.name}`}
               title="Delete"
-              disabled={offline}
+              disabled={readOnly}
               onClick={onDelete}
             >
               <DeleteIcon />

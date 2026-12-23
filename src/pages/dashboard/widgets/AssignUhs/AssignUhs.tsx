@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import {
   formatPatientName,
   patientRemovalTexts,
   patientsApi,
   uhsBlocker,
   usePatient,
+  patientsUnavailable,
 } from '@/api/patients';
 import { useHasPermission, useSessionUhs } from '@/app/session';
 import { useNow } from '@/app/useNow';
@@ -25,7 +26,7 @@ function AssignUhs({ options }: WidgetProps) {
   const patientId = String(options.patientId);
   const patient = usePatient(patientId === '' ? null : patientId);
   const { uhs } = useCatalogs();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const canEdit = useHasPermission('patients.edit');
   const uhsSession = useSessionUhs() !== null;
   const now = useNow(60_000);
@@ -35,7 +36,7 @@ function AssignUhs({ options }: WidgetProps) {
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
 
-  if (offline) return <EmptyState>Patients are not available offline.</EmptyState>;
+  if (readOnly) return <EmptyState>{patientsUnavailable}</EmptyState>;
   const p = patient.data;
   if (p === undefined) {
     return patient.error === null ? (
@@ -44,7 +45,7 @@ function AssignUhs({ options }: WidgetProps) {
       <EmptyState>The patient was not found.</EmptyState>
     );
   }
-  const ctx = { canEdit, offline, now, uhsSession };
+  const ctx = { canEdit, readOnly, now, uhsSession };
 
   const done = () => {
     setError(null);

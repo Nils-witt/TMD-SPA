@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import {
   missionSettingsApi,
   missionSettingsPath,
@@ -18,7 +18,7 @@ const groups = ['Description', 'Address', 'Destination'] as const;
 function MissionSettingsWidget() {
   const settings = useMissionSettings();
   const cache = useResourceCache();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   // null: unchanged, the stored settings show.
   const [draft, setDraft] = useState<readonly RequirableMissionField[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,7 +40,7 @@ function MissionSettingsWidget() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!dirty || busy || offline) return;
+    if (!dirty || busy || readOnly) return;
     setBusy(true);
     try {
       cache.put(missionSettingsPath, await missionSettingsApi.replace(shown));
@@ -63,7 +63,7 @@ function MissionSettingsWidget() {
       </SectionText>
       <WidgetForm onSubmit={(e) => void submit(e)}>
         {groups.map((group) => (
-          <Section key={group} legend={group} disabled={offline || busy}>
+          <Section key={group} legend={group} disabled={readOnly || busy}>
             {group === 'Description' && (
               <label className="row">
                 <input type="checkbox" checked disabled />
@@ -89,7 +89,7 @@ function MissionSettingsWidget() {
         <FormActions
           submitLabel="Save"
           busy={busy}
-          canSubmit={dirty && !offline}
+          canSubmit={dirty && !readOnly}
           dirty={dirty}
           onDiscard={() => setDraft(null)}
         />

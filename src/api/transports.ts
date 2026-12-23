@@ -104,9 +104,9 @@ export function transportBlocker(
   // An older API's stay (without arrived_at) counts as arrived.
   patient: { uhs?: { arrived_at?: string | null } | null },
   latest: TransportRequest | null | undefined,
-  { canEdit, offline }: { canEdit: boolean; offline: boolean },
+  { canEdit, readOnly }: { canEdit: boolean; readOnly: boolean },
 ): string | null {
-  if (offline) return 'Not available offline.';
+  if (readOnly) return 'Not available offline or at a local cache.';
   if (!canEdit) return 'Needs the permission patients.edit.';
   if (!patient.uhs) return 'The patient is in no UHS.';
   if (patient.uhs.arrived_at === null) return 'Request a transport after the patient has arrived.';

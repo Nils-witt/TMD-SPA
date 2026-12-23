@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import {
   mapSettingsApi,
   type MapSettingsInput,
@@ -44,7 +44,7 @@ function MapAdminWidget() {
 function DefaultStyle() {
   const styles = useMapStyles();
   const { openWidget } = useWidgetWindows();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const id = useId();
@@ -75,7 +75,7 @@ function DefaultStyle() {
             id={`${id}-style`}
             className="grow"
             value={current?.id ?? ''}
-            disabled={offline || busy || rows.length === 0}
+            disabled={readOnly || busy || rows.length === 0}
             onChange={(e) => void choose(e.target.value)}
           >
             {rows.length === 0 && <option value="">No map styles</option>}

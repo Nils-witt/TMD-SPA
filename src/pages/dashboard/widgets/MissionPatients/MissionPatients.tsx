@@ -1,5 +1,5 @@
-import { useOffline } from '@/api/connectivity';
-import { usePatients } from '@/api/patients';
+import { useReadOnly } from '@/api/connectivity';
+import { usePatients, patientsUnavailable } from '@/api/patients';
 import { useHasPermission } from '@/app/session';
 import { FormError, sectionStack } from '@/components/form';
 import Spinner from '@/components/Spinner';
@@ -16,13 +16,13 @@ import { EmptyState, NoMission } from '../shared/WidgetStates';
 // Patient and a row open the Patient widget in a window, Link Existing the
 // LinkPatient widget. A row's context menu assigns the patient to an UHS of
 // the session's scope or removes it from its UHS.
-// Online only: offline there is no local copy.
+// At the cloud only: neither this browser nor a local cache keeps patients.
 function MissionPatients() {
   const { mission } = useSelectedMission();
-  const offline = useOffline();
-  const canEdit = useHasPermission('patients.edit') && !offline;
+  const readOnly = useReadOnly();
+  const canEdit = useHasPermission('patients.edit') && !readOnly;
   const open = mission !== null && mission.status !== 'closed';
-  const list = usePatients(mission && !offline ? { mission: mission.id, closed: true } : null);
+  const list = usePatients(mission && !readOnly ? { mission: mission.id, closed: true } : null);
   const { openWidget } = useWidgetWindows();
   const menu = usePatientRowMenu();
 
@@ -43,8 +43,8 @@ function MissionPatients() {
     </WidgetActionBar>
   );
 
-  if (offline) {
-    return <EmptyState>Patients are not available offline.</EmptyState>;
+  if (readOnly) {
+    return <EmptyState>{patientsUnavailable}</EmptyState>;
   }
   if (mission === null) {
     return (

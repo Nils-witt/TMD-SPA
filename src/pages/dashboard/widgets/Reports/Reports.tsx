@@ -20,7 +20,7 @@ import styles from './Reports.module.scss';
 function ReportsWidget() {
   const { selectedId } = useDashboard();
   const {
-    offline,
+    readOnly,
     missions,
     userList,
     users,
@@ -80,7 +80,7 @@ function ReportsWidget() {
         <button
           type="button"
           className="btn primary"
-          disabled={offline}
+          disabled={readOnly}
           onClick={() => setCreating(true)}
         >
           Create report

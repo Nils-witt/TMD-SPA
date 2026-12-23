@@ -1,5 +1,5 @@
 import { type FormEvent, useId, useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import {
   type MapView,
   type ScopeMapSettings,
@@ -139,7 +139,7 @@ function StartViewForm({
   onSaved: (s: ScopeMapSettings) => void;
 }) {
   const id = useId();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const own = settings.default_view ?? null;
   const stored = toText(settings.effective_default_view);
   const [draft, setDraft] = useState<ViewText>(stored);
@@ -177,7 +177,7 @@ function StartViewForm({
 
   return (
     <WidgetForm onSubmit={submit}>
-      <Section legend="Start view" disabled={offline || busy}>
+      <Section legend="Start view" disabled={readOnly || busy}>
         <SectionText>
           <span className="muted">
             {hint} Map widgets whose layout sets a start view, and maps a user moved on the
@@ -210,7 +210,7 @@ function StartViewForm({
       <FormActions
         submitLabel="Save"
         busy={busy}
-        canSubmit={dirty && view !== null && !offline}
+        canSubmit={dirty && view !== null && !readOnly}
         dirty={dirty}
         onDiscard={() => setDraft(stored)}
         extra={
@@ -218,7 +218,7 @@ function StartViewForm({
             <button
               type="button"
               className="btn"
-              disabled={busy || offline}
+              disabled={busy || readOnly}
               onClick={() => void run(null)}
             >
               Inherit

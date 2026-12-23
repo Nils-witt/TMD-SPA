@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { request } from './client';
+import { useOnCache } from './connectivity';
 import { useCollection } from './collection';
 import type { EntityMeta } from './entity';
 import { listFetcher } from './list';
@@ -57,7 +58,9 @@ const pollMs = 60_000;
 // The API proxies the go-backup-tool instances, which keeps their tokens on
 // the server.
 export function useBackupStatus() {
-  const state = useResource<BackupStatus>(backupStatusPath);
+  const cache = useOnCache();
+  // A local cache does not have it, and the copy kept here would look current.
+  const state = useResource<BackupStatus>(cache ? null : backupStatusPath);
   const { reload } = state;
   useEffect(() => {
     const id = setInterval(() => void reload(), pollMs);

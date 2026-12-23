@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import type { WidgetProps } from '../widgetOptions';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { fetchGroups, type Group, groupsPath } from '@/api/directory';
 import { fetchPermissionCatalog, type PermissionInfo, permissionsPath } from '@/api/permissions';
 import { useResource } from '@/api/resource';
@@ -72,7 +72,7 @@ function UserFunctionsWidget({ options }: WidgetProps) {
   const functions = useResource<UserFunction[]>(userFunctionsPath, fetchUserFunctions);
   const catalog = useResource<PermissionInfo[]>(permissionsPath, fetchPermissionCatalog);
   const groups = useResource<Group[]>(groupsPath, fetchGroups);
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const [selectedId, setSelectedId] = useState(String(options.functionId ?? ''));
   const [newName, setNewName] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -137,10 +137,10 @@ function UserFunctionsWidget({ options }: WidgetProps) {
               value={newName}
               placeholder="New function"
               aria-label="Name of the new function"
-              disabled={offline}
+              disabled={readOnly}
               onChange={(e) => setNewName(e.target.value)}
             />
-            <button type="submit" className="btn" disabled={offline || !newName.trim()}>
+            <button type="submit" className="btn" disabled={readOnly || !newName.trim()}>
               Add
             </button>
           </form>
@@ -177,7 +177,7 @@ type EditorProps = {
 };
 
 function FunctionEditor({ fn, catalog, groups, onChanged, onDeleted }: EditorProps) {
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const { openWidget } = useWidgetWindows();
   const [name, setName] = useState(fn.name);
   const [description, setDescription] = useState(fn.description);
@@ -261,7 +261,7 @@ function FunctionEditor({ fn, catalog, groups, onChanged, onDeleted }: EditorPro
               id="user-function-name"
               value={name}
               maxLength={100}
-              disabled={offline || busy || isUhs}
+              disabled={readOnly || busy || isUhs}
               title={isUhs ? 'Named after its UHS: rename the UHS.' : undefined}
               onChange={(e) => setName(e.target.value)}
             />
@@ -272,7 +272,7 @@ function FunctionEditor({ fn, catalog, groups, onChanged, onDeleted }: EditorPro
               value={description}
               maxLength={1000}
               rows={2}
-              disabled={offline || busy}
+              disabled={readOnly || busy}
               onChange={(e) => setDescription(e.target.value)}
             />
           </FieldRow>
@@ -282,7 +282,7 @@ function FunctionEditor({ fn, catalog, groups, onChanged, onDeleted }: EditorPro
             <input
               type="checkbox"
               checked={receive}
-              disabled={offline || busy}
+              disabled={readOnly || busy}
               onChange={(e) => {
                 setReceive(e.target.checked);
                 if (!e.target.checked) setAlwaysCc(false);
@@ -297,7 +297,7 @@ function FunctionEditor({ fn, catalog, groups, onChanged, onDeleted }: EditorPro
             <input
               type="checkbox"
               checked={receive && alwaysCc}
-              disabled={offline || busy || !receive}
+              disabled={readOnly || busy || !receive}
               onChange={(e) => setAlwaysCc(e.target.checked)}
             />
             <span>Always CC (added to every message of every scope)</span>
@@ -306,7 +306,7 @@ function FunctionEditor({ fn, catalog, groups, onChanged, onDeleted }: EditorPro
         <FormActions
           submitLabel="Save"
           busy={busy}
-          canSubmit={dirty && !offline && name.trim() !== ''}
+          canSubmit={dirty && !readOnly && name.trim() !== ''}
           dirty={dirty}
           onDiscard={() => {
             setName(fn.name);
@@ -328,7 +328,7 @@ function FunctionEditor({ fn, catalog, groups, onChanged, onDeleted }: EditorPro
               <button
                 type="button"
                 className="btn danger"
-                disabled={offline || busy || isUhs}
+                disabled={readOnly || busy || isUhs}
                 title={isUhs ? 'Deleted with its UHS.' : undefined}
                 onClick={() => setConfirmDelete(true)}
               >
@@ -383,7 +383,7 @@ function FunctionEditor({ fn, catalog, groups, onChanged, onDeleted }: EditorPro
                   <input
                     type="checkbox"
                     checked={chosenViews.views.has(v)}
-                    disabled={offline || busy}
+                    disabled={readOnly || busy}
                     onChange={(e) =>
                       setViewsDraft({
                         ...chosenViews,
@@ -404,7 +404,7 @@ function FunctionEditor({ fn, catalog, groups, onChanged, onDeleted }: EditorPro
                   <input
                     type="checkbox"
                     checked={chosenViews.pages.has(p)}
-                    disabled={offline || busy || !chosenViews.views.has('responsive')}
+                    disabled={readOnly || busy || !chosenViews.views.has('responsive')}
                     onChange={(e) =>
                       setViewsDraft({
                         ...chosenViews,
@@ -419,7 +419,7 @@ function FunctionEditor({ fn, catalog, groups, onChanged, onDeleted }: EditorPro
             <FormActions
               submitLabel="Save"
               busy={busy}
-              canSubmit={viewsDraft !== null && viewsDraft.views.size > 0 && !offline}
+              canSubmit={viewsDraft !== null && viewsDraft.views.size > 0 && !readOnly}
               dirty={viewsDraft !== null}
               onDiscard={() => setViewsDraft(null)}
             />
@@ -436,7 +436,7 @@ function FunctionEditor({ fn, catalog, groups, onChanged, onDeleted }: EditorPro
               <input
                 type="checkbox"
                 checked={chosenGroups.has(g.id)}
-                disabled={offline || busy}
+                disabled={readOnly || busy}
                 onChange={(e) => {
                   const next = new Set(chosenGroups);
                   if (e.target.checked) next.add(g.id);
@@ -451,7 +451,7 @@ function FunctionEditor({ fn, catalog, groups, onChanged, onDeleted }: EditorPro
         <FormActions
           submitLabel="Save"
           busy={busy}
-          canSubmit={groupDraft !== null && !offline}
+          canSubmit={groupDraft !== null && !readOnly}
           dirty={groupDraft !== null}
           onDiscard={() => setGroupDraft(null)}
         />

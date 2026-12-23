@@ -86,7 +86,7 @@ function FilterForm({
   const filtered = filter.entityType !== '' || filter.entityId !== '' || filter.actor !== '';
 
   return (
-    <form className={styles.filters} onSubmit={submit} aria-label="Filter">
+    <form className={styles.filters} onSubmit={submit} role="search" aria-label="Filter">
       <select
         id={`${id}-type`}
         aria-label="Entity type"

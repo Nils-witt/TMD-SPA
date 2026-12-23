@@ -35,7 +35,7 @@ function MessagesPage() {
     setParams(next, { replace: true });
   };
 
-  const canCompose = access.send && !access.offline && chatEnabled !== false;
+  const canCompose = access.send && !access.readOnly && chatEnabled !== false;
   return (
     <div className={styles.page}>
       <div className={styles.toolbar}>

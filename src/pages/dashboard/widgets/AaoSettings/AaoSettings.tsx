@@ -5,7 +5,7 @@ import {
   proposableStatusChoices,
   useAaoSettings,
 } from '@/api/aao';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { useResourceCache } from '@/api/resource';
 import { fmsStatusLabels } from '@/api/units';
 import {
@@ -29,7 +29,7 @@ function AaoSettingsWidget() {
   const { settings, error: loadError } = useAaoSettings();
   const cache = useResourceCache();
   const { openWidget } = useWidgetWindows();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   // null: unchanged, the stored statuses show.
   const [draft, setDraft] = useState<number[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -68,7 +68,7 @@ function AaoSettingsWidget() {
               <input
                 type="checkbox"
                 checked={shown.includes(code)}
-                disabled={offline || busy}
+                disabled={readOnly || busy}
                 onChange={(e) =>
                   setDraft(e.target.checked ? [...shown, code] : shown.filter((c) => c !== code))
                 }
@@ -93,7 +93,7 @@ function AaoSettingsWidget() {
         <FormActions
           submitLabel="Save"
           busy={busy}
-          canSubmit={!offline && draft !== null}
+          canSubmit={!readOnly && draft !== null}
           dirty={draft !== null}
           onDiscard={() => setDraft(null)}
           extra={

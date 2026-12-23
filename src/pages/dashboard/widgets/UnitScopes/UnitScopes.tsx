@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import Alert from '@/components/Alert';
 import { FormError } from '@/components/form';
 import Spinner from '@/components/Spinner';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { useCan } from '@/app/session';
 import { useErrorState } from '@/api/resource';
 import { unitScopeOf, useUnitScopes } from '@/api/unitScopes';
@@ -36,7 +36,7 @@ function UnitScopes({ options }: WidgetProps) {
   const units = useUnits(move.allowed);
   const unitScopes = useUnitScopes(move.allowed);
   const scopes = useCatalogs().scopes;
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const fns = useUnitFunctionFilter(options);
   const [query, setQuery] = useState('');
   const [scopeFilter, setScopeFilter] = useWidgetState('scope', allScopes, parseString);
@@ -191,7 +191,7 @@ function UnitScopes({ options }: WidgetProps) {
                         aria-label={`Scope of ${label}`}
                         className={styles.scopeSelect}
                         value={scopeOf(u.id) ?? defaultScope}
-                        disabled={offline || !move.allowed || saving === u.id}
+                        disabled={readOnly || !move.allowed || saving === u.id}
                         title={move.hint}
                         onChange={(e) => change(u, e.target.value)}
                       >

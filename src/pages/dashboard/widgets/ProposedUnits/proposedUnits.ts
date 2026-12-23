@@ -291,7 +291,7 @@ export function useProposedUnits({ mission, readOnly }: MissionData) {
     [],
   );
 
-  const canAssign = !readOnly && !offline && proposal.data?.status === 'ok';
+  const canAssign = !readOnly && proposal.data?.status === 'ok';
   const alarmed = alarm && canAlarm;
 
   const assign = useCallback(

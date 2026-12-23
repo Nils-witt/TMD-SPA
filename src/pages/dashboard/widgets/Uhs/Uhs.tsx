@@ -1,5 +1,5 @@
 import { type FormEvent, useId, useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useOnCache, useReadOnly } from '@/api/connectivity';
 import { type Uhs, type UhsAddressFields, uhsApi, uhsNameMax, useAllUhs } from '@/api/uhs';
 import { useIsAdmin, useSession } from '@/app/session';
 import ConfirmDialog from '@/components/ConfirmDialog';
@@ -51,7 +51,7 @@ function UhsWidget() {
   const { session } = useSession();
   const admin = useIsAdmin();
   const { openWidget } = useWidgetWindows();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const [filter, setFilter] = useState(session.scope.id);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<Uhs | null>(null);
@@ -134,7 +134,7 @@ function UhsWidget() {
                   key={u.id}
                   uhs={u}
                   scopeName={scopeName(u.scope)}
-                  readOnly={offline}
+                  readOnly={readOnly}
                   save={(fields) => write(() => uhsApi.patch(u, fields))}
                   onDelete={() => setDeleting(u)}
                   onHistory={() => openWidget('AuditLog', { entityType: 'uhs', entityId: u.id })}
@@ -189,7 +189,7 @@ function CreateUhs({
   const [scope, setScope] = useState(initialScope);
   const [busy, setBusy] = useState(false);
   const id = useId();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -212,7 +212,7 @@ function CreateUhs({
     setBusy(false);
   };
 
-  if (offline) return null;
+  if (readOnly) return null;
 
   return (
     <WidgetForm onSubmit={(e) => void submit(e)}>
@@ -276,6 +276,7 @@ function UhsRow({ uhs, scopeName, readOnly, save, onDelete, onHistory, onFunctio
   const [editAddress, setEditAddress] = useState(false);
   const [busy, setBusy] = useState(false);
   const formId = useId();
+  const onCache = useOnCache();
   const patients = uhs.patient_count ?? 0;
   const address = addressValues(uhs, 'address_');
 
@@ -328,7 +329,8 @@ function UhsRow({ uhs, scopeName, readOnly, save, onDelete, onHistory, onFunctio
             onChange={(e) => void run({ active: e.target.checked })}
           />
         </td>
-        <td>{patients}</td>
+        {/* A local cache has no patients, and counts none. */}
+        <td>{onCache ? <span className="muted">–</span> : patients}</td>
         <td className={styles.actions}>
           <form id={formId} className="row" onSubmit={(e) => void submit(e)}>
             {name === null ? (

@@ -12,6 +12,19 @@ Settings also holds the theme.
 
 When the API can't be reached, the app goes read-only and keeps showing the last data: the missions, their logbooks and files are kept on the device. Writes are refused until it is back online. Patients, messages and AAO proposals are online only.
 
+### Local caches
+
+Where your organization runs local caches, for example in vehicles, the app connects to one while the cloud can't be reached. A cache holds a read-only copy of the data and keeps up with the cloud whenever it has a connection.
+
+- **Automatic** (the default): after about 10 seconds without the cloud, the app switches to the cache it reaches with the newest data, and returns once the cloud has answered for a minute. You keep your user function and scope. While a form holds input that isn't saved, the app stays where it is and offers **Switch Now** instead.
+- **Your choice:** pick an instance on the login page, in the menu bar (beside your user function) or in `/m`'s Settings → Connection. The app then stays there, also when it can't be reached, until you choose Automatic again. The choice holds for this browser.
+
+At a cache nothing can be changed. A banner names it and says how old its data is. Missions, logbooks, files, reports and messages can be read; patients, UHS statistics, workflows and the backup status exist only at the cloud. Units show what the cache knows.
+
+The list of instances is loaded while you are signed in, so sign in at the cloud once on every device you take along. The app then also keeps an **offline pass**, which lets you read at the caches for 24 hours without the identity provider; it is renewed while the cloud can be reached. The pass is stored in the browser until you log out: log out on shared devices. With a client certificate no pass is needed. If the app returns to the cloud without a sign-in to use there, the banner offers **Log In**.
+
+The browser may ask whether the app may access devices on your local network: allow it, or the caches can't be reached.
+
 ### Maps offline
 
 The map keeps what it has shown: the base map's tiles for a day, and the tiles of a tile server overlay for as long as the overlay stays at its version. To have a whole overlay offline, including the parts you never looked at, download it: the download button beside the overlay in the map's Options (desktop) or in Settings → Map overlays (`/m`). While it runs it shows the progress; afterwards a check mark, or a warning when some tiles are missing, in which case the button fetches only the missing ones. The download goes on when you close the dialog, as long as the page stays open.

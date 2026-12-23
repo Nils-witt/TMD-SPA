@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { type Mission, type MissionStatus, shortLocation } from '@/api/missions';
 import Alert from '@/components/Alert';
 import Spinner from '@/components/Spinner';
@@ -99,8 +99,8 @@ function MissionsPage() {
     closed: shown === null || shown.includes('closed'),
   });
   const searchText = useSearchText();
-  // Nothing can be created offline.
-  const offline = useOffline();
+  // Nothing can be created offline or at a local cache.
+  const readOnly = useReadOnly();
   // Keeps typing responsive with many missions.
   const deferredQuery = useDeferredValue(query);
 
@@ -120,7 +120,7 @@ function MissionsPage() {
       <div className={styles.toolbar}>
         <div className={styles.headingRow}>
           <h1 className={styles.heading}>Missions</h1>
-          {offline ? (
+          {readOnly ? (
             <button type="button" className={styles.create} disabled>
               <SymbolIcon name="add" />
               New

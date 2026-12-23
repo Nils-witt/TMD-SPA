@@ -1,5 +1,5 @@
 import { type FormEvent, useId, useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import {
   defaultPriorityLabels,
   messageSettingsApi,
@@ -29,7 +29,7 @@ function MessageSettingsWidget() {
   const settings = useMessageSettings();
   const cache = useResourceCache();
   const { openWidget } = useWidgetWindows();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const id = useId();
   // null: unchanged, the stored settings show.
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -78,7 +78,7 @@ function MessageSettingsWidget() {
             <input
               type="checkbox"
               checked={shown.global}
-              disabled={offline || busy}
+              disabled={readOnly || busy}
               onChange={(e) => setDraft({ ...shown, global: e.target.checked })}
             />
             <span>Chat enabled in Default</span>
@@ -97,7 +97,7 @@ function MessageSettingsWidget() {
                 className="grow"
                 value={label}
                 maxLength={20}
-                disabled={offline || busy}
+                disabled={readOnly || busy}
                 required
                 onChange={(e) =>
                   setDraft({
@@ -129,7 +129,7 @@ function MessageSettingsWidget() {
         <FormActions
           submitLabel="Save"
           busy={busy}
-          canSubmit={draft !== null && valid && !offline}
+          canSubmit={draft !== null && valid && !readOnly}
           dirty={draft !== null}
           onDiscard={() => setDraft(null)}
         />

@@ -14,6 +14,7 @@ export const auditEntityTypes = [
   'logbook_types',
   'file_types',
   'scopes',
+  'instances',
   'medical_categories',
   'text_blocks',
   'uhs',

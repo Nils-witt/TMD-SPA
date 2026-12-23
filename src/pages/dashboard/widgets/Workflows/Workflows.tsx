@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useOnCache, useReadOnly } from '@/api/connectivity';
 import { useErrorState } from '@/api/resource';
 import { type Workflow, workflowsApi, useWorkflowCatalog, useWorkflows } from '@/api/workflows';
 import ConfirmDialog from '@/components/ConfirmDialog';
@@ -16,10 +16,15 @@ import { WorkflowEditor } from './WorkflowEditor';
 import styles from './Workflows.module.scss';
 
 function WorkflowsWidget() {
+  if (useOnCache()) return <EmptyState>Workflows are not available at a local cache.</EmptyState>;
+  return <WorkflowList />;
+}
+
+function WorkflowList() {
   const workflows = useWorkflows();
   const { catalog, error: catalogError } = useWorkflowCatalog();
   const { openWidget } = useWidgetWindows();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const [error, setError] = useErrorState(workflows.error ?? catalogError);
   const [editing, setEditing] = useState<Workflow | 'new' | null>(null);
   const [deleting, setDeleting] = useState<Workflow | null>(null);
@@ -44,7 +49,7 @@ function WorkflowsWidget() {
           key={editing === 'new' ? 'new' : editing.id}
           workflow={editing === 'new' ? null : editing}
           catalog={catalog}
-          readOnly={offline}
+          readOnly={readOnly}
           onSave={async (input) => {
             const ok = await write(() =>
               editing === 'new'
@@ -66,7 +71,7 @@ function WorkflowsWidget() {
   return (
     <div className={sectionStack}>
       <WidgetActionBar label="Workflows">
-        <WidgetAction disabled={offline || !catalog} onClick={() => setEditing('new')}>
+        <WidgetAction disabled={readOnly || !catalog} onClick={() => setEditing('new')}>
           Add workflow
         </WidgetAction>
       </WidgetActionBar>
@@ -103,7 +108,7 @@ function WorkflowsWidget() {
                       type="checkbox"
                       aria-label={`Workflow ${w.name} enabled`}
                       checked={w.enabled}
-                      disabled={offline}
+                      disabled={readOnly}
                       onChange={(e) =>
                         void write(() => workflowsApi.patch(w.id, { enabled: e.target.checked }))
                       }
@@ -119,7 +124,7 @@ function WorkflowsWidget() {
                       <button
                         type="button"
                         className="btn"
-                        disabled={offline || !catalog}
+                        disabled={readOnly || !catalog}
                         onClick={() => setEditing(w)}
                       >
                         Edit
@@ -138,7 +143,7 @@ function WorkflowsWidget() {
                         className="icon-btn"
                         aria-label={`Delete the workflow ${w.name}`}
                         title="Delete"
-                        disabled={offline}
+                        disabled={readOnly}
                         onClick={() => setDeleting(w)}
                       >
                         <DeleteIcon />
