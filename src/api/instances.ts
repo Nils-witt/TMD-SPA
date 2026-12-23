@@ -23,6 +23,8 @@ export type InstanceInput = {
   mtls_address_url: string;
   tiles_url: string;
   mtls_tiles_url: string;
+  // Only the other instances call it.
+  units_url: string;
   enabled: boolean;
 };
 

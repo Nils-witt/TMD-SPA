@@ -56,7 +56,7 @@ The **Service URLs** widget (admin group) sets the URLs of address-serv and the 
 
 ## Instances
 
-The **Instances** widget (admin group) lists the cloud and its read-only local caches, each with the URLs of its API, address-serv and tile server (and their mTLS variants). Every browser keeps the list and may connect to the enabled entries, so it finds a cache when the cloud can't be reached ([Local caches](../user/responsive.md#local-caches)). An empty address or tile URL means that this instance has none; an empty client certificate URL is the plain one.
+The **Instances** widget (admin group) lists the cloud and its read-only local caches, each with the URLs of its API, address-serv and tile server (and their mTLS variants), and of its units server, which only the other instances call. Every browser keeps the list and may connect to the enabled entries, so it finds a cache when the cloud can't be reached ([Local caches](../user/responsive.md#local-caches)). An empty address or tile URL means that this instance has none; an empty client certificate URL is the plain one.
 
 To let a cache get the data, enter the **server ID** and **public key** its API logs at startup. The list decides where browsers send sign-ins and which servers receive the data, so only add servers you run. How to set up a cache is in the [API's docs](https://github.com/Nils-witt/TMD-API/blob/main/docs/operations/caches.md).
 

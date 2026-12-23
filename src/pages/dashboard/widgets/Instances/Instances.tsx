@@ -275,6 +275,14 @@ function InstanceForm({ entry, readOnly, onSaved, onCancel }: InstanceFormProps)
           {urlInput(f.mtls, 'Client certificate URL')}
         </Section>
       ))}
+      <Section legend="Units server" disabled={readOnly || busy}>
+        <SectionText>
+          <span className="muted">
+            Only for the other instances: caches get missing units there.
+          </span>
+        </SectionText>
+        {urlInput('units_url', 'URL')}
+      </Section>
       <Section legend="Identity" disabled={readOnly || busy}>
         <SectionText>
           <span className="muted">

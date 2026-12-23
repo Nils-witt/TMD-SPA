@@ -149,6 +149,7 @@ const entry = (over: Partial<InstanceEntry>) =>
     mtls_address_url: '',
     tiles_url: '',
     mtls_tiles_url: '',
+    units_url: '',
     enabled: true,
     ...over,
   }) as InstanceEntry;
