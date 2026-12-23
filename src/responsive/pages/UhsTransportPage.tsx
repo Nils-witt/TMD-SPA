@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '@/api/client';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { formatPatientName, usePatient } from '@/api/patients';
 import { useResourceCache } from '@/api/resource';
 import { patientTransportPath, transportsApi, usePatientTransport } from '@/api/transports';
@@ -21,10 +21,10 @@ const TransportDestinationMUI = lazy(
 // patient; once the patient left the UHS it is out of sight (404).
 function UhsTransportPage() {
   const { id = '' } = useParams();
-  const offline = useOffline();
-  const canEdit = useHasPermission('patients.edit') && !offline;
-  const patient = usePatient(offline ? null : id);
-  const transport = usePatientTransport(offline ? null : id);
+  const readOnly = useReadOnly();
+  const canEdit = useHasPermission('patients.edit') && !readOnly;
+  const patient = usePatient(readOnly ? null : id);
+  const transport = usePatientTransport(readOnly ? null : id);
   const cache = useResourceCache();
 
   const back = (
@@ -36,11 +36,11 @@ function UhsTransportPage() {
     </div>
   );
 
-  if (offline) {
+  if (readOnly) {
     return (
       <div className={styles.page}>
         {back}
-        <p>Transports are not available offline.</p>
+        <p>Transports are not available offline or at a local cache.</p>
       </div>
     );
   }

@@ -81,6 +81,7 @@ const typePaths: Record<string, string[]> = {
   map_settings: ['/api/v1/map-settings', '/api/v1/scope-map-settings'],
   scope_map_settings: ['/api/v1/scope-map-settings'],
   service_urls: ['/api/v1/service-urls'],
+  instances: ['/api/v1/instances'],
   dashboard_layouts: ['/api/v1/layouts'],
   user_preferences: ['/api/v1/me/preferences'],
   export_templates: ['/api/v1/export-templates'],

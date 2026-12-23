@@ -1,5 +1,5 @@
-import { useOffline } from '@/api/connectivity';
-import { patientPath, patientsApi, usePatient } from '@/api/patients';
+import { useReadOnly } from '@/api/connectivity';
+import { patientPath, patientsApi, usePatient, patientsUnavailable } from '@/api/patients';
 import { useResourceCache } from '@/api/resource';
 import { useHasPermission } from '@/app/session';
 import { FormError } from '@/components/form';
@@ -30,14 +30,14 @@ function PatientWidget({ options }: WidgetProps) {
 }
 
 function NewWalkIn({ uhsId }: { uhsId: string }) {
-  const offline = useOffline();
-  const canEdit = useHasPermission('patients.edit') && !offline;
+  const readOnly = useReadOnly();
+  const canEdit = useHasPermission('patients.edit') && !readOnly;
   const { uhs } = useCatalogs();
   const target = uhs.byId.get(uhsId);
   const { openWidget } = useWidgetWindows();
   const closeWindow = useCloseWidgetWindow();
 
-  if (offline) return <EmptyState>Patients are not available offline.</EmptyState>;
+  if (readOnly) return <EmptyState>{patientsUnavailable}</EmptyState>;
   if (uhs.loading) return <Spinner compact />;
   if (!target) return <EmptyState>The UHS was not found in this scope.</EmptyState>;
   if (!target.active)
@@ -60,13 +60,13 @@ function NewWalkIn({ uhsId }: { uhsId: string }) {
 }
 
 function NewPatient({ missionId }: { missionId: string }) {
-  const offline = useOffline();
-  const canEdit = useHasPermission('patients.edit') && !offline;
+  const readOnly = useReadOnly();
+  const canEdit = useHasPermission('patients.edit') && !readOnly;
   const { mission, loading } = useMission(missionId === '' ? null : missionId);
   const { openWidget } = useWidgetWindows();
   const closeWindow = useCloseWidgetWindow();
 
-  if (offline) return <EmptyState>Patients are not available offline.</EmptyState>;
+  if (readOnly) return <EmptyState>{patientsUnavailable}</EmptyState>;
   if (loading) return <Spinner compact />;
   if (mission === null) return <EmptyState>The mission was not found.</EmptyState>;
   if (mission.status === 'closed') {
@@ -90,14 +90,14 @@ function NewPatient({ missionId }: { missionId: string }) {
 }
 
 function EditPatient({ id }: { id: string }) {
-  const offline = useOffline();
-  const canEdit = useHasPermission('patients.edit') && !offline;
-  const patient = usePatient(offline ? null : id);
+  const readOnly = useReadOnly();
+  const canEdit = useHasPermission('patients.edit') && !readOnly;
+  const patient = usePatient(readOnly ? null : id);
   const cache = useResourceCache();
   const closeWindow = useCloseWidgetWindow();
   const close = () => closeWindow?.();
 
-  if (offline) return <EmptyState>Patients are not available offline.</EmptyState>;
+  if (readOnly) return <EmptyState>{patientsUnavailable}</EmptyState>;
   if (patient.data === undefined) {
     return patient.error === null ? (
       <Spinner compact />

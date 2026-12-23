@@ -30,6 +30,12 @@ The app runs on its own origin and calls each service from the browser, so each 
 | address-serv | The app's origin in `CORS_ALLOWED_ORIGINS`, and the issuer of the app's tokens in `OIDC_READONLY_ISSUERS`                                                    |
 | Tile server  | The app's origin in `CORS_ALLOWED_ORIGINS`, and the issuer of the app's tokens in `OIDC_READONLY_ISSUERS`; its map permissions decide who sees which overlay |
 
+## Local caches
+
+An admin can list read-only copies of the stack, for example in vehicles ([Admin widgets](../runtime/README.md#instances)). The app then calls the API, address-serv and tile server of the instance in use, so each cache's services need the app's origin in `CORS_ALLOWED_ORIGINS` too. The browser only calls them over HTTPS with a certificate it trusts.
+
+At a cache the app authenticates with an offline pass from the cloud's `POST /auth/offline-pass` rather than the access token, which would also be valid at the cloud.
+
 ## Client certificates
 
 For sign-in with a client certificate, the app calls the API (and address-serv and the tile server) on separate hosts behind an mTLS-terminating proxy: `mtlsApiBaseUrl`, `mtlsAddressBaseUrl` and `mtlsTilesBaseUrl`. It contacts them only after the user picks certificate sign-in, since a browser may prompt for a certificate. See the [reverse proxy](reverse-proxy.md#client-certificates).

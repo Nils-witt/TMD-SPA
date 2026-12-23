@@ -4,9 +4,9 @@ import { listFetcher } from './list';
 import type { Mission } from './missions';
 import { useResource } from './resource';
 
-// Patients cared for in missions. Online only: kept out of the offline store
-// (persist: false) and the replica, as personal data must not stay on the
-// device. Reading needs the permission patients.view, writing patients.edit;
+// Patients cared for in missions. At the cloud only: kept out of the offline
+// store (persist: false), the replica and the local caches, as personal data
+// must not stay on a device. Reading needs the permission patients.view, writing patients.edit;
 // patients whose missions all closed more than 24 h ago need
 // patients.archive.view, else the API leaves them out (404 when asked for).
 // A patient is linked to missions, or in an UHS without any (a walk-in);
@@ -307,9 +307,12 @@ export const patientRetentionMs = 24 * 60 * 60 * 1000;
 export const isHistoricPatient = (p: Pick<Patient, 'closed_at'>, now: number) =>
   p.closed_at !== null && Date.parse(p.closed_at) < now - patientRetentionMs;
 
+// Why no patient shows while read-only (useReadOnly).
+export const patientsUnavailable = 'Patients are not available offline or at a local cache.';
+
 export type UhsWriteContext = {
   canEdit: boolean;
-  offline: boolean;
+  readOnly: boolean;
   now: number;
   // A session of an UHS function, which may only remove its patients.
   uhsSession?: boolean;
@@ -324,7 +327,7 @@ export function uhsBlocker(
   action: 'assign' | 'release',
   target?: { id: string; active: boolean },
 ): string | null {
-  if (ctx.offline) return 'Not available offline.';
+  if (ctx.readOnly) return patientsUnavailable;
   if (!ctx.canEdit) return 'Needs the permission patients.edit.';
   if (isHistoricPatient(p, ctx.now))
     return 'The patient closed more than 24 hours ago: it is read-only.';
@@ -338,7 +341,7 @@ export function uhsBlocker(
 // Why the inbound patient cannot be marked as arrived, null if it can. Also
 // for UHS sessions, whose staff receive it.
 export function arriveBlocker(p: Patient, ctx: UhsWriteContext): string | null {
-  if (ctx.offline) return 'Not available offline.';
+  if (ctx.readOnly) return patientsUnavailable;
   if (!ctx.canEdit) return 'Needs the permission patients.edit.';
   if (!p.uhs) return 'The patient is in no UHS.';
   if (!isInbound(p)) return 'The patient has already arrived.';
@@ -351,9 +354,9 @@ export function arriveBlocker(p: Patient, ctx: UhsWriteContext): string | null {
 // historic, so the time does not matter.
 export function checkoutBlocker(
   p: Patient,
-  ctx: Pick<UhsWriteContext, 'canEdit' | 'offline'>,
+  ctx: Pick<UhsWriteContext, 'canEdit' | 'readOnly'>,
 ): string | null {
-  if (ctx.offline) return 'Not available offline.';
+  if (ctx.readOnly) return patientsUnavailable;
   if (!ctx.canEdit) return 'Needs the permission patients.edit.';
   if (!p.uhs) return 'The patient is in no UHS.';
   if (isInbound(p)) return 'The patient has not arrived: remove it instead.';

@@ -8,6 +8,11 @@
   color: var(--alert-warning-fg);
 }
 
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
 .floating {
   position: fixed;
   left: 50%;

@@ -4,7 +4,7 @@ import { type TransportRequest, isTransportOpen, transportBlocker } from './tran
 const request = (status: TransportRequest['mission']['status']) =>
   ({ mission: { status } }) as TransportRequest;
 const arrived = { uhs: { arrived_at: '2026-11-18T10:00:00.000Z' } };
-const ok = { canEdit: true, offline: false };
+const ok = { canEdit: true, readOnly: false };
 
 describe('transports', () => {
   it('counts a request open until its mission is done or closed', () => {
@@ -21,9 +21,9 @@ describe('transports', () => {
     expect(transportBlocker({ uhs: { arrived_at: null } }, null, ok)).toMatch(/arrived/);
     expect(transportBlocker({ uhs: null }, null, ok)).toMatch(/no UHS/);
     expect(transportBlocker(arrived, undefined, ok)).not.toBeNull();
-    expect(transportBlocker(arrived, null, { canEdit: false, offline: false })).toMatch(
+    expect(transportBlocker(arrived, null, { canEdit: false, readOnly: false })).toMatch(
       /patients\.edit/,
     );
-    expect(transportBlocker(arrived, null, { canEdit: true, offline: true })).toMatch(/offline/);
+    expect(transportBlocker(arrived, null, { canEdit: true, readOnly: true })).toMatch(/offline/);
   });
 });

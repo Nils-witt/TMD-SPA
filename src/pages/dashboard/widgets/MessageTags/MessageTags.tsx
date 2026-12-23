@@ -1,5 +1,5 @@
 import { type FormEvent, useId, useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useOffline, useReadOnly } from '@/api/connectivity';
 import {
   activeTags,
   canChangeTag,
@@ -34,6 +34,7 @@ function MessageTagsWidget() {
   const admin = useIsAdmin();
   const canView = useHasPermission('messages.view');
   const offline = useOffline();
+  const readOnly = useReadOnly();
   const tags = useMessageTags(!offline && (admin || canView));
   const { openWidget } = useWidgetWindows();
   const [error, setError] = useState<string | null>(null);
@@ -59,13 +60,15 @@ function MessageTagsWidget() {
   return (
     <div>
       <SectionHeading>Message tags</SectionHeading>
-      <CreateTag
-        admin={admin}
-        create={async (input) => {
-          await messageTagsApi.create(input);
-          await tags.reload();
-        }}
-      />
+      {!readOnly && (
+        <CreateTag
+          admin={admin}
+          create={async (input) => {
+            await messageTagsApi.create(input);
+            await tags.reload();
+          }}
+        />
+      )}
       <div className={`${styles.tableWrap} mt`}>
         <table className={styles.table}>
           <thead>
@@ -90,7 +93,8 @@ function MessageTagsWidget() {
               <TagRow
                 key={t.id}
                 tag={t}
-                changeable={canChangeTag(t, admin, canView)}
+                changeable={!readOnly && canChangeTag(t, admin, canView)}
+                readOnly={readOnly}
                 save={(input) => write(() => messageTagsApi.patch(t, input))}
                 onDelete={() => setDeleting(t)}
                 onHistory={() =>
@@ -197,16 +201,21 @@ function CreateTag({
 type TagRowProps = {
   tag: MessageTag;
   changeable: boolean;
+  readOnly: boolean;
   save: (input: { name?: string; color?: string }) => Promise<boolean>;
   onDelete: () => void;
   onHistory: () => void;
 };
 
-function TagRow({ tag, changeable, save, onDelete, onHistory }: TagRowProps) {
+function TagRow({ tag, changeable, readOnly, save, onDelete, onHistory }: TagRowProps) {
   const [edit, setEdit] = useState<{ name: string; color: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const formId = useId();
-  const hint = changeable ? undefined : 'Global tags are changed by admins.';
+  const hint = changeable
+    ? undefined
+    : readOnly
+      ? 'Tags can only be changed at the cloud.'
+      : 'Global tags are changed by admins.';
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

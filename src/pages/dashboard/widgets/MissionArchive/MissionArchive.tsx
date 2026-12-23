@@ -136,7 +136,7 @@ function FilterForm({
   );
 
   return (
-    <WidgetForm onSubmit={submit} aria-label="Search missions">
+    <WidgetForm onSubmit={submit} role="search" aria-label="Search missions">
       <Section legend="Search">
         {text('text', 'Any field', 'Event, type, address, callee, tag…')}
         <details className={styles.more} open={!isEmptyFilter({ ...filter, text: '' })}>

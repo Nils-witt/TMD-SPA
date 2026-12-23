@@ -40,7 +40,7 @@ const inTent = {
   in_scope: true,
 };
 const now = Date.parse('2026-01-02T12:00:00.000Z');
-const ctx = { canEdit: true, offline: false, now };
+const ctx = { canEdit: true, readOnly: false, now };
 
 describe('patientsListPath', () => {
   it('filters by UHS', () => {
@@ -51,7 +51,7 @@ describe('patientsListPath', () => {
 describe('uhsBlocker', () => {
   it('needs patients.edit, the API and a current patient', () => {
     expect(uhsBlocker(patient(), ctx, 'assign')).toBeNull();
-    expect(uhsBlocker(patient(), { ...ctx, offline: true }, 'assign')).toMatch(/offline/);
+    expect(uhsBlocker(patient(), { ...ctx, readOnly: true }, 'assign')).toMatch(/offline/);
     expect(uhsBlocker(patient(), { ...ctx, canEdit: false }, 'assign')).toMatch(/patients\.edit/);
     const old = patient({ closed_at: '2026-01-01T00:00:00.000Z' });
     expect(isHistoricPatient(old, now)).toBe(true);
@@ -92,7 +92,7 @@ describe('arrivals', () => {
     expect(arriveBlocker(inbound, { ...ctx, uhsSession: true })).toBeNull();
     expect(arriveBlocker(arrived, ctx)).toMatch(/already/);
     expect(arriveBlocker(patient(), ctx)).toMatch(/no UHS/);
-    expect(arriveBlocker(inbound, { ...ctx, offline: true })).toMatch(/offline/);
+    expect(arriveBlocker(inbound, { ...ctx, readOnly: true })).toMatch(/offline/);
     expect(arriveBlocker(inbound, { ...ctx, canEdit: false })).toMatch(/patients\.edit/);
   });
 
@@ -127,7 +127,7 @@ describe('checkouts', () => {
     expect(checkoutBlocker(patient({ uhs: inTent }), ctx)).toBeNull();
     expect(checkoutBlocker(inbound, ctx)).toMatch(/not arrived/);
     expect(checkoutBlocker(patient(), ctx)).toMatch(/no UHS/);
-    expect(checkoutBlocker(arrived, { ...ctx, offline: true })).toMatch(/offline/);
+    expect(checkoutBlocker(arrived, { ...ctx, readOnly: true })).toMatch(/offline/);
     expect(checkoutBlocker(arrived, { ...ctx, canEdit: false })).toMatch(/patients\.edit/);
   });
 

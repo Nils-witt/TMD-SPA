@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { useOffline } from '@/api/connectivity';
-import { patientsApi } from '@/api/patients';
+import { useReadOnly } from '@/api/connectivity';
+import { patientsApi, patientsUnavailable } from '@/api/patients';
 import { useHasPermission, useSessionUhs } from '@/app/session';
 import Spinner from '@/components/Spinner';
 import SymbolIcon from '@/components/symbols/SymbolIcon';
@@ -14,7 +14,7 @@ const PatientFormMUI = lazy(() => import('../widgets/UhsPatientsMUI/PatientFormM
 // this one, so Back returns to the list.
 function UhsNewPatientPage() {
   const uhs = useSessionUhs();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const canEdit = useHasPermission('patients.edit');
   const navigate = useNavigate();
 
@@ -27,8 +27,8 @@ function UhsNewPatientPage() {
         </Link>
       </div>
       <h1 className={styles.title}>New patient</h1>
-      {offline ? (
-        <p>Patients are not available offline.</p>
+      {readOnly ? (
+        <p>{patientsUnavailable}</p>
       ) : !uhs || !canEdit ? (
         <p>You may not create patients.</p>
       ) : (

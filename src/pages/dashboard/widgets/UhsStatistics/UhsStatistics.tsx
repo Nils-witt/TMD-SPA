@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { type MedicalCategory, useMedicalCategories } from '@/api/medicalCategories';
 import { type UhsStatisticsEntry, useUhsStatistics } from '@/api/uhsStatistics';
 import { FormError, SectionHeading, sectionStack } from '@/components/form';
@@ -26,13 +26,13 @@ const noCategories: readonly MedicalCategory[] = [];
 // what it starts with; the selects in its bar switch them in place. Online
 // only, like the patients it counts.
 function UhsStatistics({ options }: WidgetProps) {
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   // null follows the option until a select picks another.
   const [pickedHours, setHours] = useState<number | null>(null);
   const [pickedUhs, setUhs] = useState<string | null>(null);
   const hours = pickedHours ?? windowHours(options.hours);
   const chosen = pickedUhs ?? String(options.uhsId ?? '');
-  const stats = useUhsStatistics(offline ? null : hours);
+  const stats = useUhsStatistics(readOnly ? null : hours);
   const categories = useMedicalCategories().data ?? noCategories;
 
   const entries = stats.data?.uhs ?? [];
@@ -70,7 +70,8 @@ function UhsStatistics({ options }: WidgetProps) {
     </WidgetActionBar>
   );
 
-  if (offline) return <EmptyState>Statistics are not available offline.</EmptyState>;
+  if (readOnly)
+    return <EmptyState>Statistics are not available offline or at a local cache.</EmptyState>;
   if (stats.data === undefined) {
     return (
       <>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { addressFields, formatAddress, type ReverseAddress, reverseGeocode } from '@/api/address';
-import { offline } from '@/api/connectivity';
+import { readOnly } from '@/api/connectivity';
 import { type Coordinates, createMission, type Mission, patchMission } from '@/api/missions';
 import {
   missingMissionFields,
@@ -45,7 +45,7 @@ export function useMapActions(selected: Mission | null, onCreated: (m: Mission) 
   useEffect(() => () => lookup.current?.ctl.abort(), []);
 
   const open = (at: Point, p: Coordinates) => {
-    if (offline()) return;
+    if (readOnly()) return;
     const position = { lat: round(p.lat), lon: round(p.lon) };
     lookup.current?.ctl.abort();
     const ctl = new AbortController();

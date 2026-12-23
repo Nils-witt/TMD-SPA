@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useOffline } from './connectivity';
+import { useReadOnly } from './connectivity';
 import { cacheStorageAvailable, overlayCacheName } from './mapCaches';
 import { type Overlay, useMapSettings, useOverlays } from './maps';
 import {
@@ -63,7 +63,8 @@ export async function downloadProposed(overlays: readonly Overlay[]): Promise<vo
 export function useProposedDownloads(session: string): Overlay[] {
   const { settings } = useMapSettings();
   const { overlays } = useOverlays();
-  const offline = useOffline();
+  // Not at a local cache either: its overlays may be older than the cloud's.
+  const unavailable = useReadOnly();
   const candidates = useMemo(
     () => proposedOverlays(settings?.proposed_downloads ?? [], overlays?.overlays ?? []),
     [settings?.proposed_downloads, overlays],
@@ -76,7 +77,7 @@ export function useProposedDownloads(session: string): Overlay[] {
   });
 
   useEffect(() => {
-    if (offline || !cacheStorageAvailable() || candidates.length === 0) return;
+    if (unavailable || !cacheStorageAvailable() || candidates.length === 0) return;
     let cancelled = false;
     const answered = answeredVersions(session);
     const open = candidates.filter(
@@ -97,9 +98,9 @@ export function useProposedDownloads(session: string): Overlay[] {
     return () => {
       cancelled = true;
     };
-  }, [candidates, candidatesKey, session, offline]);
+  }, [candidates, candidatesKey, session, unavailable]);
 
-  return !offline && missing.key === candidatesKey ? missing.overlays : [];
+  return !unavailable && missing.key === candidatesKey ? missing.overlays : [];
 }
 
 const percent = new Intl.NumberFormat(undefined, { style: 'percent' });

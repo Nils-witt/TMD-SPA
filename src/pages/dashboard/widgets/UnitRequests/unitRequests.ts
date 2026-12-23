@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { useHasPermission } from '@/app/session';
 import {
   acknowledgeUnitRequest,
@@ -30,7 +30,7 @@ const none: ReadonlySet<string> = new Set();
 export function useUnitRequests(fns: ReadonlySet<string> = none, currentScopeOnly = true) {
   const units = useUnits();
   const inScope = useUnitScopeMatch(currentScopeOnly);
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const mayAcknowledge = useHasPermission('units.edit');
   const [acknowledging, setAcknowledging] = useState<string | null>(null);
   const [ownError, setError] = useState<string | null>(null);
@@ -86,7 +86,7 @@ export function useUnitRequests(fns: ReadonlySet<string> = none, currentScopeOnl
     connected: units.data?.connected ?? true,
     loading: units.data === undefined && units.error === null,
     // Acknowledging needs the API and its connection to the units server.
-    canAcknowledge: !offline && mayAcknowledge && (units.data?.connected ?? false),
+    canAcknowledge: !readOnly && mayAcknowledge && (units.data?.connected ?? false),
     pending,
     acknowledged,
     functions,

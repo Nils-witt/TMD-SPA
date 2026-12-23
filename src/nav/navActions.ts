@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { mobileBasePath, preferDesktop } from '@/app/mobileRoute';
 import { allowedViews, hasPermission, useSession } from '@/app/session';
 import { useSelectedMission } from '@/data/selectedMissionContext';
@@ -44,7 +44,7 @@ export function useNavActions() {
   const { openWidget } = useWidgetWindows();
   const navigate = useNavigate();
   // Closing and reports write to the API.
-  const offline = useOffline();
+  const readOnly = useReadOnly();
 
   const run = (action: NavAction) => {
     switch (action) {
@@ -89,12 +89,12 @@ export function useNavActions() {
         return selectedId === null;
       case 'closeMission':
         return (
-          offline || mission === null || mission.status === 'closed' || !may('missions.manage')
+          readOnly || mission === null || mission.status === 'closed' || !may('missions.manage')
         );
       case 'printMission':
-        return offline || mission === null || !may('missions.view');
+        return readOnly || mission === null || !may('missions.view');
       case 'createReport':
-        return offline || mission === null || !isFinished(mission) || !may('missions.edit');
+        return readOnly || mission === null || !isFinished(mission) || !may('missions.edit');
       case 'mobileView':
         return !allowedViews(principal).responsive;
       default:

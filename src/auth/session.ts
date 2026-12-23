@@ -9,14 +9,22 @@ import {
 import {
   accessTokenRenewed,
   ApiError,
+  apiTarget,
   sessionProblem,
   setAccessTokenSource,
   setApiTarget,
   setSessionIdSource,
   setTokenRefresh,
 } from '@/api/client';
-import { forgetSession, sessionApi, storedSessionId } from '@/api/sessions';
-import { isNetworkError } from '@/api/connectivity';
+import { forgetAllSessions, forgetSession, sessionApi, storedSessionId } from '@/api/sessions';
+import { isNetworkError, onCache } from '@/api/connectivity';
+import {
+  checkInstances,
+  cloudInstance,
+  instanceState,
+  setCloudSignInCheck,
+} from '@/api/instanceSwitch';
+import { currentPass, forgetPass, renewPass } from '@/api/offlinePass';
 import { clearOffline, loadSession, saveSession } from '@/api/offlineStore';
 
 // oidc: logged in through Authentik, with a bearer token. proxy: the reverse
@@ -38,7 +46,14 @@ let config: AuthConfig | null = null;
 let manager: UserManager | null = null;
 let user: User | null = null;
 
-setAccessTokenSource(() => (user && !user.expired ? user.access_token : null));
+const oidcToken = () => (user && !user.expired ? user.access_token : null);
+
+// At a local cache the offline pass is enough, and unlike the access token it
+// lets nobody who controls the vehicle's server act at the cloud. The access
+// token is for a browser without a pass, such as after signing in there.
+const passInUse = () => (onCache() && apiTarget() === 'oidc' ? currentPass() : null);
+
+setAccessTokenSource(() => passInUse() ?? oidcToken());
 setSessionIdSource(() => storedSessionId());
 
 // The caller in the stored session; a session that can no longer be used is
@@ -123,17 +138,27 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') renewIfDue();
 });
 
+// Keeps an offline pass for the local caches at hand (offlinePass.ts).
+export async function keepOfflinePass(username: string): Promise<void> {
+  if (apiTarget() === 'mtls') return;
+  await renewIfExpired();
+  // An open event stream goes on with the new one.
+  if ((await renewPass(username, oidcToken())) && passInUse()) accessTokenRenewed();
+}
+
 // Before a request with an expired (or about to expire) token, so it is not
 // sent without one and answered with a 401. A failed renewal is left to the
 // background retry and the 401.
-setTokenRefresh(async () => {
+async function renewIfExpired() {
   if (!user?.refresh_token || (user.expires_in ?? 0) > 10) return;
   try {
     await renew();
   } catch {
     // see above
   }
-});
+}
+
+setTokenRefresh(() => (passInUse() ? Promise.resolve() : renewIfExpired()));
 
 function createManager(c: AuthConfig): UserManager {
   const m = new UserManager({
@@ -212,6 +237,11 @@ function certificateRemembered(): boolean {
   }
 }
 
+// Whether this tab gets back into the cloud without the login page.
+setCloudSignInCheck(
+  () => certificateRemembered() || oidcToken() !== null || user?.refresh_token !== undefined,
+);
+
 // Only on request: without a certificate the browser may prompt for one, or
 // the proxy refuses the TLS handshake.
 async function probeClientCertificate(): Promise<Principal> {
@@ -222,7 +252,8 @@ async function probeClientCertificate(): Promise<Principal> {
     return await identify();
   } catch (err) {
     setApiTarget('oidc');
-    rememberCertificate(false);
+    // A cache that does not take it says nothing about the cloud.
+    if (!onCache()) rememberCertificate(false);
     throw err;
   }
 }
@@ -241,6 +272,29 @@ export async function loginWithCertificate(): Promise<Principal> {
         cause: err,
       },
     );
+  }
+}
+
+// The sign-in settings and the tab's tokens as last used, for when they
+// cannot be asked for.
+async function restoreManager(saved: AuthConfig | undefined) {
+  if (manager || !saved) return;
+  config = saved;
+  manager = createManager(saved);
+  setUser(await manager.getUser());
+}
+
+// At a local cache, signs in with the offline pass; null without one.
+async function startWithPass(): Promise<SessionStart | null> {
+  if (!passInUse()) return null;
+  // The tab's tokens are for returning to the cloud.
+  await restoreManager((await loadSession())?.config);
+  try {
+    return { status: 'signedIn', principal: await identify(), mode: 'oidc' };
+  } catch (err) {
+    if (!(err instanceof ApiError) || err.status !== 401) throw err;
+    forgetPass();
+    return null;
   }
 }
 
@@ -268,6 +322,9 @@ async function start(): Promise<SessionStart> {
       // The certificate is no longer accepted: show the login page.
     }
   }
+
+  const withPass = await startWithPass();
+  if (withPass) return withPass;
 
   const m = await ensureManager();
   setUser(await m.getUser());
@@ -301,11 +358,9 @@ async function startOffline(err: unknown): Promise<SessionStart> {
     // So the next attempt probes the certificate again, also in a new tab.
     setApiTarget('mtls');
     rememberCertificate(true);
-  } else if (!manager && saved.config) {
+  } else {
     // The tab's tokens, if any, are sent once the API answers again.
-    config = saved.config;
-    manager = createManager(saved.config);
-    setUser(await manager.getUser());
+    await restoreManager(saved.config);
   }
   return { status: 'signedIn', principal: saved.principal, mode: saved.mode, offline: true };
 }
@@ -313,11 +368,22 @@ async function startOffline(err: unknown): Promise<SessionStart> {
 // Rejects when the API cannot be reached (and nobody signed in before) or
 // answers other than 401.
 export function startSession(): Promise<SessionStart> {
-  started ??= start()
-    .catch(startOffline)
-    .finally(() => {
-      started = null;
-    });
+  started ??= track(start().catch(startOffline));
+  return started;
+}
+
+function track(p: Promise<SessionStart>): Promise<SessionStart> {
+  const tracked = p.finally(() => {
+    if (started === tracked) started = null;
+  });
+  return tracked;
+}
+
+// At another instance. A start under way at the one before ends first: both
+// change the same tokens.
+export function restartSession(): Promise<SessionStart> {
+  const before = started?.catch(() => undefined) ?? Promise.resolve();
+  started = track(before.then(() => start().catch(startOffline)));
   return started;
 }
 
@@ -338,18 +404,29 @@ export async function login() {
 // endpoint; else only this tab's tokens are dropped.
 export async function logout(): Promise<'redirected' | 'local'> {
   await endSession();
+  forgetAllSessions();
+  forgetPass();
   if (certificateRemembered()) {
     rememberCertificate(false);
     setApiTarget('oidc');
     return 'local';
   }
   const m = await ensureManager();
-  if (config?.end_session_endpoint && user) {
+  if (config?.end_session_endpoint && user && (await providerReachable())) {
     await m.signoutRedirect({ id_token_hint: user.id_token });
     return 'redirected';
   }
   await m.removeUser();
   return 'local';
+}
+
+// At a local cache the provider may be out of reach, and the redirect would
+// end on the browser's error page. It is taken to be reachable with the cloud.
+async function providerReachable(): Promise<boolean> {
+  const cloud = cloudInstance();
+  if (!onCache() || !cloud) return true;
+  await checkInstances([cloud]);
+  return (instanceState().health.get(cloud.id)?.status ?? null) !== null;
 }
 
 // Ends the API session (Log Out) and forgets it; the API may be unreachable.
@@ -365,6 +442,8 @@ export async function endSession() {
 }
 
 export async function dropTokens() {
+  forgetAllSessions();
+  forgetPass();
   rememberCertificate(false);
   setApiTarget('oidc');
   await manager?.removeUser();

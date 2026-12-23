@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { fetchUsers, type User, usersPath } from '@/api/directory';
 import { type Report, reportPdfPath, useReports } from '@/api/reports';
 import { useErrorState, useResource } from '@/api/resource';
@@ -15,7 +15,7 @@ export type SignedFilter = 'all' | 'signed' | 'unsigned';
 // filter it starts with.
 export function useReportsWidget(selectedId: string | null, initialMission = '') {
   const { principal } = useSession();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   // Reports are of done and closed missions.
   const missions = useMissions({ closed: true });
   const { data: userList } = useResource<User[]>(usersPath, fetchUsers);
@@ -57,7 +57,7 @@ export function useReportsWidget(selectedId: string | null, initialMission = '')
   };
 
   return {
-    offline,
+    readOnly,
     missions,
     userList: userList ?? [],
     users,
@@ -76,8 +76,8 @@ export function useReportsWidget(selectedId: string | null, initialMission = '')
     setSigning,
     sharing,
     setSharing,
-    canSign: (r: Report) => !offline && canSign(r, principal),
-    canShare: (r: Report) => !offline && canShare(r, principal),
+    canSign: (r: Report) => !readOnly && canSign(r, principal),
+    canShare: (r: Report) => !readOnly && canShare(r, principal),
     openPdf,
     // After a create, also opens the new report's PDF.
     created: (r: Report) => {

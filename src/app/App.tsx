@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
-import { type Principal } from '@/api/auth';
+import type { ApiSession, Principal } from '@/api/auth';
 import { sessionEndedEvent, unauthorizedEvent } from '@/api/client';
+import { onInstanceSwitch, setInstanceSession } from '@/api/instanceSwitch';
 import {
   forgetSession,
   rememberChoice,
   type SessionChoice,
   sessionApi,
   sessionStorageKey,
+  storedSessionId,
   storeSession,
 } from '@/api/sessions';
 import { isNetworkError, offline, useOffline } from '@/api/connectivity';
@@ -15,13 +17,16 @@ import {
   type AuthMode,
   clearOffline,
   dropTokens,
+  identify,
   logout,
   onTokenExpired,
   rememberSession,
+  restartSession,
   type SessionStart,
   startSession,
 } from '@/auth/session';
 import Alert from '@/components/Alert';
+import InstancePicker from '@/components/InstancePicker';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import Spinner from '@/components/Spinner';
 import Login from '@/pages/Login';
@@ -65,6 +70,49 @@ function reloadForNewSession() {
   void clearOffline().finally(() => window.location.reload());
 }
 
+// What the user worked as at the instance left, to go on as at the next one.
+type Resume = { username: string; choice: SessionChoice };
+
+const usernameOf = (p: Principal) => p.username ?? p.sub;
+
+const choiceOf = (s: ApiSession): SessionChoice => ({
+  function: s.function.id,
+  scope: s.scope.id || null,
+});
+
+const sameChoice = (a: SessionChoice, b: SessionChoice) =>
+  a.function === b.function && a.scope === b.scope;
+
+// Tabs that change the instance together must not each start a session: the
+// later one would end the earlier tab's.
+const oneTabAtATime = <T,>(f: () => Promise<T>): Promise<T> =>
+  'locks' in navigator ? navigator.locks.request('universam.resume', f) : f();
+
+// Every instance has its own sessions, so at the next one the same choice
+// starts a session, or switches the one left there. Refused, the user chooses.
+async function resumeSession(s: SessionStart, resume: Resume | null): Promise<SessionStart> {
+  if (!resume || s.status !== 'signedIn' || s.offline) return s;
+  if (usernameOf(s.principal) !== resume.username) return s;
+  const inPlace = (p: Principal) =>
+    p.session !== null && sameChoice(choiceOf(p.session), resume.choice);
+  if (inPlace(s.principal)) return s;
+  return oneTabAtATime(async () => {
+    let { principal } = s;
+    try {
+      // Another tab may have been first.
+      if (storedSessionId(principal)) principal = await identify();
+      if (inPlace(principal)) return { ...s, principal };
+      const started = await (principal.session
+        ? sessionApi.switch(resume.choice)
+        : sessionApi.start(resume.choice));
+      storeSession(principal, started.session.id);
+      return { ...s, principal: { ...started.whoami, session: started.session } };
+    } catch {
+      return { ...s, principal };
+    }
+  });
+}
+
 // How often an offline session checks whether the API answers again.
 const recheckInterval = 15_000;
 function App() {
@@ -79,16 +127,30 @@ function App() {
 function Session() {
   const [state, setState] = useState<State>({ status: 'loading' });
 
-  const load = useCallback(() => {
-    startSession().then(setState, (err: unknown) =>
-      setState({
-        status: 'unavailable',
-        error: err instanceof Error ? err.message : String(err),
-      }),
-    );
+  // Counts the instance switches: what an earlier instance still answers is
+  // dropped.
+  const generation = useRef(0);
+  const resume = useRef<Resume | null>(null);
+
+  const load = useCallback((start: () => Promise<SessionStart> = startSession) => {
+    const mine = generation.current;
+    start()
+      .then((s) => resumeSession(s, resume.current))
+      .then(
+        (s) => {
+          if (generation.current === mine) setState(s);
+        },
+        (err: unknown) => {
+          if (generation.current !== mine) return;
+          setState({
+            status: 'unavailable',
+            error: err instanceof Error ? err.message : String(err),
+          });
+        },
+      );
   }, []);
 
-  useEffect(load, [load]);
+  useEffect(() => load(), [load]);
 
   const retry = () => {
     setState({ status: 'loading' });
@@ -101,6 +163,26 @@ function Session() {
   const mode = signedIn ? state.mode : null;
   const offlineNow = useOffline();
 
+  useEffect(() => setInstanceSession(signedIn), [signedIn]);
+
+  // Another instance (the cloud, a local cache): everything below starts over
+  // there, in the same function and scope.
+  useEffect(
+    () =>
+      onInstanceSwitch(() => {
+        generation.current++;
+        if (principal?.session) {
+          resume.current = {
+            username: usernameOf(principal),
+            choice: choiceOf(principal.session),
+          };
+        }
+        setState({ status: 'loading' });
+        load(restartSession);
+      }),
+    [principal, load],
+  );
+
   useEffect(() => {
     if (verified && principal?.session && mode) void rememberSession(principal, mode);
   }, [verified, principal, mode]);
@@ -109,7 +191,7 @@ function Session() {
   useEffect(() => {
     if (!signedIn) return;
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== sessionStorageKey || e.oldValue === e.newValue) return;
+      if (e.key !== sessionStorageKey() || e.oldValue === e.newValue) return;
       reloadForNewSession();
     };
     window.addEventListener('storage', onStorage);
@@ -145,6 +227,9 @@ function Session() {
     async (c: SessionChoice) => {
       if (state.status !== 'signedIn') return;
       const started = await sessionApi.start(c);
+      // The data kept is what the earlier choice could see.
+      if (resume.current && !sameChoice(resume.current.choice, c)) await clearOffline();
+      resume.current = null;
       storeSession(state.principal, started.session.id);
       rememberChoice(state.principal, c);
       setState({
@@ -169,6 +254,7 @@ function Session() {
 
   useEffect(() => {
     if (!signedIn) return;
+    const mine = generation.current;
     let checking = false;
     const end = (error: string) => {
       // The cached data belongs to the session that ended.
@@ -184,11 +270,12 @@ function Session() {
       checking = true;
       startSession()
         .then((s: SessionStart) => {
+          if (generation.current !== mine) return;
           if (s.status === 'signedOut') end(error);
           else if (!s.offline) setState(s);
         })
         .catch((err: unknown) => {
-          if (!isNetworkError(err)) end(error);
+          if (generation.current === mine && !isNetworkError(err)) end(error);
         })
         .finally(() => {
           checking = false;
@@ -265,6 +352,7 @@ function Session() {
           <button type="button" className="btn mt" onClick={retry}>
             Retry
           </button>
+          <InstancePicker legend="Connect to" className="mt" />
         </main>
       );
     case 'signedOut':

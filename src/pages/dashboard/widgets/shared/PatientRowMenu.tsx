@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import {
   arriveBlocker,
   formatPatientName,
@@ -23,13 +23,13 @@ import PatientHistoryItem from './PatientHistoryItem';
 // render and the error of the last removal.
 export function usePatientRowMenu() {
   const { openWidget } = useWidgetWindows();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const canEdit = useHasPermission('patients.edit');
   const uhsSession = useSessionUhs() !== null;
   const now = useNow(60_000);
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Patient | null>(null);
-  const ctx = { canEdit, offline, now, uhsSession };
+  const ctx = { canEdit, readOnly, now, uhsSession };
 
   const rowMenu = (p: Patient) => {
     const assign = uhsBlocker(p, ctx, 'assign');

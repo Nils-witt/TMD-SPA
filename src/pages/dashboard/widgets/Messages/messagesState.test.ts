@@ -4,12 +4,13 @@ vi.mock('@/data/messages', () => ({ useChatEnabled: vi.fn(), useMessageAccess: v
 
 const { addAttachments, sendBlocker, tagsOf } = await import('./messagesState');
 
-const access = (over: Partial<{ offline: boolean; send: boolean }> = {}) => ({
+const access = (over: Partial<{ offline: boolean; readOnly: boolean; send: boolean }> = {}) => ({
   functionId: 'f',
   view: true,
   send: true,
   viewAll: false,
   offline: false,
+  readOnly: false,
   load: true,
   ...over,
 });
@@ -21,7 +22,8 @@ describe('sendBlocker', () => {
     expect(sendBlocker(access(), undefined)).toBeNull();
     expect(sendBlocker(access(), false)).toMatch(/disabled/);
     expect(sendBlocker(access({ send: false }), true)).toMatch(/messages.send/);
-    expect(sendBlocker(access({ offline: true }), true)).toMatch(/offline/);
+    expect(sendBlocker(access({ offline: true, readOnly: true }), true)).toMatch(/offline/);
+    expect(sendBlocker(access({ readOnly: true }), true)).toMatch(/local cache/);
   });
 });
 

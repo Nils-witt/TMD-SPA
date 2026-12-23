@@ -1,5 +1,5 @@
 import { type FormEvent, useId, useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import {
   deleteLayout,
   type Layout,
@@ -191,7 +191,7 @@ function LayoutRow({ entry, mine, rename, onShare, onDelete, onHistory }: Layout
   const [name, setName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const formId = useId();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -250,12 +250,12 @@ function LayoutRow({ entry, mine, rename, onShare, onDelete, onHistory }: Layout
             <button
               type="button"
               className="btn"
-              disabled={offline}
+              disabled={readOnly}
               onClick={() => setName(entry.name)}
             >
               Rename
             </button>
-            <button type="button" className="btn" disabled={offline} onClick={onShare}>
+            <button type="button" className="btn" disabled={readOnly} onClick={onShare}>
               Share
             </button>
             <button type="button" className="btn" onClick={() => exportLayout(entry)}>
@@ -269,7 +269,7 @@ function LayoutRow({ entry, mine, rename, onShare, onDelete, onHistory }: Layout
               className="icon-btn"
               aria-label={`Delete ${entry.name}`}
               title="Delete"
-              disabled={offline}
+              disabled={readOnly}
               onClick={onDelete}
             >
               <DeleteIcon />

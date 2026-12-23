@@ -60,6 +60,7 @@ export function sendBlocker(
   chatEnabled: boolean | undefined,
 ): string | null {
   if (access.offline) return 'Messages cannot be sent offline.';
+  if (access.readOnly) return 'Messages cannot be sent from a local cache.';
   if (!access.send) return 'Needs the permission messages.send.';
   if (chatEnabled === false) return 'The chat is disabled in this scope.';
   return null;
@@ -84,14 +85,14 @@ export function useMessageActions(message: Message | undefined, onChanged: (m: M
   };
 
   const canAcknowledge =
-    !!message && !access.offline && awaitsAcknowledgement(message, access.functionId);
+    !!message && !access.readOnly && awaitsAcknowledgement(message, access.functionId);
   return {
     busy,
     error,
     clearError: () => setError(null),
     canAcknowledge,
     // Tags can be changed by anyone reading the message, online.
-    canTag: !!message && !access.offline,
+    canTag: !!message && !access.readOnly,
     acknowledge: () => message && void run(() => messagesApi.acknowledge(message.id)),
     setTags: (tags: string[]) => message && void run(() => messagesApi.setTags(message, tags)),
   };

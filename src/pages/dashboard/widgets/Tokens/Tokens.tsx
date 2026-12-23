@@ -1,5 +1,5 @@
 import { type FormEvent, useId, useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { useResource } from '@/api/resource';
 import { choicesPath, fetchChoices, type SessionChoices } from '@/api/sessions';
 import {
@@ -66,7 +66,7 @@ function TokensWidget() {
 }
 
 function TokenLists() {
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const apiTokens = useResource<ApiToken[]>(apiTokensPath, fetchApiTokens, online);
   const mcpTokens = useResource<McpToken[] | null>(mcpTokensPath, fetchMcpTokens, online);
   const [creating, setCreating] = useState<Kind | null>(null);
@@ -94,11 +94,11 @@ function TokenLists() {
         tokens={apiTokens.data}
         error={apiTokens.error}
         now={now}
-        offline={offline}
+        readOnly={readOnly}
         onRetry={() => void apiTokens.reload()}
         onRevoke={(token) => setRevoking({ kind: 'api', token })}
       />
-      {creating !== 'api' && !offline && (
+      {creating !== 'api' && !readOnly && (
         <div className="mt">
           <button type="button" className="btn" onClick={() => setCreating('api')}>
             New API Token
@@ -124,12 +124,12 @@ function TokenLists() {
             tokens={mcpTokens.data}
             error={mcpTokens.error}
             now={now}
-            offline={offline}
+            readOnly={readOnly}
             mcp
             onRetry={() => void mcpTokens.reload()}
             onRevoke={(token) => setRevoking({ kind: 'mcp', token })}
           />
-          {creating !== 'mcp' && !offline && (
+          {creating !== 'mcp' && !readOnly && (
             <div className="mt">
               <button type="button" className="btn" onClick={() => setCreating('mcp')}>
                 New MCP Token
@@ -181,7 +181,7 @@ type TokenTableProps = {
   tokens: readonly (ApiToken | McpToken)[] | null | undefined;
   error: string | null;
   now: number;
-  offline: boolean;
+  readOnly: boolean;
   mcp?: boolean;
   onRetry: () => void;
   onRevoke: (token: ApiToken) => void;
@@ -191,7 +191,7 @@ function TokenTable({
   tokens,
   error,
   now,
-  offline,
+  readOnly,
   mcp = false,
   onRetry,
   onRevoke,
@@ -261,7 +261,7 @@ function TokenTable({
                     className="icon-btn"
                     aria-label={`Revoke ${t.name}`}
                     title="Revoke"
-                    disabled={offline}
+                    disabled={readOnly}
                     onClick={() => onRevoke(t)}
                   >
                     <DeleteIcon />

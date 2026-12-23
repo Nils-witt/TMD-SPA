@@ -72,7 +72,7 @@ function ReportsMUI() {
         </TextField>
       </FieldRowMUI>
       <Box>
-        <Button variant="contained" disabled={r.offline} onClick={() => r.setCreating(true)}>
+        <Button variant="contained" disabled={r.readOnly} onClick={() => r.setCreating(true)}>
           Create report
         </Button>
       </Box>

@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router';
 import { useDefaultOverlayStates, useOverlays } from '@/api/maps';
 import { preferDesktop } from '@/app/mobileRoute';
 import { allowedViews, displayName, isAdmin, useSession } from '@/app/session';
+import { useInstanceState } from '@/api/instanceSwitch';
 import { storageSupported } from '@/api/storageEstimate';
 import Alert from '@/components/Alert';
+import InstancePicker from '@/components/InstancePicker';
 import ResetAppDialog from '@/components/ResetAppDialog';
 import StorageUsage from '@/components/StorageUsage';
 import SymbolIcon from '@/components/symbols/SymbolIcon';
@@ -68,6 +70,22 @@ function OverlaySettings() {
           );
         })}
       </ul>
+    </section>
+  );
+}
+
+// Which instance the app uses; hidden without a local cache.
+function ConnectionSettings() {
+  const { instances } = useInstanceState();
+  if (instances.length < 2) return null;
+  return (
+    <section className={styles.section} aria-labelledby="settings-connection">
+      <h2 id="settings-connection" className={styles.legend}>
+        Connection
+      </h2>
+      <div className={`${styles.list} ${styles.padded}`}>
+        <InstancePicker labelledBy="settings-connection" />
+      </div>
     </section>
   );
 }
@@ -158,6 +176,8 @@ function SettingsPage() {
           )}
         </dl>
       </section>
+
+      <ConnectionSettings />
 
       <ThemeSettings />
 

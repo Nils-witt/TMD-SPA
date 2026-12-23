@@ -6,7 +6,7 @@ import {
   backupStatusPath,
   useBackupInstances,
 } from '@/api/backup';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { useResourceCache } from '@/api/resource';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import {
@@ -40,7 +40,7 @@ function BackupInstancesWidget() {
   const collection = useBackupInstances();
   const cache = useResourceCache();
   const { openWidget } = useWidgetWindows();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const [editing, setEditing] = useState<BackupInstance | 'new' | null>(null);
   const [deleting, setDeleting] = useState<BackupInstance | null>(null);
   const rows = collection.items.toSorted((a, b) => a.name.localeCompare(b.name));
@@ -102,7 +102,7 @@ function BackupInstancesWidget() {
                       <button
                         type="button"
                         className="btn"
-                        disabled={offline}
+                        disabled={readOnly}
                         onClick={() => setEditing(b)}
                       >
                         Edit
@@ -121,7 +121,7 @@ function BackupInstancesWidget() {
                         className="icon-btn"
                         aria-label={`Delete ${b.name}`}
                         title="Delete"
-                        disabled={offline}
+                        disabled={readOnly}
                         onClick={() => setDeleting(b)}
                       >
                         <DeleteIcon />
@@ -137,7 +137,7 @@ function BackupInstancesWidget() {
       {/* Closing it tries again. */}
       <FormError error={collection.error} onClose={() => void collection.reload()} />
       {editing === null ? (
-        !offline && (
+        !readOnly && (
           <div className="mt">
             <button type="button" className="btn" onClick={() => setEditing('new')}>
               Add Backup Server

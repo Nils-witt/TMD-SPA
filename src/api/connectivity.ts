@@ -78,7 +78,42 @@ export function useOfflineSince(): number | null {
 
 export const useOffline = () => useOfflineSince() !== null;
 
+// Whether the instance in use (instances.ts) is a read-only local cache: it
+// answers like the API, but takes no changes and lacks some data.
+let cache = false;
+
+export function setOnCache(v: boolean) {
+  if (cache === v) return;
+  cache = v;
+  listeners.forEach((l) => l());
+}
+
+export const onCache = () => cache;
+
+export const useOnCache = () => useSyncExternalStore(onConnectivityChange, onCache);
+
+export const readOnly = () => cache || isOffline();
+
+// No changes can be made: offline, or at a local cache. Controls that change
+// something ask this, and so does what shows data the caches do not get
+// (patients, UHS statistics, workflows, the backup status). What only reads
+// asks useOffline.
+export const useReadOnly = () => useSyncExternalStore(onConnectivityChange, readOnly);
+
+// A new instance starts without the failures of the one before.
+export const resetConnectivity = () =>
+  update(() => {
+    requestFailed = false;
+    socketLive = true;
+  });
+
+export const readOnlyMessage =
+  'This is a read-only local cache: changes can only be made at the cloud.';
+
 export const offlineMessage = 'Offline: changes are disabled until the API can be reached again.';
+
+// Why readOnly() holds.
+export const noChangesMessage = () => (isOffline() ? offlineMessage : readOnlyMessage);
 
 // fetch rejects with a TypeError when no answer arrives, and with a
 // TimeoutError when a request's timeout ran out (client.ts); oidc-client-ts

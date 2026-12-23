@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ApiError } from '@/api/client';
-import { useOffline } from '@/api/connectivity';
+import { noChangesMessage, useReadOnly } from '@/api/connectivity';
 import { loadSketchPending, saveSketchPending, type SketchPending } from '@/api/offlineStore';
 import { scopeKey, useReplica, useTable } from '@/api/replica';
 import {
@@ -103,7 +103,7 @@ function describe(err: unknown): string {
 export function useSketch(): Sketch {
   const view = useCan('sketches.view');
   const edit = useCan('sketches.edit');
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const replica = useReplica();
   const scope = useSelectedScope().scopeId ?? '';
   const shapes = useTable<SketchShape>(view.allowed ? shapesKey : null);
@@ -240,11 +240,11 @@ export function useSketch(): Sketch {
     [group, replica, base, scope],
   );
 
-  const canEdit = edit.allowed && !offline;
+  const canEdit = edit.allowed && !readOnly;
   return {
     canView: view.allowed,
     canEdit,
-    editHint: !edit.allowed ? edit.hint : offline ? 'Offline' : undefined,
+    editHint: !edit.allowed ? edit.hint : readOnly ? noChangesMessage() : undefined,
     base,
     view: merged,
     loading: shapes.loading || groups.loading,

@@ -12,6 +12,7 @@ export function WidgetForm({
   ref,
   className,
   submitOnModEnter = true,
+  role,
   'aria-label': ariaLabel,
   'data-tour': tourId,
   children,
@@ -22,6 +23,8 @@ export function WidgetForm({
   ref?: Ref<HTMLFormElement>;
   className?: string;
   submitOnModEnter?: boolean;
+  // For filters: their text is nothing unsaved (api/openEdits.ts).
+  role?: 'search';
   'aria-label'?: string;
   'data-tour'?: string;
   children: ReactNode;
@@ -37,6 +40,7 @@ export function WidgetForm({
       className={className ? `${styles.form} ${className}` : styles.form}
       onSubmit={onSubmit}
       onKeyDown={keyDown}
+      role={role}
       aria-label={ariaLabel}
       data-tour={tourId}
     >

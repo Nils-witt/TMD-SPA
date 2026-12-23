@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { type MissionUnit, missionUnitLabel, missionUnitsApi } from '@/api/missionUnits';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { useHasPermission } from '@/app/session';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { fmsStatusLabels } from '@/api/units';
@@ -38,7 +38,7 @@ function MissionUnits({ options }: WidgetProps) {
   const { openWidget } = useWidgetWindows();
   const [showReleased, setShowReleased] = useWidgetState('showReleased', true, parseBool);
   const canAlarm = useHasPermission('units.alarm');
-  const offline = useOffline();
+  const noChanges = useReadOnly();
   const [alarming, setAlarming] = useState<MissionUnit | null>(null);
 
   const actions = (
@@ -100,7 +100,7 @@ function MissionUnits({ options }: WidgetProps) {
                   releasing={releasing === r.assignment.id}
                   onRelease={() => release(r.assignment)}
                   // Alarming needs units.alarm, not missions.edit, so not readOnly.
-                  canAlarm={canAlarm && !offline && mission.status !== 'closed'}
+                  canAlarm={canAlarm && !noChanges && mission.status !== 'closed'}
                   onAlarm={() => setAlarming(r.assignment)}
                 />
               ))}

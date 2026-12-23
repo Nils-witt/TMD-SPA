@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { useDebounced } from '@/api/address';
-import { useOffline } from '@/api/connectivity';
-import { type Patient, type PatientFilter, usePatients } from '@/api/patients';
+import { useReadOnly } from '@/api/connectivity';
+import { type Patient, type PatientFilter, usePatients, patientsUnavailable } from '@/api/patients';
 import { useHasPermission } from '@/app/session';
 import { FormError, SectionHeading, sectionStack } from '@/components/form';
 import Spinner from '@/components/Spinner';
@@ -22,8 +22,8 @@ const parseBool = (v: unknown) => (typeof v === 'boolean' ? v : undefined);
 // dashboard's selection stays. Online only.
 function Patients({ options }: WidgetProps) {
   const id = useId();
-  const offline = useOffline();
-  const canEdit = useHasPermission('patients.edit') && !offline;
+  const readOnly = useReadOnly();
+  const canEdit = useHasPermission('patients.edit') && !readOnly;
   const scope = useSelectedScope();
   const [q, setQ] = useState('');
   const [event, setEvent] = useState('');
@@ -39,10 +39,10 @@ function Patients({ options }: WidgetProps) {
     closed,
     scope: patientScope(scope, true),
   };
-  const list = usePatients(offline ? null : filter);
+  const list = usePatients(readOnly ? null : filter);
   const menu = usePatientRowMenu();
 
-  if (offline) return <EmptyState>Patients are not available offline.</EmptyState>;
+  if (readOnly) return <EmptyState>{patientsUnavailable}</EmptyState>;
 
   const actions = (
     <WidgetActionBar label="Patient filters">

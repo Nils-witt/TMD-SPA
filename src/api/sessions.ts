@@ -141,7 +141,18 @@ export const userFunctionApi = {
 // same scope, so switching in one tab switches all of them (the storage
 // event). The user is stored with it, so another user signing in on the
 // same browser never sends it.
-export const sessionStorageKey = 'universam.session';
+//
+// Every instance (instances.ts) has its own sessions, so each keeps its own
+// key; config.json's instance has the plain one.
+const sessionKeyBase = 'universam.session';
+let sessionKey = sessionKeyBase;
+
+export const sessionStorageKey = () => sessionKey;
+
+export function setSessionInstance(id: string | null) {
+  sessionKey = id === null ? sessionKeyBase : `${sessionKeyBase}.${id}`;
+}
+
 // The last choice per user, preselected by the picker.
 const lastChoiceKey = 'universam.lastSession';
 
@@ -165,26 +176,40 @@ function write(key: string, value: unknown) {
   }
 }
 
-let memory: StoredSession | null = null;
+// Per key, for a browser that blocks the storage.
+const memory = new Map<string, StoredSession>();
 
 const usernameOf = (p: Pick<Principal, 'username' | 'sub'>) => (p.username ?? p.sub).toLowerCase();
 
 // The stored session ID, if it belongs to user (any user when null).
 export function storedSessionId(user?: Pick<Principal, 'username' | 'sub'> | null): string | null {
-  const s = read<StoredSession>(sessionStorageKey) ?? memory;
+  const s = read<StoredSession>(sessionKey) ?? memory.get(sessionKey);
   if (!s) return null;
   if (user && s.username !== usernameOf(user)) return null;
   return s.id;
 }
 
 export function storeSession(user: Pick<Principal, 'username' | 'sub'>, id: string) {
-  memory = { id, username: usernameOf(user) };
-  write(sessionStorageKey, memory);
+  const stored = { id, username: usernameOf(user) };
+  memory.set(sessionKey, stored);
+  write(sessionKey, stored);
 }
 
 export function forgetSession() {
-  memory = null;
-  write(sessionStorageKey, null);
+  memory.delete(sessionKey);
+  write(sessionKey, null);
+}
+
+// Of every instance, for logging out. Those of the others end by idling.
+export function forgetAllSessions() {
+  memory.clear();
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k === sessionKeyBase || k.startsWith(`${sessionKeyBase}.`))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // storage blocked: nothing was stored
+  }
 }
 
 type LastChoices = Record<string, SessionChoice>;

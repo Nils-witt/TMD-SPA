@@ -11,6 +11,7 @@ import Dashboard from '@/pages/dashboard/Dashboard';
 import DashboardProvider from '@/pages/dashboard/DashboardProvider';
 import LayoutProvider from '@/pages/dashboard/LayoutProvider';
 import DashboardTitle from './DashboardTitle';
+import InstancesSync from './InstancesSync';
 import ProposedDownloadsDialog from './ProposedDownloadsDialog';
 
 function Shell() {
@@ -19,6 +20,7 @@ function Shell() {
     <ResourceProvider>
       <EventsProvider mode={mode}>
         <ServiceUrlsSync />
+        <InstancesSync />
         <DataProvider>
           <LayoutProvider>
             <DashboardTitle />

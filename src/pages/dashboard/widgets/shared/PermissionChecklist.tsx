@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import { impliedBy, type PermissionInfo, type PermissionKind } from '@/api/permissions';
 import { FormActions, FormError, Section, WidgetForm } from '@/components/form';
 import { EmptyState } from './WidgetStates';
@@ -22,7 +22,7 @@ const areaLabel = (area: string) => area.charAt(0).toUpperCase() + area.slice(1)
 // A checkbox per grantable permission of kind, by area. Implied permissions
 // are ticked and disabled, and are not stored on their own.
 function PermissionChecklist({ catalog, kind, granted, only, onSave, aside }: Props) {
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   // null: unchanged, showing what is stored.
   const [draft, setDraft] = useState<Set<string> | null>(null);
   const [busy, setBusy] = useState(false);
@@ -72,7 +72,7 @@ function PermissionChecklist({ catalog, kind, granted, only, onSave, aside }: Pr
                   <input
                     type="checkbox"
                     checked={current.has(p.name) || isImplied}
-                    disabled={offline || busy || isImplied}
+                    disabled={readOnly || busy || isImplied}
                     onChange={(e) => toggle(p.name, e.target.checked)}
                   />
                   <span>
@@ -97,7 +97,7 @@ function PermissionChecklist({ catalog, kind, granted, only, onSave, aside }: Pr
       <FormActions
         submitLabel="Save"
         busy={busy}
-        canSubmit={draft !== null && !offline}
+        canSubmit={draft !== null && !readOnly}
         onDiscard={() => setDraft(null)}
         dirty={draft !== null}
         aside={aside}

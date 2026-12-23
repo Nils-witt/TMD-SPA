@@ -21,6 +21,7 @@ import Fullscreen from './actions/Fullscreen';
 import MessageIndicator from './actions/MessageIndicator';
 import MessageToasts from './actions/MessageToasts';
 import ScopeUsersIndicator from './actions/ScopeUsersIndicator';
+import InstanceMenu from './actions/InstanceMenu';
 import SessionMenu from './actions/SessionMenu';
 import UserMenu from './actions/UserMenu';
 import styles from './Nav.module.scss';
@@ -156,6 +157,7 @@ function Nav() {
                     </MenuGroup>
                     <MenuGroup label="Operations">
                       <NavMenuItem label="Service URLs" widget="ServiceUrls" />
+                      <NavMenuItem label="Instances" widget="Instances" />
                       <NavMenuItem label="Layouts" widget="Layouts" />
                       <NavMenuItem label="Backup Servers" widget="BackupInstances" />
                       <NavMenuItem label="Backup Status" widget="BackupStatus" />
@@ -178,6 +180,7 @@ function Nav() {
               <BackupIndicator />
               <ChannelIndicator />
               <ScopeUsersIndicator />
+              <InstanceMenu />
               <SessionMenu />
               <UserMenu />
               <Clock />

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
+import { patientsUnavailable } from '@/api/patients';
 import { useHasPermission } from '@/app/session';
 import { FormError, sectionStack } from '@/components/form';
 import Spinner from '@/components/Spinner';
@@ -18,15 +19,15 @@ import { useUhsPatients } from './useUhsPatients';
 // Patient creates a walk-in there. Online only.
 function UhsPatients({ options }: WidgetProps) {
   const { uhs } = useCatalogs();
-  const offline = useOffline();
-  const canEdit = useHasPermission('patients.edit') && !offline;
+  const readOnly = useReadOnly();
+  const canEdit = useHasPermission('patients.edit') && !readOnly;
   const { openWidget } = useWidgetWindows();
   const menu = usePatientRowMenu();
   // null follows the option until the select picks another.
   const [picked, setChosen] = useState<string | null>(null);
   const chosen = picked ?? String(options.uhsId ?? '');
   const current = uhs.byId.get(chosen);
-  const { patients, list } = useUhsPatients(current && !offline ? current.id : null, 'arrival');
+  const { patients, list } = useUhsPatients(current && !readOnly ? current.id : null, 'arrival');
 
   const sorted = uhs.items.toSorted((a, b) => a.name.localeCompare(b.name));
   const actions = (
@@ -53,7 +54,7 @@ function UhsPatients({ options }: WidgetProps) {
     </WidgetActionBar>
   );
 
-  if (offline) return <EmptyState>Patients are not available offline.</EmptyState>;
+  if (readOnly) return <EmptyState>{patientsUnavailable}</EmptyState>;
   if (!current) {
     return (
       <>

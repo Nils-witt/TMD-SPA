@@ -6,7 +6,7 @@ import {
   type MissionStatus,
   patchMission,
 } from '@/api/missions';
-import { useOffline } from '@/api/connectivity';
+import { useReadOnly } from '@/api/connectivity';
 import {
   missingMissionFields,
   type RequirableMissionField,
@@ -137,7 +137,7 @@ export function useMissionForm(mission: Mission | null, onSaved: (m: Mission) =>
   // as the mission type's group, drop it too.
   const [resetKey, setResetKey] = useState(0);
   const creating = mission === null;
-  const offline = useOffline();
+  const noChanges = useReadOnly();
   const { scopeId } = useSelectedScope();
   const { scopes } = useCatalogs();
   const closed = mission?.status === 'closed';
@@ -148,7 +148,7 @@ export function useMissionForm(mission: Mission | null, onSaved: (m: Mission) =>
   // missions.manage.
   const canMove = useHasPermission('missions.manage');
   const scopeLocked = creating || !canMove;
-  const readOnly = closed || offline || !canEdit;
+  const readOnly = closed || noChanges || !canEdit;
   // Missions replicated before the API had a destination lack it.
   const base: FormBase = mission ? { ...blank, ...mission } : blankNew;
 

@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { arrivedMessages, type Message, useMessages } from '@/api/messages';
 import { useMessageSettings, priorityLabel } from '@/api/messageSettings';
-import { useOffline } from '@/api/connectivity';
+import { useOffline, useReadOnly } from '@/api/connectivity';
 import { useHasPermission, useSession } from '@/app/session';
 import { useSelectedScope } from './selectedScope';
 
@@ -28,10 +28,12 @@ export function useChatEnabled(): boolean | undefined {
 }
 
 // What the session may do with messages, and the function it acts as.
-// Messages are online only, so offline nothing loads (like patients).
+// Messages are never kept in the browser, so offline nothing loads. A local
+// cache has them, for reading only.
 export function useMessageAccess() {
   const { session } = useSession();
   const offline = useOffline();
+  const readOnly = useReadOnly();
   const view = useHasPermission('messages.view');
   const send = useHasPermission('messages.send');
   const viewAll = useHasPermission('messages.view_all');
@@ -41,6 +43,7 @@ export function useMessageAccess() {
     send,
     viewAll,
     offline,
+    readOnly,
     // Load lists only while they can answer.
     load: view && !offline,
   };

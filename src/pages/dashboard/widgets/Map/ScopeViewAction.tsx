@@ -1,6 +1,6 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useState } from 'react';
-import { offlineMessage, useOffline } from '@/api/connectivity';
+import { noChangesMessage, useReadOnly } from '@/api/connectivity';
 import {
   type MapView,
   scopeMapSettingsApi,
@@ -31,7 +31,7 @@ function ScopeViewAction({ map }: { map: MapLibreMap | null }) {
   const selected = useSelectedScope();
   const { allowed } = useCan('maps.scope_overlays');
   const { settings } = useScopeMapSettings();
-  const offline = useOffline();
+  const readOnly = useReadOnly();
   const cache = useResourceCache();
   // Taken when the dialog opens, so it saves what it shows.
   const [pending, setPending] = useState<MapView | null>(null);
@@ -42,8 +42,8 @@ function ScopeViewAction({ map }: { map: MapLibreMap | null }) {
   return (
     <>
       <WidgetAction
-        disabled={offline || !map}
-        title={offline ? offlineMessage : `Start the maps of ${name} at this view`}
+        disabled={readOnly || !map}
+        title={readOnly ? noChangesMessage() : `Start the maps of ${name} at this view`}
         onClick={() => map && setPending(currentView(map))}
       >
         Set as Scope Start View
