@@ -13,6 +13,8 @@ The image (`ghcr.io/nils-witt/tmd-spa`, nginx on port 8080) reads the service UR
 | `TILES_BASE_URL`        | `tilesBaseUrl`       | URL of the tile server; empty: no map overlays                       |
 | `MTLS_TILES_BASE_URL`   | `mtlsTilesBaseUrl`   | Tile server behind the mTLS proxy                                    |
 
+The container logs each of these variables at startup, with passwords in the URLs masked.
+
 Prefer the environment variables to a file copied in by compose: a container recreated by Watchtower loses the copied file, but keeps its environment.
 
 The address and tile server URLs are fallbacks: admins can set them in the app (Admin → Service URLs), which wins once signed in ([Admin widgets](../runtime/README.md#service-urls)).
