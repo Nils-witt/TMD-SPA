@@ -18,3 +18,13 @@
 .released td {
   color: var(--text-secondary);
 }
+
+// The checkboxes of what an update changed.
+.changed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

@@ -29,6 +29,27 @@ export type MissionUnit = EntityMeta & {
 
 export const missionUnitsPath = '/api/v1/mission-units';
 
+// What an update can say changed.
+export const missionNoticeFields = [
+  { value: 'type', label: 'Type' },
+  { value: 'address', label: 'Address' },
+  { value: 'position', label: 'Position' },
+  { value: 'details', label: 'Details' },
+] as const;
+
+export type MissionNoticeField = (typeof missionNoticeFields)[number]['value'];
+
+// News of its mission for an assigned unit. An update carries the mission as
+// the API has it, so only what changed is named.
+export type MissionNotice =
+  | { kind: 'mission_update'; changed: MissionNoticeField[] }
+  | { kind: 'mission_abort'; reason?: string };
+
+export const missionNoticeKinds: readonly { value: MissionNotice['kind']; label: string }[] = [
+  { value: 'mission_update', label: 'Update' },
+  { value: 'mission_abort', label: 'Abort' },
+];
+
 // Every current assignment, of all missions: which mission a unit is on.
 export const activeMissionUnitsPath = `${missionUnitsPath}?active=true`;
 
@@ -48,6 +69,13 @@ export const missionUnitsApi = {
   alarm: (id: string) =>
     request<void>(`${missionUnitsPath}/${encodeURIComponent(id)}/alarm`, {
       method: 'POST',
+    }),
+  // Tells the unit its mission changed or is aborted (units.alarm); 204, no
+  // body. The assignment stays as it is.
+  notify: (id: string, notice: MissionNotice) =>
+    request<void>(`${missionUnitsPath}/${encodeURIComponent(id)}/notify`, {
+      method: 'POST',
+      body: JSON.stringify(notice),
     }),
 };
 
