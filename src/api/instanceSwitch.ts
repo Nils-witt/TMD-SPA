@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { abortInstanceRequests, apiTarget, setInstanceUrls } from './client';
+import { abortInstanceRequests, apiTarget, homeUrls, setInstanceUrls } from './client';
 import { offline, onConnectivityChange, resetConnectivity, setOnCache } from './connectivity';
 import {
   buildInstances,
@@ -159,8 +159,10 @@ export function onInstanceSwitch(listener: () => void): () => void {
 
 function apply(active: Instance) {
   const cache = active.kind === 'cache';
-  // config.json's cloud keeps its fallbacks (client.ts).
-  setInstanceUrls(active.id === homeId && !cache ? null : { urls: active.urls, cache });
+  // config.json's cloud keeps its fallbacks (client.ts) for the other services.
+  const urls =
+    active.id === homeId && !cache ? { ...homeUrls(), api: active.urls.api } : active.urls;
+  setInstanceUrls({ urls, cache });
   setOnCache(cache);
   setSessionInstance(active.id === homeId ? null : active.id);
 }

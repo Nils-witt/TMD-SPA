@@ -52,11 +52,11 @@ What each setting does in the API, and the permissions themselves, are in the [A
 
 ## Service URLs
 
-The **Service URLs** widget (admin group) sets the URLs of address-serv and the tile server, and their mTLS variants. Once signed in, they win over the fallbacks in [`config.json`](../configuration/environment.md). The API's URL itself comes from `config.json` only.
+The **Service URLs** widget (admin group) sets the URLs of address-serv and the tile server, and their mTLS variants. Once signed in, they win over the fallbacks in [`config.json`](../configuration/environment.md). An empty client certificate URL is `config.json`'s if the plain URL is the same as there, else the plain one. The API's URL itself comes from `config.json` only.
 
 ## Instances
 
-The **Instances** widget (admin group) lists the cloud and its read-only local caches, each with the URLs of its API, address-serv and tile server (and their mTLS variants), and of its units server, which only the other instances call. Every browser keeps the list and may connect to the enabled entries, so it finds a cache when the cloud can't be reached ([Local caches](../user/responsive.md#local-caches)). An empty address or tile URL means that this instance has none; an empty client certificate URL is the plain one.
+The **Instances** widget (admin group) lists the cloud and its read-only local caches, each with the URLs of its API, address-serv and tile server (and their mTLS variants), and of its units server, which only the other instances call. Every browser keeps the list and may connect to the enabled entries, so it finds a cache when the cloud can't be reached ([Local caches](../user/responsive.md#local-caches)). An empty address or tile URL means that this instance has none; an empty client certificate URL is the plain one. For the instance `config.json` names, `config.json`'s API URLs win; the list's client certificate URL of the API is used when `config.json` has none, but only in browsers that already loaded the list after a sign-in. Set `MTLS_API_BASE_URL` so that the first sign-in can use a certificate too.
 
 To let a cache get the data, enter the **server ID** and **public key** its API logs at startup. The list decides where browsers send sign-ins and which servers receive the data, so only add servers you run. How to set up a cache is in the [API's docs](https://github.com/Nils-witt/TMD-API/blob/main/docs/operations/caches.md).
 

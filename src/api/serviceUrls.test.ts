@@ -41,6 +41,13 @@ describe('service URLs', () => {
     expect(tilesUrl('/maps', 'mtls')).toBe('https://mtls.tiles.config/maps');
   });
 
+  it("keep config.json's mTLS URL when the API names the same server without one", () => {
+    setTilesBaseUrls('https://tiles.config', 'https://mtls.tiles.config');
+    applyServiceUrls({ ...none, tiles_url: 'https://tiles.config/' });
+    expect(tilesUrl('/maps')).toBe('https://tiles.config/maps');
+    expect(tilesUrl('/maps', 'mtls')).toBe('https://mtls.tiles.config/maps');
+  });
+
   it('are off when neither sets one', () => {
     applyServiceUrls(none);
     expect(addressUrl('/api/suggest/streets')).toBeNull();

@@ -38,10 +38,16 @@ export type ServiceUrls = Record<ApiTarget, string>;
 
 const noUrls: ServiceUrls = { oidc: '', mtls: '' };
 
-// An mTLS URL left empty is the OIDC one.
-export const serviceUrls = (oidc?: string | null, mtls?: string | null): ServiceUrls => {
+// An mTLS URL left empty is the fallback's when that names the same server,
+// else the OIDC one.
+export const serviceUrls = (
+  oidc?: string | null,
+  mtls?: string | null,
+  fallback: ServiceUrls = noUrls,
+): ServiceUrls => {
   const o = oidc ? trimSlashes(oidc.trim()) : '';
-  return { oidc: o, mtls: mtls ? trimSlashes(mtls.trim()) : o };
+  const m = mtls ? trimSlashes(mtls.trim()) : '';
+  return { oidc: o, mtls: m || (o !== '' && o === fallback.oidc ? fallback.mtls : o) };
 };
 
 // The admins set the URLs in the API (/api/v1/service-urls, applied by
@@ -126,8 +132,16 @@ export type ServiceUrlSettings = {
 };
 
 export function applyServiceUrls(u: ServiceUrlSettings | undefined) {
-  setServiceUrls(apiUrls, 'address', u ? serviceUrls(u.address_url, u.mtls_address_url) : noUrls);
-  setServiceUrls(apiUrls, 'tiles', u ? serviceUrls(u.tiles_url, u.mtls_tiles_url) : noUrls);
+  setServiceUrls(
+    apiUrls,
+    'address',
+    u ? serviceUrls(u.address_url, u.mtls_address_url, configUrls.address) : noUrls,
+  );
+  setServiceUrls(
+    apiUrls,
+    'tiles',
+    u ? serviceUrls(u.tiles_url, u.mtls_tiles_url, configUrls.tiles) : noUrls,
+  );
 }
 
 const serviceUrl = (s: Service, path: string, t: ApiTarget): string | null => {

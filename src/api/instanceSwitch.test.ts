@@ -202,6 +202,24 @@ describe('switching', () => {
     reportNetworkError();
   };
 
+  it("signs in with a certificate at the listed mTLS URL of config.json's cloud", async () => {
+    setAddressBaseUrls('https://address.cloud');
+    updateInstances([
+      entry({
+        id: 'c',
+        kind: 'cloud',
+        server_id: 'srv-cloud',
+        api_url: 'https://api.cloud',
+        mtls_api_url: 'https://mtls.api.cloud',
+      }),
+    ]);
+    // Until config.json's instance said which entry it is.
+    await vi.advanceTimersByTimeAsync(0);
+    expect(apiUrl('/x', 'mtls')).toBe('https://mtls.api.cloud/x');
+    expect(apiUrl('/x', 'oidc')).toBe('/x');
+    expect(addressUrl('/y')).toBe('https://address.cloud/y');
+  });
+
   it('goes to the cache and back, with all three services', async () => {
     setAddressBaseUrls('https://address.cloud');
     const keyAtCloud = sessionStorageKey();

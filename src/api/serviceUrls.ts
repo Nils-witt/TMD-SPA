@@ -11,7 +11,7 @@ import { useResource } from './resource';
 
 // Where the SPA finds address-serv and the tile server, set by the admin group
 // in the API and readable by everyone. An empty URL leaves config.json's; an
-// empty mTLS URL is the OIDC one.
+// empty mTLS URL is config.json's for the same OIDC URL, else the OIDC one.
 export type ServiceUrls = ServiceUrlSettings & {
   created_at?: Timestamp;
   created_by?: string;

@@ -98,6 +98,21 @@ describe('buildInstances', () => {
     expect(list.map((i) => i.id)).toEqual([homeId]);
   });
 
+  it("takes the client certificate URL config.json's instance lacks from the list", () => {
+    const own = entry({
+      kind: 'cloud',
+      api_url: 'https://api.cloud',
+      mtls_api_url: 'https://mtls.api.cloud/',
+    });
+    expect(buildInstances([own], null, home)[0].urls.api).toEqual({
+      oidc: 'https://api.cloud',
+      mtls: 'https://mtls.api.cloud',
+    });
+
+    const api = { oidc: 'https://api.cloud', mtls: 'https://mtls.config' };
+    expect(buildInstances([own], null, { ...home, api })[0].urls.api).toEqual(api);
+  });
+
   it("falls back to an instance's own URLs for client certificates", () => {
     const [, cache] = buildInstances([entry({ tiles_url: 'https://tiles.elw1/' })], null, home);
     expect(cache?.urls).toEqual({

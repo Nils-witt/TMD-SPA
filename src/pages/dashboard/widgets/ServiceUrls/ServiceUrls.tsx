@@ -108,7 +108,8 @@ function ServiceUrlsWidget() {
       <SectionText>
         <span className="muted">
           Every browser calls these services itself. An empty URL leaves the one in the app’s
-          config.json; an empty client certificate URL is the OIDC one.
+          config.json; an empty client certificate URL is config.json&apos;s for the same OIDC URL,
+          else the OIDC one.
         </span>
       </SectionText>
       <WidgetForm onSubmit={(e) => void submit(e)}>
