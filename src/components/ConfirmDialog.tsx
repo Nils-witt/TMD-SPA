@@ -7,6 +7,8 @@ type Props = {
   // As SectionTexts.
   message: ReactNode;
   confirmLabel: string;
+  // Off while fields in the message are not filled in; on by default.
+  canConfirm?: boolean;
   // The dialog shows the error it rejects with and stays open; the parent
   // unmounts the dialog on success.
   onConfirm: () => Promise<void>;
@@ -15,7 +17,14 @@ type Props = {
 
 // Opens when mounted; Escape, the backdrop and Cancel close it, except while
 // the action is in flight.
-function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel }: Props) {
+function ConfirmDialog({
+  title,
+  message,
+  confirmLabel,
+  canConfirm = true,
+  onConfirm,
+  onCancel,
+}: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +37,7 @@ function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel }: Pr
 
   const confirm = async (e: FormEvent) => {
     e.preventDefault();
-    if (busy) return;
+    if (busy || !canConfirm) return;
     setBusy(true);
     setError(null);
     try {
@@ -63,6 +72,7 @@ function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel }: Pr
         <div className={styles.message}>{message}</div>
         <FormActions
           submitLabel={confirmLabel}
+          canSubmit={canConfirm}
           busy={busy}
           onDiscard={cancel}
           discardLabel="Cancel"

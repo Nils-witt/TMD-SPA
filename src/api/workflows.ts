@@ -46,6 +46,8 @@ export type WorkflowParamType =
   | 'number'
   | 'mission_status'
   | 'mission_statuses'
+  | 'mission_notice_kind'
+  | 'mission_notice_fields'
   | 'fms_statuses'
   | 'logbook_type'
   | 'compare_op'

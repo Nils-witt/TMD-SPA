@@ -20,6 +20,8 @@ Right-click a unit (or press the context-menu key on it) in Unit status, Unit re
 Right-click a unit (or press the context-menu key on it) for its menu. Besides **Log Entry…**, a current unit offers:
 
 - **Send Alarm…** alarms the unit to the mission again, after you confirm, with the same alarm the AAO sends: the mission type, address and position (`units.alarm`). It is not offered offline or on a closed mission, and a mission without a position cannot be alarmed.
+- **Send Update…** tells the unit that the mission changed. Tick what changed (type, address, position or details); the unit gets the mission as it is now. Nothing is sent by itself when you edit a mission.
+- **Send Abort…** tells the unit that the mission is aborted for it, with an optional reason. The unit stays assigned until you release it. Both need `units.alarm` and, like the alarm, are not offered offline or on a closed mission; the mission needs no position.
 - **Release** releases the unit from the mission (`missions.edit`).
 
 ## Position accuracy on the map

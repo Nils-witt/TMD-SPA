@@ -1,12 +1,17 @@
 import { useState } from 'react';
-import { type MissionUnit, missionUnitLabel, missionUnitsApi } from '@/api/missionUnits';
+import {
+  type MissionNotice,
+  type MissionUnit,
+  missionUnitLabel,
+  missionUnitsApi,
+} from '@/api/missionUnits';
 import { useReadOnly } from '@/api/connectivity';
 import { useHasPermission } from '@/app/session';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { fmsStatusLabels } from '@/api/units';
 import Chip from '@/components/Chip';
 import { FormError } from '@/components/form';
-import { LinkOffIcon, NotificationsIcon } from '@/components/icons';
+import { BlockIcon, EditNoteIcon, LinkOffIcon, NotificationsIcon } from '@/components/icons';
 import ContextMenu from '@/components/menu/ContextMenu';
 import MenuItem from '@/components/menu/MenuItem';
 import { useContextMenu } from '@/components/menu/useContextMenu';
@@ -26,6 +31,7 @@ import type { WidgetProps } from '../widgetOptions';
 import { useWidgetState } from '../widgetState';
 import { type MissionUnitRow, useMissionUnits } from './missionUnits';
 import styles from './MissionUnits.module.scss';
+import NoticeDialog from './NoticeDialog';
 
 const parseBool = (v: unknown) => (typeof v === 'boolean' ? v : undefined);
 
@@ -40,6 +46,10 @@ function MissionUnits({ options }: WidgetProps) {
   const canAlarm = useHasPermission('units.alarm');
   const noChanges = useReadOnly();
   const [alarming, setAlarming] = useState<MissionUnit | null>(null);
+  const [notifying, setNotifying] = useState<{
+    unit: MissionUnit;
+    kind: MissionNotice['kind'];
+  } | null>(null);
 
   const actions = (
     <WidgetActionBar label="Unit actions">
@@ -99,9 +109,10 @@ function MissionUnits({ options }: WidgetProps) {
                   canRelease={!readOnly}
                   releasing={releasing === r.assignment.id}
                   onRelease={() => release(r.assignment)}
-                  // Alarming needs units.alarm, not missions.edit, so not readOnly.
+                  // Alarming and notifying need units.alarm, not missions.edit, so not readOnly.
                   canAlarm={canAlarm && !noChanges && mission.status !== 'closed'}
                   onAlarm={() => setAlarming(r.assignment)}
+                  onNotify={(kind) => setNotifying({ unit: r.assignment, kind })}
                 />
               ))}
             </tbody>
@@ -126,6 +137,14 @@ function MissionUnits({ options }: WidgetProps) {
           }}
         />
       )}
+      {notifying !== null && (
+        <NoticeDialog
+          kind={notifying.kind}
+          unit={notifying.unit}
+          event={mission.occurred_event}
+          onClose={() => setNotifying(null)}
+        />
+      )}
     </>
   );
 }
@@ -138,6 +157,7 @@ type RowProps = {
   onRelease: () => void;
   canAlarm: boolean;
   onAlarm: () => void;
+  onNotify: (kind: MissionNotice['kind']) => void;
 };
 
 function Row({
@@ -148,6 +168,7 @@ function Row({
   onRelease,
   canAlarm,
   onAlarm,
+  onNotify,
 }: RowProps) {
   const active = a.released_at === null;
   const label = unit ? unit.call_sign || unit.name : missionUnitLabel(a);
@@ -195,9 +216,17 @@ function Row({
           {/* Released units too: a report may still come in after release. */}
           <UnitLogEntryItem unit={{ id: a.unit_id, label: label ?? name }} missionId={missionId} />
           {active && canAlarm && (
-            <MenuItem icon={<NotificationsIcon />} onClick={onAlarm}>
-              Send Alarm…
-            </MenuItem>
+            <>
+              <MenuItem icon={<NotificationsIcon />} onClick={onAlarm}>
+                Send Alarm…
+              </MenuItem>
+              <MenuItem icon={<EditNoteIcon />} onClick={() => onNotify('mission_update')}>
+                Send Update…
+              </MenuItem>
+              <MenuItem icon={<BlockIcon />} onClick={() => onNotify('mission_abort')}>
+                Send Abort…
+              </MenuItem>
+            </>
           )}
           {active && canRelease && (
             <MenuItem icon={<LinkOffIcon />} disabled={releasing} onClick={onRelease}>

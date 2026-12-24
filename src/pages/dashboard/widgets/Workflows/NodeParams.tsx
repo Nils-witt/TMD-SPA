@@ -1,5 +1,10 @@
 import { type ReactNode, useId } from 'react';
 import { type MissionStatus, missionStatuses } from '@/api/missions';
+import {
+  type MissionNoticeField,
+  missionNoticeFields,
+  missionNoticeKinds,
+} from '@/api/missionUnits';
 import { fmsStatusLabels } from '@/api/units';
 import type {
   WorkflowCatalog,
@@ -180,6 +185,25 @@ function ParamField({
           id={id}
           options={missionStatuses}
           value={(value as MissionStatus[] | null | undefined) ?? []}
+          onChange={onChange}
+        />,
+      );
+    case 'mission_notice_kind':
+      return row(
+        <select id={id} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)}>
+          {missionNoticeKinds.map((k) => (
+            <option key={k.value} value={k.value}>
+              {k.label}
+            </option>
+          ))}
+        </select>,
+      );
+    case 'mission_notice_fields':
+      return row(
+        <CheckList<MissionNoticeField>
+          id={id}
+          options={missionNoticeFields}
+          value={(value as MissionNoticeField[] | null | undefined) ?? []}
           onChange={onChange}
         />,
       );
