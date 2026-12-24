@@ -104,11 +104,16 @@ const isWebUrl = (url: string) => {
   }
 };
 
-const urlsOf = (e: InstanceEntry): InstanceUrls => ({
+const urlsOf = (e: InstanceEntry, fallback?: InstanceUrls): InstanceUrls => ({
   api: serviceUrls(e.api_url, e.mtls_api_url),
-  address: serviceUrls(e.address_url, e.mtls_address_url),
-  tiles: serviceUrls(e.tiles_url, e.mtls_tiles_url),
+  address: serviceUrls(e.address_url, e.mtls_address_url, fallback?.address),
+  tiles: serviceUrls(e.tiles_url, e.mtls_tiles_url, fallback?.tiles),
 });
+
+// config.json decides where its instance's API is; the list only adds the
+// mTLS URL config.json lacks.
+const homeApi = (home: InstanceUrls, own: InstanceEntry | undefined) =>
+  home.api.mtls === home.api.oidc ? serviceUrls(home.api.oidc, own?.mtls_api_url) : home.api;
 
 const isHome = (e: InstanceEntry, home: InstanceUrls, status: InstanceStatus | null) =>
   (status !== null && status.server_id !== '' && status.server_id === e.server_id) ||
@@ -127,7 +132,7 @@ export function buildInstances(
   home: InstanceUrls = homeUrls(),
 ): InstanceList {
   const own = entries.find((e) => isHome(e, home, homeStatus));
-  const listed = own && urlsOf(own);
+  const listed = own && urlsOf(own, home);
   const homeKind = own?.kind ?? (homeStatus?.kind === 'cache' ? 'cache' : 'cloud');
   const instances: Instance[] = [
     {
@@ -136,7 +141,7 @@ export function buildInstances(
       kind: homeKind,
       serverId: own?.server_id || homeStatus?.server_id || '',
       urls: {
-        api: home.api,
+        api: homeApi(home, own),
         address: listed?.address.oidc || listed?.address.mtls ? listed.address : home.address,
         tiles: listed?.tiles.oidc || listed?.tiles.mtls ? listed.tiles : home.tiles,
       },
