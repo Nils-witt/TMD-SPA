@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useReadOnly } from '@/api/connectivity';
+import { useCloudUnavailable, useReadOnly } from '@/api/connectivity';
+import { onScreen } from '@/api/screenMode';
 import { patientsUnavailable } from '@/api/patients';
 import { useHasPermission } from '@/app/session';
 import { FormError, sectionStack } from '@/components/form';
@@ -13,6 +14,10 @@ import { EmptyState } from '../shared/WidgetStates';
 import type { WidgetProps } from '../widgetOptions';
 import { useUhsPatients } from './useUhsPatients';
 
+// A screen has no select: there it is the uhsId option of the sent layout.
+const chooseHint = () =>
+  onScreen() ? 'No UHS is set in the layout sent to this screen.' : 'Choose an UHS of this scope.';
+
 // The patients currently in one UHS of the session's scope, earliest arrival
 // first, with the row menu of Patients in Mission. The uhsId option is the
 // UHS it starts with; the select in its bar switches it in place. New
@@ -20,6 +25,7 @@ import { useUhsPatients } from './useUhsPatients';
 function UhsPatients({ options }: WidgetProps) {
   const { uhs } = useCatalogs();
   const readOnly = useReadOnly();
+  const unavailable = useCloudUnavailable();
   const canEdit = useHasPermission('patients.edit') && !readOnly;
   const { openWidget } = useWidgetWindows();
   const menu = usePatientRowMenu();
@@ -27,7 +33,7 @@ function UhsPatients({ options }: WidgetProps) {
   const [picked, setChosen] = useState<string | null>(null);
   const chosen = picked ?? String(options.uhsId ?? '');
   const current = uhs.byId.get(chosen);
-  const { patients, list } = useUhsPatients(current && !readOnly ? current.id : null, 'arrival');
+  const { patients, list } = useUhsPatients(current && !unavailable ? current.id : null, 'arrival');
 
   const sorted = uhs.items.toSorted((a, b) => a.name.localeCompare(b.name));
   const actions = (
@@ -54,14 +60,12 @@ function UhsPatients({ options }: WidgetProps) {
     </WidgetActionBar>
   );
 
-  if (readOnly) return <EmptyState>{patientsUnavailable}</EmptyState>;
+  if (unavailable) return <EmptyState>{patientsUnavailable}</EmptyState>;
   if (!current) {
     return (
       <>
         {actions}
-        <EmptyState className="mt">
-          {uhs.loading ? 'Loading…' : 'Choose an UHS of this scope.'}
-        </EmptyState>
+        <EmptyState className="mt">{uhs.loading ? 'Loading…' : chooseHint()}</EmptyState>
       </>
     );
   }

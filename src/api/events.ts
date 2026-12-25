@@ -82,6 +82,8 @@ const typePaths: Record<string, string[]> = {
   scope_map_settings: ['/api/v1/scope-map-settings'],
   service_urls: ['/api/v1/service-urls'],
   instances: ['/api/v1/instances'],
+  // An operator's list, and a screen's own state.
+  screens: ['/api/v1/screens', '/api/v1/screen'],
   dashboard_layouts: ['/api/v1/layouts'],
   user_preferences: ['/api/v1/me/preferences'],
   export_templates: ['/api/v1/export-templates'],

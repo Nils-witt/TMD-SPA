@@ -1,6 +1,7 @@
 import { lastApiAnswer, useOffline } from '@/api/connectivity';
 import { switchNow, useInstanceState, type Waiting } from '@/api/instanceSwitch';
 import { type Instance } from '@/api/instances';
+import { onScreen } from '@/api/screenMode';
 import { formatMoment } from './instanceText';
 import SymbolIcon from './symbols/SymbolIcon';
 import styles from './OfflineBanner.module.scss';
@@ -44,7 +45,7 @@ function OfflineBanner({ floating = false }: { floating?: boolean }) {
         {cache && offline && ' · '}
         {offline && 'Offline'}
         {from !== null && ` · data from ${formatMoment(from)}`}
-        {(offline || cache) && ' · changes are disabled'}
+        {(offline || cache) && !onScreen() && ' · changes are disabled'}
       </span>
       {to && waiting && <WaitingSwitch waiting={waiting} to={to} />}
     </div>

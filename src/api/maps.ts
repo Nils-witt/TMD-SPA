@@ -5,8 +5,10 @@ import { apiTarget, freshAuthHeaders, request, tilesUrl } from './client';
 import type { EntityMeta } from './entity';
 import { listFetcher } from './list';
 import { onCache } from './connectivity';
-import { pruneOverlayCaches } from './mapCaches';
+import { pruneOverlayCaches, screenOverlayQuery } from './mapCaches';
+import { overlayGrant, useOverlayGrant } from './overlayGrant';
 import { useResource } from './resource';
+import { onScreen } from './screenMode';
 import { useServiceUrlsVersion } from './serviceUrls';
 
 // A basemap: url is a MapLibre style JSON, an absolute https URL the browser
@@ -135,38 +137,55 @@ export function toOverlays(maps: readonly TileMap[]): Overlay[] {
 }
 
 // The resource cache's key, per tile server, so another URL loads anew; the
-// fetcher asks the tile server.
-const overlaysKey = () => `tiles:${tilesUrl('') ?? ''}/maps`;
+// fetcher asks the tile server. A screen lists what its operator sent, so its
+// list is another one with each grant.
+const overlaysKey = (grant: string | null) =>
+  `${overlaysKeyPrefix}${tilesUrl('') ?? ''}/maps${grant === null ? '' : `#${grant}`}`;
+
+const overlaysKeyPrefix = 'tiles:';
+export const isOverlaysKey = (key: string) => key.startsWith(overlaysKeyPrefix);
 
 // Each answer drops the cached versions it no longer shows: of maps gone or
 // out of the user's sight, and versions replaced by another.
 async function fetchOverlays(): Promise<Overlays> {
   if (tilesUrl('') === null) return { enabled: false, overlays: [] };
-  const overlays = toOverlays(await tilesJson<TileMap[]>('/maps'));
+  const grant = overlayGrant.key();
+  // The tile server refuses the list without a token.
+  const listed = !onScreen() || (await overlayGrant.usable());
+  const overlays = listed ? toOverlays(await tilesJson<TileMap[]>('/maps')) : [];
+  // The answer is stored: not after the link's data was deleted.
+  if (overlayGrant.key() !== grant) throw new Error('The overlays were sent anew.');
   // A local cache may still list an older version, which must not cost the
-  // user the downloaded current one.
-  if (!onCache()) {
-    void pruneOverlayCaches(new Map(overlays.map((o) => [o.id, o.version]))).catch(() => {});
+  // user the downloaded current one. A screen downloads none.
+  if (onScreen() ? overlayGrant.key() !== null : !onCache()) {
+    const current = new Map(overlays.map((o) => [o.id, o.version]));
+    void pruneOverlayCaches(current, onScreen()).catch(() => {});
   }
   return { enabled: true, overlays };
 }
 
-// Read from the tile server once per page load.
+// Read from the tile server once per page load, on a screen again with each
+// new token.
 export function useOverlays() {
   useServiceUrlsVersion();
-  const { data, error } = useResource<Overlays>(overlaysKey(), fetchOverlays);
+  const grant = useOverlayGrant();
+  const { data, error } = useResource<Overlays>(overlaysKey(grant), fetchOverlays, {
+    // A screen without a link stores nothing.
+    persist: !onScreen() || grant !== null,
+  });
   return { overlays: data, error };
 }
 
 export type OverlayVersion = Pick<Overlay, 'id' | 'version'>;
 
-const versionPath = (o: OverlayVersion) =>
-  `/maps/${encodeURIComponent(o.id)}/version/${encodeURIComponent(o.version)}`;
+// The query names the service worker's cache (mapCaches.ts).
+const filePath = (o: OverlayVersion, file: string) =>
+  `/maps/${encodeURIComponent(o.id)}/version/${encodeURIComponent(o.version)}/${file}` +
+  (onScreen() ? `?${screenOverlayQuery}` : '');
 
 // A file of the version (a tile, bounds, index.json); null without a tile
 // server.
-export const overlayFileUrl = (o: OverlayVersion, file: string) =>
-  tilesUrl(`${versionPath(o)}/${file}`);
+export const overlayFileUrl = (o: OverlayVersion, file: string) => tilesUrl(filePath(o, file));
 
 // MapLibre requests the tiles itself; Map's transformRequest adds the
 // credentials.
@@ -188,7 +207,7 @@ type TileBounds = {
 };
 
 export const fetchOverlayBounds = async (o: OverlayVersion): Promise<OverlayBounds> => {
-  const b = await tilesJson<TileBounds>(`${versionPath(o)}/bounds`);
+  const b = await tilesJson<TileBounds>(filePath(o, 'bounds'));
   return {
     west: b.west,
     south: b.south,

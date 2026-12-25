@@ -26,6 +26,9 @@ interface BaseWidget {
   windowOnly?: boolean;
   // Left out of the widget picker only; layouts that hold it still show it.
   hiddenInPicker?: boolean;
+  // Works on a screen (/screen), which cannot change anything or open windows;
+  // others show a notice there.
+  screen?: boolean;
   // Non-admins see a notice instead, so the widget never calls the API.
   adminOnly?: boolean;
   // Callers without this API permission (session.ts hasPermission) see a

@@ -1,6 +1,7 @@
 import { type DBSchema, type IDBPDatabase, openDB, type StoreNames } from 'idb';
 import type { AuthConfig, Principal } from './auth';
 import { deleteOverlayCaches } from './mapCaches';
+import { onScreen } from './screenMode';
 import type { SketchOp } from './sketches';
 
 // What the app last loaded, so it can still be read while the API cannot be
@@ -142,9 +143,12 @@ function createSketches(d: IDBPDatabase<OfflineDB>) {
   d.createObjectStore('sketch_pending');
 }
 
+// A screen's data is not the user's, who may be signed in in another tab.
+const databaseName = () => (onScreen() ? 'universam-offline-screen' : 'universam-offline');
+
 // Null where IndexedDB is blocked (some private windows): no offline data.
 function open(): Promise<IDBPDatabase<OfflineDB> | null> {
-  db ??= openDB<OfflineDB>('universam-offline', 8, {
+  db ??= openDB<OfflineDB>(databaseName(), 8, {
     upgrade(d, oldVersion, _newVersion, tx) {
       if (oldVersion >= 2) {
         // Version 2 synced missions whole. Its record would clear the store
@@ -470,7 +474,7 @@ export async function clearOffline(): Promise<void> {
   });
   // The overlays are the user's; the basemaps stay for the next one.
   try {
-    await deleteOverlayCaches();
+    await deleteOverlayCaches(onScreen());
   } catch {
     // Cache Storage refused, as in some private windows.
   }

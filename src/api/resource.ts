@@ -150,7 +150,11 @@ export function createResourceCache({ persist = false } = {}): ResourceCache {
     }
   };
 
-  return { subscribe, state: (path) => entry(path).state, load, put, reloadShown };
+  // Creates no entry: it would be one that persists, before subscribe says
+  // whether the path may be stored.
+  const state = (path: string) => entries.get(path)?.state ?? initial;
+
+  return { subscribe, state, load, put, reloadShown };
 }
 
 export const ResourceCacheContext = createContext<ResourceCache | null>(null);

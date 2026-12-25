@@ -1,4 +1,4 @@
-import { useReadOnly } from '@/api/connectivity';
+import { useCloudUnavailable, useReadOnly } from '@/api/connectivity';
 import { usePatients, patientsUnavailable } from '@/api/patients';
 import { useHasPermission } from '@/app/session';
 import { FormError, sectionStack } from '@/components/form';
@@ -20,9 +20,10 @@ import { EmptyState, NoMission } from '../shared/WidgetStates';
 function MissionPatients() {
   const { mission } = useSelectedMission();
   const readOnly = useReadOnly();
+  const unavailable = useCloudUnavailable();
   const canEdit = useHasPermission('patients.edit') && !readOnly;
   const open = mission !== null && mission.status !== 'closed';
-  const list = usePatients(mission && !readOnly ? { mission: mission.id, closed: true } : null);
+  const list = usePatients(mission && !unavailable ? { mission: mission.id, closed: true } : null);
   const { openWidget } = useWidgetWindows();
   const menu = usePatientRowMenu();
 
@@ -43,7 +44,7 @@ function MissionPatients() {
     </WidgetActionBar>
   );
 
-  if (readOnly) {
+  if (unavailable) {
     return <EmptyState>{patientsUnavailable}</EmptyState>;
   }
   if (mission === null) {

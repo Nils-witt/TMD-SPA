@@ -13,6 +13,7 @@ import type { Widget } from './widget';
 const ExampleWidget = lazy(() => import('./Example/Example.tsx'));
 const UserFunctionsWidget = lazy(() => import('./UserFunctions/UserFunctions.tsx'));
 const SessionsWidget = lazy(() => import('./Sessions/Sessions.tsx'));
+const ScreensWidget = lazy(() => import('./Screens/Screens.tsx'));
 const MissionsListWidget = lazy(() => import('./MissionsList/MissionsList.tsx'));
 const MissionArchiveWidget = lazy(() => import('./MissionArchive/MissionArchive.tsx'));
 const MissionDetailsWidget = lazy(() => import('./MissionDetails/MissionDetails.tsx'));
@@ -94,6 +95,7 @@ const Example: Widget = {
 const MissionsList: Widget = {
   id: 'MissionsList',
   name: 'Missions',
+  screen: true,
   category: 'missions',
   permission: 'missions.view',
   description: 'The active missions, to pick the one to work on.',
@@ -165,6 +167,7 @@ const MissionArchive: Widget = {
 const MissionDetails: Widget = {
   id: 'MissionDetails',
   name: 'Mission',
+  screen: true,
   category: 'missions',
   permission: 'missions.view',
   description: 'Shows and edits the selected mission, or creates a new one.',
@@ -184,6 +187,7 @@ const MissionDetails: Widget = {
 const ActiveMissions: Widget = {
   id: 'ActiveMissions',
   name: 'Active missions',
+  screen: true,
   category: 'missions',
   permission: 'missions.view',
   description: 'How many missions were active within recent time frames.',
@@ -222,6 +226,7 @@ const ActiveMissions: Widget = {
 const Logbook: Widget = {
   id: 'Logbook',
   name: 'Logbook',
+  screen: true,
   category: 'logbook',
   permission: 'missions.view',
   description: 'The logbook of the selected mission.',
@@ -264,6 +269,7 @@ const LogbookForm: Widget = {
 const FileList: Widget = {
   id: 'FileList',
   name: 'Files',
+  screen: true,
   category: 'files',
   permission: 'missions.view',
   description: 'The files attached to the selected mission’s logbook.',
@@ -372,6 +378,7 @@ const PdfViewer: Widget = {
 const MapView: Widget = {
   id: 'Map',
   name: 'Map',
+  screen: true,
   category: 'map',
   description:
     'Missions and units on a map; click a mission, or a unit on one, to select it. Units with an inaccurate position are marked; a click shows the area they may be in.',
@@ -474,6 +481,7 @@ const Storage: Widget = {
 const UnitStatus: Widget = {
   id: 'UnitStatus',
   name: 'Unit status',
+  screen: true,
   category: 'general',
   permission: 'units.view',
   description: 'The latest FMS status changes of the units, live from the units server.',
@@ -511,6 +519,7 @@ const UnitStatus: Widget = {
 const MissionUnits: Widget = {
   id: 'MissionUnits',
   name: 'Units in mission',
+  screen: true,
   category: 'missions',
   permission: 'missions.view',
   description: 'The units assigned to the selected mission, with their live FMS status.',
@@ -551,6 +560,7 @@ const ProposedUnits: Widget = {
 const Tasks: Widget = {
   id: 'Tasks',
   name: 'Tasks',
+  screen: true,
   category: 'missions',
   permission: 'missions.view',
   description:
@@ -569,6 +579,7 @@ const Tasks: Widget = {
 const MissionPatients: Widget = {
   id: 'MissionPatients',
   name: 'Patients in mission',
+  screen: true,
   category: 'missions',
   description: 'The patients of the selected mission: create, link, edit and delete them.',
   consumes: ['selection'],
@@ -587,6 +598,7 @@ const MissionPatients: Widget = {
 const Messages: Widget = {
   id: 'Messages',
   name: 'Messages',
+  screen: true,
   category: 'general',
   description: 'The chat of the scope: inbox, sent and all messages, acknowledge, tag and send.',
   permission: 'messages.view',
@@ -697,6 +709,7 @@ const PatientHistory: Widget = {
 const UhsPatients: Widget = {
   id: 'UhsPatients',
   name: 'Patients in UHS',
+  screen: true,
   category: 'missions',
   description: 'The patients currently in one UHS of the scope, by arrival.',
   permission: 'patients.view',
@@ -714,6 +727,7 @@ const UhsPatients: Widget = {
 const UhsStatistics: Widget = {
   id: 'UhsStatistics',
   name: 'UHS Statistics',
+  screen: true,
   category: 'missions',
   description: "Occupancy, triage, medical categories and throughput of the scope's UHS.",
   permission: 'patients.view',
@@ -740,6 +754,7 @@ const UhsStatistics: Widget = {
 const Patients: Widget = {
   id: 'Patients',
   name: 'Patients',
+  screen: true,
   category: 'missions',
   description: 'Searches every patient by name and event and edits them with their missions.',
   permission: 'patients.view',
@@ -956,6 +971,21 @@ const Sessions: Widget = {
   description: 'Who works as which function in which scope, with End to end a session.',
   defaultWidth: 80,
   Component: SessionsWidget,
+};
+
+// Links the displays at /screen to the session's scope and sends them what to
+// show.
+const Screens: Widget = {
+  ...adminWidget,
+  category: 'general',
+  adminOnly: false,
+  permission: 'screens.control',
+  id: 'Screens',
+  name: 'Screens',
+  description:
+    'The displays showing /screen: link one to this scope for a time and send it a layout, a mission or a map view.',
+  defaultWidth: 80,
+  Component: ScreensWidget,
 };
 
 const Tokens: Widget = {
@@ -1236,6 +1266,7 @@ export const widgets: Record<string, Widget> = Object.fromEntries(
     Permissions,
     UserFunctions,
     Sessions,
+    Screens,
     Tokens,
     AuditLog,
     BackupStatus,

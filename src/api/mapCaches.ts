@@ -14,22 +14,35 @@ const tilesServer = 'tiles';
 const overlayPrefix = `${tilesServer}_`;
 const basemapPrefix = 'basemap_';
 
+// A screen's overlays (/screen) are those an operator sent it, not the
+// signed-in user's of the same browser: they have caches of their own, so
+// neither clears the other's. The service worker knows them by this query.
+const screenPrefix = `screen_${overlayPrefix}`;
+const screenParam = 'screen';
+export const screenOverlayQuery = `${screenParam}=1`;
+
 // The single cache every map request went to before.
 export const legacyMapTilesCache = 'map-tiles';
 
-export const overlayCacheName = (mapId: string, version: string) =>
-  `${overlayPrefix}${mapId}_${version}`;
+const prefixOf = (screen: boolean) => (screen ? screenPrefix : overlayPrefix);
+
+export const overlayCacheName = (mapId: string, version: string, screen = false) =>
+  `${prefixOf(screen)}${mapId}_${version}`;
 
 export const basemapCacheName = (host: string) => `${basemapPrefix}${host}`;
 
-export const isOverlayCache = (name: string) => name.startsWith(overlayPrefix);
+export const isOverlayCache = (name: string, screen = false) => name.startsWith(prefixOf(screen));
 
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const overlayCacheRe = new RegExp(`^${overlayPrefix}(${uuid})_(\\d+)$`, 'i');
+const overlayCacheRe = new RegExp(`^(${uuid})_(\\d+)$`, 'i');
 
 // The map and version an overlay cache holds; null for any other cache.
-export function parseOverlayCacheName(name: string): { mapId: string; version: string } | null {
-  const [, mapId, version] = overlayCacheRe.exec(name) ?? [];
+export function parseOverlayCacheName(
+  name: string,
+  screen = false,
+): { mapId: string; version: string } | null {
+  if (!isOverlayCache(name, screen)) return null;
+  const [, mapId, version] = overlayCacheRe.exec(name.slice(prefixOf(screen).length)) ?? [];
   return mapId && version ? { mapId, version } : null;
 }
 
@@ -41,8 +54,9 @@ const overlayFileRe = new RegExp(`/maps/(${uuid})/version/(\\d+)/[^?#]+$`, 'i');
 // The cache a request for url belongs to, if it is a file of a numbered
 // tile server map version.
 export function overlayCacheOf(url: string): string | null {
-  const [, mapId, version] = overlayFileRe.exec(new URL(url).pathname) ?? [];
-  return mapId && version ? overlayCacheName(mapId, version) : null;
+  const { pathname, searchParams } = new URL(url);
+  const [, mapId, version] = overlayFileRe.exec(pathname) ?? [];
+  return mapId && version ? overlayCacheName(mapId, version, searchParams.has(screenParam)) : null;
 }
 
 // The overlay caches of versions that are no longer shown: of maps missing
@@ -50,12 +64,13 @@ export function overlayCacheOf(url: string): string | null {
 export function staleOverlayCaches(
   names: readonly string[],
   current: ReadonlyMap<string, string>,
+  screen = false,
 ): string[] {
   return names.filter((name) => {
-    const parsed = parseOverlayCacheName(name);
+    const parsed = parseOverlayCacheName(name, screen);
     if (parsed) return current.get(parsed.mapId) !== parsed.version;
     // An overlay cache this version cannot read is of no use either.
-    return isOverlayCache(name);
+    return isOverlayCache(name, screen);
   });
 }
 
@@ -69,10 +84,12 @@ async function deleteCaches(pick: (names: string[]) => string[]): Promise<void> 
 }
 
 // Drops the cached versions the list of maps no longer shows.
-export const pruneOverlayCaches = (current: ReadonlyMap<string, string>) =>
-  deleteCaches((names) => staleOverlayCaches(names, current));
+export const pruneOverlayCaches = (current: ReadonlyMap<string, string>, screen = false) =>
+  deleteCaches((names) => staleOverlayCaches(names, current, screen));
 
 // On sign-out and a 401: the overlays are behind the user's token, the
-// basemaps are not.
-export const deleteOverlayCaches = () =>
-  deleteCaches((names) => names.filter((n) => isOverlayCache(n) || n === legacyMapTilesCache));
+// basemaps are not. A screen's when its link ends.
+export const deleteOverlayCaches = (screen = false) =>
+  deleteCaches((names) =>
+    names.filter((n) => isOverlayCache(n, screen) || (!screen && n === legacyMapTilesCache)),
+  );

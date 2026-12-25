@@ -4,6 +4,7 @@ import {
   overlayCacheName,
   overlayCacheOf,
   parseOverlayCacheName,
+  screenOverlayQuery,
   staleOverlayCaches,
 } from './mapCaches';
 
@@ -39,6 +40,24 @@ describe('overlayCacheOf', () => {
     expect(overlayCacheOf(`https://tiles.example/maps/${a}/version/current/4/5/6.png`)).toBeNull();
     expect(overlayCacheOf('https://tiles.example/maps')).toBeNull();
     expect(overlayCacheOf('https://tile.openstreetmap.org/4/5/6.png')).toBeNull();
+  });
+});
+
+describe('the caches of a screen', () => {
+  const url = `https://tiles.example/maps/${a}/version/3/4/5/6.png`;
+  const own = `screen_tiles_${a}_3`;
+
+  it("are apart from the user's", () => {
+    expect(overlayCacheOf(`${url}?${screenOverlayQuery}`)).toBe(own);
+    expect(overlayCacheOf(url)).toBe(`tiles_${a}_3`);
+    expect(parseOverlayCacheName(own)).toBeNull();
+    expect(parseOverlayCacheName(own, true)).toEqual({ mapId: a, version: '3' });
+  });
+
+  it('are pruned apart too', () => {
+    const names = [own, `tiles_${a}_3`];
+    expect(staleOverlayCaches(names, new Map())).toEqual([`tiles_${a}_3`]);
+    expect(staleOverlayCaches(names, new Map(), true)).toEqual([own]);
   });
 });
 

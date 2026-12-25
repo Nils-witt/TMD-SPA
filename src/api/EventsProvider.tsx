@@ -18,6 +18,7 @@ import {
 } from './events';
 import { useReplica } from './replica';
 import { useResourceCache } from './resource';
+import { onScreen } from './screenMode';
 
 const minRetryDelay = 1000;
 const maxRetryDelay = 30_000;
@@ -87,6 +88,8 @@ function EventsProvider({ mode, children }: { mode: AuthMode; children: ReactNod
         if (ws !== socket || stopped) return;
         if (e.code === sessionEndedCode) {
           window.dispatchEvent(new CustomEvent(sessionEndedEvent, { detail: e.reason || 'ended' }));
+          // Unlinked, a screen goes on listening for its next link.
+          if (onScreen()) retry = setTimeout(connect, minRetryDelay);
           return;
         }
         closedBefore = true;

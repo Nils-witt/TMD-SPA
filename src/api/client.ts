@@ -5,9 +5,11 @@ import {
   readOnlyMessage,
   reportNetworkError,
   reportRequestOk,
+  screenMessage,
 } from './connectivity';
 import { getContent, putContent } from './offlineStore';
 import { openEdits } from './openEdits';
+import { onScreen } from './screenMode';
 
 const trimSlashes = (url: string) => url.replace(/\/+$/, '');
 
@@ -202,8 +204,9 @@ export function setTilesBaseUrls(oidc?: string, mtls?: string) {
 }
 
 // The address-serv URL of path for the session's target, null when none is
-// configured.
-export const addressUrl = (path: string, t: ApiTarget = target) => serviceUrl('address', path, t);
+// configured, and on a screen, whose credential address-serv does not know.
+export const addressUrl = (path: string, t: ApiTarget = target) =>
+  onScreen() ? null : serviceUrl('address', path, t);
 
 // The tile server URL of path for the session's target, null when none is
 // configured.
@@ -272,16 +275,33 @@ export function accessTokenRenewed() {
   tokenListeners.forEach((l) => l());
 }
 
+// The token for the other services, and its renewal. A user's is their access
+// token; a screen's credential is for the API only, so there it is another
+// one (overlayGrant.ts) or none.
+type ServiceToken = { current: () => string | null; refresh: () => Promise<void> };
+
+let serviceToken: ServiceToken | null = null;
+
+export function setServiceToken(t: ServiceToken) {
+  serviceToken = t;
+}
+
+const noServiceToken: ServiceToken = { current: () => null, refresh: () => Promise.resolve() };
+
+const tokenForServices = (): ServiceToken =>
+  serviceToken ??
+  (onScreen() ? noServiceToken : { current: () => accessToken(), refresh: () => refreshToken() });
+
 // For requests the app does not make through request(), such as the map's
-// tile loads: the token, if the session has one.
+// tile loads: the token, if there is one.
 export function authHeaders(): Record<string, string> {
-  const token = accessToken();
+  const token = tokenForServices().current();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 // authHeaders, after renewing an expired token as request() does.
 export async function freshAuthHeaders(): Promise<Record<string, string>> {
-  await refreshToken();
+  await tokenForServices().refresh();
   return authHeaders();
 }
 
@@ -330,9 +350,20 @@ const withTimeout = (signals: (AbortSignal | null | undefined)[], ms: number) =>
     ...(ms > 0 ? [AbortSignal.timeout(ms)] : []),
   ]);
 
-// Every instance has its own sessions, so these are the changes a read-only
-// cache takes.
-const isSessionPath = (path: string) => /^\/api\/v1\/sessions(\/|$)/.test(path);
+// Every instance has its own sessions and screens, so these are the changes a
+// read-only cache takes.
+const isInstancePath = (path: string) => /^\/api\/v1\/(sessions|screens)(\/|$)/.test(path);
+
+export const screenRegisterPath = '/api/v1/screens/register';
+
+// Why a change is refused here, null if it may be sent. The UI disables
+// changes; this catches any it missed.
+function refusal(path: string): string | null {
+  // A screen's only change, also what it retries while the API is away.
+  if (onScreen()) return path === screenRegisterPath ? null : screenMessage;
+  if (offline()) return offlineMessage;
+  return onCache() && !isInstancePath(path) ? readOnlyMessage : null;
+}
 
 async function send(
   path: string,
@@ -342,13 +373,8 @@ async function send(
   // A FormData body sets its own multipart content type, with the boundary.
   const json = init?.body !== undefined && !(init.body instanceof FormData);
   const method = (init?.method ?? 'GET').toUpperCase();
-  // The UI disables changes while offline; this catches any it missed.
-  if (method !== 'GET' && method !== 'HEAD' && offline()) {
-    throw new ApiError(0, offlineMessage);
-  }
-  if (method !== 'GET' && method !== 'HEAD' && onCache() && !isSessionPath(path)) {
-    throw new ApiError(0, readOnlyMessage);
-  }
+  const refused = method === 'GET' || method === 'HEAD' ? null : refusal(path);
+  if (refused !== null) throw new ApiError(0, refused);
   // Taken before the token renewal: a switch meanwhile ends this request.
   const switched = instanceRequests.signal;
   if (!anonymous) await refreshToken();

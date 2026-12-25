@@ -34,6 +34,7 @@ import ResponsiveShell from '@/responsive/ResponsiveShell';
 import { formatDocumentTitle } from './pageTitle';
 import { SessionContext } from './session';
 import { SessionPage } from './SessionPicker';
+import { useSignedInLock } from './signedInLock';
 import Shell from './Shell';
 import ViewGuard from './ViewGuard';
 import UpdatePrompt from './update/UpdatePrompt';
@@ -164,6 +165,7 @@ function Session() {
   const offlineNow = useOffline();
 
   useEffect(() => setInstanceSession(signedIn), [signedIn]);
+  useSignedInLock(signedIn);
 
   // Another instance (the cloud, a local cache): everything below starts over
   // there, in the same function and scope.

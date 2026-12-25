@@ -111,16 +111,19 @@ function Dashboard() {
 
 // Measures its area to resolve percentage and "fill" sizes, and lays the
 // widgets out again on resize.
-function WidgetDashboard({
+export function WidgetDashboard({
   layoutId,
   monitorId,
   items,
   editing,
+  fullWindow = false,
 }: {
   layoutId: string;
   monitorId: string;
   items: LayoutItem[];
   editing: boolean;
+  // Without a menu bar above it (/screen).
+  fullWindow?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [area, setArea] = useState<Area | null>(null);
@@ -149,7 +152,10 @@ function WidgetDashboard({
 
   return (
     <>
-      <div className={`${styles.dashboard}${editing ? ` ${styles.editing}` : ''}`} ref={ref}>
+      <div
+        className={`${styles.dashboard}${editing ? ` ${styles.editing}` : ''}${fullWindow ? ` ${styles.fullWindow}` : ''}`}
+        ref={ref}
+      >
         {area &&
           boxes.map((box, i) => {
             // boxes and ids are made from items, one per item.

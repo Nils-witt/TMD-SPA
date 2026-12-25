@@ -13,12 +13,16 @@ import {
   parseInstanceStatus,
 } from './instances';
 import { openEdits } from './openEdits';
+import { onScreen } from './screenMode';
 import { setSessionInstance } from './sessions';
 
 // Which instance (instances.ts) the app uses. By default the cloud, and a
 // local cache while the cloud does not answer; the user can pin one instead.
 // The pin holds for the browser, the automatic choice for the tab: another
 // tab may still have a form open.
+//
+// A screen (/screen) stays where it was put: its link exists at that instance
+// only. It has a pin of its own, and none means config.json's instance.
 
 // How long the cloud must not answer before a cache takes over, and how long
 // it must answer again before the app returns: a flaky link would otherwise
@@ -92,7 +96,7 @@ type State = {
 };
 
 const listKey = 'universam.instances';
-const pinKey = 'universam.instancePin';
+const pinKey = () => (onScreen() ? 'universam.screen.instancePin' : 'universam.instancePin');
 const activeKey = 'universam.instance';
 
 type StoredList = { entries: InstanceEntry[]; home: InstanceStatus | null };
@@ -170,7 +174,7 @@ function apply(active: Instance) {
 function switchTo(id: string) {
   const next = state.instances.find((i) => i.id === id);
   if (!next || next.id === state.active.id) return;
-  writeItem(perTab, activeKey, next.id);
+  if (!onScreen()) writeItem(perTab, activeKey, next.id);
   apply(next);
   abortInstanceRequests();
   resetConnectivity();
@@ -220,17 +224,19 @@ export const updateInstances = (entries: readonly InstanceEntry[]) =>
 // Before the first request, once config.json is loaded.
 export function initInstances() {
   stored = parse<StoredList>(readItem(local, listKey)) ?? stored;
-  const pinned = readItem(local, pinKey);
+  const pinned = readItem(local, pinKey());
   const instances = buildInstances(stored.entries, stored.home);
   const pick = (id: string | null) => instances.find((i) => i.id === id);
-  const active = pick(pinned) ?? pick(readItem(perTab, activeKey)) ?? instances[0];
+  const last = onScreen() ? homeId : readItem(perTab, activeKey);
+  const active = pick(pinned) ?? pick(last) ?? instances[0];
   apply(active);
   setState({ instances, active, pinned });
   if (active.id === homeId) void checkInstances([active]);
 
   window.addEventListener('storage', (e) => {
-    if (e.key === pinKey) {
+    if (e.key === pinKey()) {
       setState({ pinned: e.newValue });
+      if (onScreen()) switchTo(e.newValue ?? homeId);
       void check();
     } else if (e.key === listKey) {
       stored = parse<StoredList>(e.newValue) ?? { entries: [], home: null };
@@ -305,6 +311,11 @@ async function check() {
   checking = true;
   try {
     const { active } = state;
+    if (onScreen()) {
+      // Only for the age of a cache's data.
+      if (active.kind === 'cache') await checkInstances([active]);
+      return;
+    }
     // The requests and the event stream already tell that the cloud answers.
     const fine = active.kind === 'cloud' && signedIn && !offline();
     if (!fine) await checkInstances();
@@ -337,7 +348,7 @@ function holdBack(id: string, pinned: string | null): Waiting['reason'] | null {
 // The user's choice: an instance to stay at, or null for the automatic one,
 // which goes back to the cloud at once if it answers.
 export async function pinInstance(id: string | null): Promise<void> {
-  writeItem(local, pinKey, id);
+  writeItem(local, pinKey(), id);
   setState({ pinned: id, waiting: null });
   if (id !== null) {
     switchTo(id);

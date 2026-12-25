@@ -1,6 +1,7 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { type SketchTimelinePoint, useSketchTimelinePoint } from '@/api/sketches';
+import { onScreen } from '@/api/screenMode';
 import Alert from '@/components/Alert';
 import SymbolIcon from '@/components/symbols/SymbolIcon';
 import { useSelectedScope } from '@/data/selectedScope';
@@ -42,7 +43,9 @@ export default function SketchOverlay({
 }) {
   const sketch = useSketch();
   const [storedMode, setMode] = useWidgetState<Mode>('sketchMode', 'view', parseMode);
-  const mode = storedMode === 'edit' && !editable ? 'view' : storedMode;
+  // A screen shows the sketch as it is now, without the tools.
+  const screen = onScreen();
+  const mode = screen || (storedMode === 'edit' && !editable) ? 'view' : storedMode;
   const [pointId, setPointId] = useState<string | null>(null);
   const [pastAt, setPastAt] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -111,29 +114,31 @@ export default function SketchOverlay({
 
   return (
     <>
-      <div className={styles.modes} role="toolbar" aria-label="Sketch">
-        {modeButton('view', 'map', 'View sketch')}
-        {editable &&
-          modeButton(
-            'edit',
-            'edit',
-            'Edit sketch',
-            !sketch.canEdit && mode !== 'edit',
-            sketch.canEdit ? undefined : `Edit sketch: ${sketch.editHint ?? 'not allowed'}`,
+      {!screen && (
+        <div className={styles.modes} role="toolbar" aria-label="Sketch">
+          {modeButton('view', 'map', 'View sketch')}
+          {editable &&
+            modeButton(
+              'edit',
+              'edit',
+              'Edit sketch',
+              !sketch.canEdit && mode !== 'edit',
+              sketch.canEdit ? undefined : `Edit sketch: ${sketch.editHint ?? 'not allowed'}`,
+            )}
+          {modeButton('timeline', 'schedule', 'Timeline')}
+          {hiddenCount > 0 && (
+            <button
+              type="button"
+              className={styles.iconButton}
+              title="Show every hidden shape and group"
+              onClick={showAll}
+            >
+              <SymbolIcon name="visibility" />
+              {hiddenCount} hidden
+            </button>
           )}
-        {modeButton('timeline', 'schedule', 'Timeline')}
-        {hiddenCount > 0 && (
-          <button
-            type="button"
-            className={styles.iconButton}
-            title="Show every hidden shape and group"
-            onClick={showAll}
-          >
-            <SymbolIcon name="visibility" />
-            {hiddenCount} hidden
-          </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {(sketch.error || sketch.loadError) && (
         <div
@@ -169,16 +174,18 @@ export default function SketchOverlay({
         </Suspense>
       )}
 
-      <ShapePanel
-        map={map}
-        view={shown}
-        foreign={foreign}
-        hidden={shownHidden}
-        onToggleHidden={toggle}
-        selectedId={selectedId}
-        onSelect={setSelectedId}
-        edits={editing && sketch.canEdit ? sketch : null}
-      />
+      {!screen && (
+        <ShapePanel
+          map={map}
+          view={shown}
+          foreign={foreign}
+          hidden={shownHidden}
+          onToggleHidden={toggle}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          edits={editing && sketch.canEdit ? sketch : null}
+        />
+      )}
     </>
   );
 }

@@ -17,7 +17,7 @@ own requirements, described in their repositories.
   `immutable`. A proxy or CDN that caches `index.html`, `sw.js` or
   `config.json` keeps users on an old build or the wrong API.
 - **Pass every path to the container.** nginx falls back to `index.html` for
-  the client-side routes (`/m/...`, `/callback`, ...); don't answer unknown
+  the client-side routes (`/m/...`, `/screen`, `/callback`, ...); don't answer unknown
   paths with a 404 at the proxy.
 - **Keep the security headers** the image sets (`X-Content-Type-Options`,
   `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, the CSP and the
@@ -32,6 +32,11 @@ own requirements, described in their repositories.
 - Use `GET /health` as the health check (the image's own `HEALTHCHECK` does).
 - Serve the app on its own origin, not under a path prefix: the app, its
   service worker and the redirect URI assume `/`.
+
+- Leave `/screen` ([Screens](../user/screens.md)) reachable where the displays
+  are. It needs no sign-in, so a proxy that asks for a login or a client
+  certificate has to exempt it for them, with the static files and the API it
+  calls.
 
 ## Rate limiting
 
