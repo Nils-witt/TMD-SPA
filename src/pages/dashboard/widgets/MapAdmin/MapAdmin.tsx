@@ -30,7 +30,7 @@ function MapAdminWidget() {
         </span>
       </SectionText>
       <DefaultStyle />
-      <OverlayList field="default_overlays" legend="Overlays on by default" />
+      <OverlayList field="default_overlays" legend="Overlays on by default" wmtsLayers />
       <OverlayList
         field="proposed_downloads"
         legend="Overlays proposed for download"
@@ -106,16 +106,18 @@ type OverlayListProps = {
   field: keyof MapSettingsInput;
   legend: string;
   hint?: string;
+  wmtsLayers?: boolean;
 };
 
 // One list of the map settings, saved on its own with a patch naming only it.
-function OverlayList({ field, legend, hint }: OverlayListProps) {
+function OverlayList({ field, legend, hint, wmtsLayers }: OverlayListProps) {
   const { settings, error } = useMapSettings();
   const cache = useResourceCache();
   return (
     <OverlayListForm
       legend={legend}
       hint={hint}
+      wmtsLayers={wmtsLayers}
       stored={settings ? (settings[field] ?? []) : undefined}
       loadError={error}
       save={async (ids) => cache.put(mapSettingsPath, await mapSettingsApi.patch({ [field]: ids }))}

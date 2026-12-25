@@ -5,7 +5,6 @@ import {
   Marker,
   NavigationControl,
   type RequestTransformFunction,
-  type RasterTileSource,
   setWorkerUrl,
 } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -25,6 +24,8 @@ import {
   useOverlays,
   useScopeMapView,
 } from '@/api/maps';
+import { mapLibreTiles, padZoom } from '@/api/wmts';
+import { useWmtsLayers, type WmtsLayer } from '@/api/wmtsLayers';
 import Alert from '@/components/Alert';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { FieldRow, SectionText } from '@/components/form';
@@ -68,7 +69,7 @@ const longPressMs = 500;
 // or behind the mTLS proxy the client certificate (hence credentials). Nothing
 // else gets them: the styles and basemap tiles are other origins.
 const transformRequest: RequestTransformFunction = (url) => {
-  if (!isTileServerUrl(url)) return { url };
+  if (!isTileServerUrl(url)) return { url: padZoom(url) };
   if (apiTarget() === 'mtls') return { url, credentials: 'include' };
   // MapLibre's default credentials (same-origin) send no cookies there.
   return { url, headers: authHeaders() };
@@ -290,53 +291,79 @@ const overlaySourceId = (id: string) => `overlay-${id}`;
 // The bounds of the version they were read for, whose tiles the map shows.
 type VersionBounds = OverlayBounds & { version: string };
 
+// What MapLibre loads an overlay's tiles from.
+type OverlaySource = {
+  tiles: [string];
+  tileSize: number;
+  bounds: [number, number, number, number];
+  minzoom: number;
+  maxzoom: number;
+};
+
+// By overlay ID: the tile server's overlays whose bounds are known, and the
+// WMTS layers.
+function overlaySources(
+  bounds: Readonly<Record<string, VersionBounds>>,
+  wmtsLayers: readonly WmtsLayer[],
+): ReadonlyMap<string, OverlaySource> {
+  const sources = new Map<string, OverlaySource>();
+  const add = (id: string, tiles: string, tileSize: number, b: OverlayBounds) =>
+    sources.set(id, {
+      tiles: [tiles],
+      tileSize,
+      bounds: [b.west, b.south, b.east, b.north],
+      minzoom: b.min_zoom,
+      maxzoom: b.max_zoom,
+    });
+  for (const [id, b] of Object.entries(bounds)) {
+    const tiles = overlayTileUrl({ id, version: b.version });
+    if (tiles !== null) add(id, tiles, 256, b);
+  }
+  for (const l of wmtsLayers) {
+    add(l.id, mapLibreTiles(l.tile_url), l.tile_size, {
+      ...l.bounds,
+      min_zoom: l.min_zoom,
+      max_zoom: l.max_zoom,
+    });
+  }
+  return sources;
+}
+
 // Overlays are drawn above the style's layers, in the order turned on; the
-// mission markers stay above them. Overlays whose bounds are not known yet are
-// skipped.
+// mission markers stay above them. Overlays without a source (yet, or any
+// more) are not shown. applied remembers what was added, by overlay ID.
 function applyOverlays(
   m: MapLibreMap,
   state: Readonly<Record<string, OverlayState>>,
-  bounds: Readonly<Record<string, VersionBounds>>,
+  sources: ReadonlyMap<string, OverlaySource>,
+  applied: Map<string, string>,
 ) {
   // One no longer in the state (a screen's next map view) is off.
-  const gone = Object.keys(bounds)
-    .filter((id) => !(id in state))
-    .map((id) => [id, defaultOverlayState] as const);
-  for (const [id, s] of [...Object.entries(state), ...gone]) {
+  for (const id of new Set([...Object.keys(state), ...applied.keys()])) {
     const key = overlaySourceId(id);
-    const b = bounds[id];
-    const tiles = b ? overlayTileUrl({ id, version: b.version }) : null;
-    // A new version has other tiles: the source is added again for it.
-    const source = m.getSource<RasterTileSource>(key);
-    if (source && source.tiles?.[0] !== tiles) {
-      if (m.getLayer(key)) m.removeLayer(key);
-      m.removeSource(key);
-    }
-    if (s.on && b && tiles !== null) {
-      if (!m.getSource(key)) {
-        m.addSource(key, {
-          type: 'raster',
-          tiles: [tiles],
-          tileSize: 256,
-          bounds: [b.west, b.south, b.east, b.north],
-          minzoom: b.min_zoom,
-          maxzoom: b.max_zoom,
-        });
-      }
-      if (!m.getLayer(key)) {
-        // Below a unit's link and accuracy circle, if they are shown.
-        const before = m.getLayer(unitLinkId)
-          ? unitLinkId
-          : m.getLayer(accuracyFillId)
-            ? accuracyFillId
-            : firstSketchLayer(m);
-        m.addLayer({ id: key, type: 'raster', source: key }, before);
-      }
-      m.setPaintProperty(key, 'raster-opacity', s.opacity);
-    } else {
+    const s = state[id] ?? defaultOverlayState;
+    const source = s.on ? sources.get(id) : undefined;
+    // A new version, or a changed layer, has other tiles: its source is added
+    // again.
+    const wanted = source && JSON.stringify(source);
+    if (wanted === undefined || applied.get(id) !== wanted) {
       if (m.getLayer(key)) m.removeLayer(key);
       if (m.getSource(key)) m.removeSource(key);
+      applied.delete(id);
     }
+    if (!source || wanted === undefined) continue;
+    if (!m.getSource(key)) m.addSource(key, { type: 'raster', ...source });
+    applied.set(id, wanted);
+    if (!m.getLayer(key)) {
+      // Below a unit's link and accuracy circle, if they are shown.
+      const before = m.getLayer(unitLinkId)
+        ? unitLinkId
+        : m.getLayer(accuracyFillId)
+          ? accuracyFillId
+          : firstSketchLayer(m);
+      m.addLayer({ id: key, type: 'raster', source: key }, before);
+    }
+    m.setPaintProperty(key, 'raster-opacity', s.opacity);
   }
 }
 
@@ -349,6 +376,7 @@ const parseStyleId = (v: unknown) => (typeof v === 'string' ? v : undefined);
 
 const noOverlays: Record<string, OverlayState> = {};
 const noOverlayList: readonly Overlay[] = [];
+const noWmtsLayers: readonly WmtsLayer[] = [];
 
 // The overlays admins switched on by default (Map Admin) start on, until the
 // map's own state switches them. Without overlayControl the map keeps that
@@ -420,6 +448,7 @@ export function MissionMap({
   // The same map as state, for the sketch overlay's hooks.
   const [mapInstance, setMapInstance] = useState<MapLibreMap | null>(null);
   const { overlays, error: overlaysError } = useOverlays();
+  const { items: wmtsLayers, error: wmtsError } = useWmtsLayers();
   // Kept per dashboard widget, so a reload keeps each map's overlays.
   const [ownOverlayState, setOwnOverlayState] = useWidgetState<Record<string, OverlayState>>(
     'overlays',
@@ -455,6 +484,11 @@ export function MissionMap({
   const [overlayBounds, setOverlayBounds] = useState<Record<string, VersionBounds>>({});
   const [overlayError, setOverlayError] = useState<string | null>(null);
   const boundsLoading = useRef(new Set<string>());
+  const sources = useMemo(
+    () => overlaySources(overlayBounds, wmtsLayers),
+    [overlayBounds, wmtsLayers],
+  );
+  const appliedOverlays = useRef(new Map<string, string>());
   // Setting a style drops the overlays' layers, so they are added again on each
   // load.
   const [styleLoads, setStyleLoads] = useState(0);
@@ -587,11 +621,11 @@ export function MissionMap({
     const m = map.current;
     if (!m || styleLoads === 0) return;
     try {
-      applyOverlays(m, overlayState, overlayBounds);
+      applyOverlays(m, overlayState, sources, appliedOverlays.current);
     } catch {
       // A new style is still loading; its style.load applies the overlays.
     }
-  }, [overlayState, overlayBounds, styleLoads]);
+  }, [overlayState, sources, styleLoads]);
 
   // Fetches an overlay's bounds once it is on, whether turned on here or
   // stored; an overlay whose bounds cannot be read is turned off again. Only
@@ -710,7 +744,7 @@ export function MissionMap({
   const placement = use(WidgetInstanceContext) === null ? 'window' : 'dashboard';
   const sentOverlays = useRef<OpenMapView['overlays']>([]);
   useEffect(() => {
-    sentOverlays.current = visibleOverlays(overlayState, listed);
+    sentOverlays.current = visibleOverlays(overlayState, [...(listed ?? []), ...wmtsLayers]);
   });
   useEffect(() => {
     if (!sendable || !mapInstance) return;
@@ -787,6 +821,13 @@ export function MissionMap({
     m.flyTo({ center: [lng, lat], zoom: Math.max(m.getZoom(), selectionZoomRef.current) });
   }, [focusedUnitId, unitTarget, flies, selectionAt]);
 
+  // Of the WMTS layers shown, each once.
+  const attribution = [
+    ...new Set(
+      wmtsLayers.flatMap((l) => (overlayState[l.id]?.on && l.attribution ? [l.attribution] : [])),
+    ),
+  ].join(' · ');
+
   return (
     <div ref={wrapper} className={styles.wrapper}>
       {notice}
@@ -797,6 +838,7 @@ export function MissionMap({
         <Alert severity="warning">No map style is configured.</Alert>
       )}
       {overlaysError && <Alert severity="warning">Overlays: {overlaysError}</Alert>}
+      {wmtsError && <Alert severity="warning">WMTS layers: {wmtsError}</Alert>}
       {overlayError && (
         <Alert severity="warning" onClose={() => setOverlayError(null)}>
           Overlay: {overlayError}
@@ -804,6 +846,7 @@ export function MissionMap({
       )}
       <div className={styles.mapFrame}>
         <div ref={container} className={styles.map} />
+        {attribution && <div className={styles.attribution}>{attribution}</div>}
         <SketchOverlay
           map={mapInstance}
           styleLoads={styleLoads}
@@ -818,6 +861,7 @@ export function MissionMap({
           styleId={ownStyle?.id ?? ''}
           onStyleChange={setOwnStyleId}
           overlays={(!overlayControl && listed) || noOverlayList}
+          wmtsLayers={overlayControl ? noWmtsLayers : wmtsLayers}
           overlayState={overlayState}
           onOverlayChange={setOverlay}
           actions={<ScopeViewAction map={mapInstance} />}
@@ -829,15 +873,19 @@ export function MissionMap({
 
 const ignore = () => {};
 
-// The map as the operator sent it. Overlays the tile server no longer lists,
-// as the sender lost them, go.
+// The map as the operator sent it. Overlays no longer listed, as the sender
+// lost them or a WMTS layer was deleted, go.
 function ScreenMapWidget({ options, link }: WidgetProps & { link: ScreenLink }) {
   const { selectedId, selectedUnitId } = useDashboard();
   const { overlays } = useOverlays();
+  const { items: wmtsLayers } = useWmtsLayers();
   const { map, selection } = link.state;
   const control = useMemo(
-    () => ({ state: sentOverlayStates(map, overlays?.overlays), onChange: ignore }),
-    [map, overlays],
+    () => ({
+      state: sentOverlayStates(map, [...(overlays?.overlays ?? []), ...wmtsLayers]),
+      onChange: ignore,
+    }),
+    [map, overlays, wmtsLayers],
   );
   return (
     <MissionMap

@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { useOverlays } from '@/api/maps';
+import { useWmtsLayers } from '@/api/wmtsLayers';
 import { type Screen, screensApi, type StateInput } from '@/api/screens';
 import { sessionScopeName, useSession } from '@/app/session';
 import ConfirmDialog from '@/components/ConfirmDialog';
@@ -39,6 +40,7 @@ function SendDialog({
   const { mission } = useSelectedMission();
   const maps = useOpenMaps();
   const { overlays } = useOverlays();
+  const { items: wmtsLayers } = useWmtsLayers();
   const [chosen, setChosen] = useState<ReadonlySet<string>>(
     // Of several, the operator picks: a display may stand anywhere.
     () =>
@@ -78,7 +80,9 @@ function SendDialog({
     onDone();
   };
 
-  const names = new Map(overlays?.overlays.map((o) => [o.id, o.name || o.id]));
+  const names = new Map(
+    [...(overlays?.overlays ?? []), ...wmtsLayers].map((o) => [o.id, o.name || o.id]),
+  );
   const shown =
     kind === 'map' && map ? map.read().overlays.map((o) => names.get(o.id) ?? o.id) : [];
 

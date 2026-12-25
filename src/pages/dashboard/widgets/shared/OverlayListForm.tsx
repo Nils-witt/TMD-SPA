@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import { useReadOnly } from '@/api/connectivity';
 import { useOverlays } from '@/api/maps';
+import { useWmtsLayers } from '@/api/wmtsLayers';
 import { FormActions, FormError, Section, SectionText, WidgetForm } from '@/components/form';
 import Spinner from '@/components/Spinner';
 import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext';
@@ -9,6 +10,8 @@ import { formatTime } from './logbookEntries';
 export type OverlayListFormProps = {
   legend: string;
   hint?: string;
+  // Lists the WMTS layers too.
+  wmtsLayers?: boolean;
   // undefined while loading.
   stored: readonly string[] | undefined;
   loadError: string | null;
@@ -21,11 +24,13 @@ export type OverlayListFormProps = {
   history?: { entityType: string; entityId: string };
 };
 
-// A list of overlay IDs as checkboxes of the tile server's overlays, saved as
-// a whole. IDs the tile server no longer lists are kept until unchecked.
+// A list of overlay IDs as checkboxes of the tile server's overlays (and the
+// WMTS layers), saved as a whole. IDs no longer listed are kept until
+// unchecked.
 export function OverlayListForm({
   legend,
   hint,
+  wmtsLayers = false,
   stored,
   loadError,
   save,
@@ -35,6 +40,7 @@ export function OverlayListForm({
   history,
 }: OverlayListFormProps) {
   const { overlays, error: overlaysError } = useOverlays();
+  const wmts = useWmtsLayers();
   const { openWidget } = useWidgetWindows();
   const readOnly = useReadOnly();
   // null: unchanged, the stored list shows.
@@ -42,15 +48,22 @@ export function OverlayListForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (overlaysError) {
+  // Without the whole list, the IDs missing from it would show as gone.
+  const listError =
+    (overlaysError && `Overlays: ${overlaysError}`) ||
+    (wmtsLayers && wmts.error && `WMTS layers: ${wmts.error}`);
+  if (listError) {
     return (
       <Section legend={legend}>
-        <FormError error={`Overlays: ${overlaysError}`} onClose={() => undefined} />
+        <FormError error={listError} onClose={() => undefined} />
       </Section>
     );
   }
-  if (!overlays || (!stored && !loadError)) return <Spinner compact />;
-  if (!overlays.enabled) {
+  if (!overlays || (wmtsLayers && wmts.loading) || (!stored && !loadError)) {
+    return <Spinner compact />;
+  }
+  const listed = [...overlays.overlays, ...(wmtsLayers ? wmts.items : [])];
+  if (!overlays.enabled && listed.length === 0) {
     return (
       <Section legend={legend}>
         <SectionText>
@@ -62,7 +75,7 @@ export function OverlayListForm({
 
   const current = stored ?? [];
   const selected = draft ?? current;
-  const listedIds = new Set(overlays.overlays.map((o) => o.id));
+  const listedIds = new Set(listed.map((o) => o.id));
   const gone = selected.filter((id) => !listedIds.has(id));
   const dirty =
     draft !== null &&
@@ -98,12 +111,12 @@ export function OverlayListForm({
             <span className="muted">{hint}</span>
           </SectionText>
         )}
-        {overlays.overlays.length === 0 && gone.length === 0 && (
+        {listed.length === 0 && gone.length === 0 && (
           <SectionText>
-            <span className="muted">The tile server has no overlays.</span>
+            <span className="muted">There are no overlays.</span>
           </SectionText>
         )}
-        {overlays.overlays.map((o) => (
+        {listed.map((o) => (
           <label key={o.id} className="row" title={o.description || undefined}>
             <input
               type="checkbox"
@@ -117,7 +130,7 @@ export function OverlayListForm({
         {gone.map((overlayId) => (
           <label key={overlayId} className="row">
             <input type="checkbox" checked onChange={() => toggle(overlayId, false)} />
-            <span className="muted">{overlayId} (no longer on the tile server)</span>
+            <span className="muted">{overlayId} (no longer available)</span>
           </label>
         ))}
       </Section>

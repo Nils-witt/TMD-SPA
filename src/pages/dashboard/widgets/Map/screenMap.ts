@@ -1,4 +1,4 @@
-import type { MapView, Overlay } from '@/api/maps';
+import type { MapView } from '@/api/maps';
 import type { ScreenMap, ScreenSelection } from '@/api/screens';
 import type { OverlayState } from './overlayState';
 
@@ -26,10 +26,10 @@ export function remoteView(map: ScreenMap | null, selection: ScreenSelection | n
   };
 }
 
-// The sent overlays the tile server still lists.
+// The sent overlays still listed, by the tile server or as WMTS layers.
 export function sentOverlayStates(
   map: ScreenMap | null,
-  listed: readonly Overlay[] | undefined,
+  listed: readonly { id: string }[] | undefined,
 ): Record<string, OverlayState> {
   const known = new Set(listed?.map((o) => o.id));
   return Object.fromEntries(

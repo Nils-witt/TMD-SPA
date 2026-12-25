@@ -33,7 +33,7 @@ describe('parseBundle', () => {
   it('rejects other files', () => {
     expect(() => parseBundle('nope')).toThrow('not JSON');
     expect(() => parseBundle('{"format":"other"}')).toThrow('not a TMD-SPA configuration');
-    expect(() => parseBundle(file({ version: 4 }))).toThrow('Unsupported version 4');
+    expect(() => parseBundle(file({ version: 5 }))).toThrow('Unsupported version 5');
   });
 
   it('reads the AAO sections', () => {

@@ -151,6 +151,7 @@ function Nav() {
                     <MenuGroup label="Maps">
                       <NavMenuItem label="Map Defaults" widget="MapAdmin" />
                       <NavMenuItem label="Map Styles" widget="MapStyles" />
+                      <NavMenuItem label="WMTS Layers" widget="WmtsLayers" />
                     </MenuGroup>
                     <MenuGroup label="Missions & Reports">
                       <NavMenuItem label="Mission Settings" widget="MissionSettings" />

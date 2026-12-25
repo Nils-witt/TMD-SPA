@@ -62,6 +62,7 @@ function ScopeMapDefaultsWidget() {
       </SectionText>
       <OverlayListForm
         legend="Overlays on by default"
+        wmtsLayers
         stored={settings ? (own ?? settings.effective_default_overlays) : undefined}
         loadError={error}
         save={async (ids) => put(await scopeMapSettingsApi.patch({ default_overlays: ids }))}

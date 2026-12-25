@@ -56,6 +56,8 @@ function basemapStrategy(host: string): StaleWhileRevalidate {
 function isBasemapRequest(request: Request, url: URL): boolean {
   if (url.origin === self.location.origin) return false;
   if (request.headers.has('Authorization') || request.credentials === 'include') return false;
+  // Asked for anew, as an admin loads a WMTS server's capabilities.
+  if (request.cache === 'no-store') return false;
   const p = url.pathname;
   return (
     !p.startsWith('/api/') &&

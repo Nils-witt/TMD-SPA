@@ -47,6 +47,7 @@ What each setting does in the API, and the permissions themselves, are in the [A
 | Widget             | Permission                         | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ------------------ | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Map styles         | `maps.manage`                      | The background maps the Map widget can show: vector styles or raster tiles, see [below](#background-maps)                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| WMTS layers        | `maps.manage`                      | Layers of public WMTS servers that every map offers as overlays, see [below](#wmts-layers)                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Map admin          | `maps.manage`                      | The default map style, the overlays every map starts with and the overlays every client is asked to download for offline use                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Scope map defaults | `maps.scope_overlays` (functional) | The overlays the maps of the session's mission scope start with, in place of Map admin's, and the view they start at (latitude, longitude, zoom); its sub scopes without their own inherit each. Inherit goes back to the parent scope's (for overlays, else Map admin's; for the view, else each map's own). A Map widget whose layout sets its own start view, and a map moved on `/m`, keep theirs. The Map widget's action bar also offers Set as Scope Start View, which saves where the map is (after a confirmation). Missions → Scope Map Defaults |
 
@@ -58,6 +59,22 @@ A map style is a name and an https URL, which is one of:
 - a raster map's tile URL with placeholders, in Web Mercator: `https://tiles.example.com/{z}/{x}/{y}.png` (XYZ or WMTS), `{quadkey}`, or `{bbox-epsg-3857}` in a WMS GetMap URL with a 256 × 256 pixel PNG or JPEG image. Beyond zoom 19 the map enlarges the tiles of zoom 19.
 
 The browser loads either without the user's token, so the server must be public to the users and allow the app's origin (CORS). `{s}` subdomains and TMS tiles (`{-y}`) are not supported. Check the provider's terms of use: the map shows no attribution.
+
+### WMTS layers
+
+Every map offers these layers as overlays, beside the tile server's. To add one (Admin → WMTS Layers), enter the address of the WMTS server or of its capabilities document, choose **Load layers**, pick a layer and adjust its name, description and attribution, which the map shows while the layer is on. The API stores the layer with its tile URL, so maps don't read the capabilities again. After a change at the server (another address, zoom levels or date), edit the layer and load it anew.
+
+The server must be reachable for every user over https without signing in, and allow the app's origin (CORS), for the capabilities and the tiles. Every user can see the URL, a key in it included.
+
+A map can show layers that
+
+- are offered in Web Mercator (EPSG:3857), in the usual tile grid of web maps with 256 or 512 pixel tiles;
+- name their zoom levels by their number, plain or in two digits, also after a prefix (`7`, `07`, `EPSG:3857:7`);
+- have PNG, WebP or JPEG tiles.
+
+The others are listed with the reason. The default style is used, and the default value of each dimension, such as the time.
+
+WMTS layers can be on by default (Map admin, Scope map defaults) and are sent to screens with a map view. They cannot be downloaded for offline use; tiles already shown are kept for a day.
 
 ## Service URLs
 
@@ -81,9 +98,9 @@ List the cloud too, with the API URL of `config.json`: it gives the cloud its na
 
 ## Operations
 
-| Widget                        | Permission       | What                                                                                                                              |
-| ----------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Layouts                       | `layouts.manage` | Every user's dashboard layouts, and which are shared ([Layouts](layouts.md))                                                      |
-| Backup servers                | `backups.view`   | The backup servers whose jobs the menu bar shows                                                                                  |
-| Import / export configuration | admin group      | Exports the catalogs, map styles and defaults, export templates, workflows and group permissions as JSON, and imports such a file |
-| Audit log                     | `audit.view`     | Every recorded change, newest first, filterable by entity and actor                                                               |
+| Widget                        | Permission       | What                                                                                                                                           |
+| ----------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Layouts                       | `layouts.manage` | Every user's dashboard layouts, and which are shared ([Layouts](layouts.md))                                                                   |
+| Backup servers                | `backups.view`   | The backup servers whose jobs the menu bar shows                                                                                               |
+| Import / export configuration | admin group      | Exports the catalogs, map styles, WMTS layers and defaults, export templates, workflows and group permissions as JSON, and imports such a file |
+| Audit log                     | `audit.view`     | Every recorded change, newest first, filterable by entity and actor                                                                            |

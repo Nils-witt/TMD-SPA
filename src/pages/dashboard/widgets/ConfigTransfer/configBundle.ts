@@ -55,6 +55,13 @@ import {
   mapStylesPath,
 } from '@/api/maps';
 import {
+  fetchWmtsLayers,
+  type WmtsLayer,
+  type WmtsLayerInput,
+  wmtsLayersApi,
+  wmtsLayersPath,
+} from '@/api/wmtsLayers';
+import {
   fetchGroupPermissions,
   groupPermissionsApi,
   groupPermissionsPath,
@@ -78,8 +85,9 @@ import {
 // and rules and substitutions their unit types by name.
 
 export const bundleFormat = 'universam-config';
-// 2: mission types are objects with a description. 3: the AAO sections.
-export const bundleVersion = 3;
+// 2: mission types are objects with a description. 3: the AAO sections. 4: the
+// WMTS layers.
+export const bundleVersion = 4;
 
 export const sections = [
   { key: 'mission_types', label: 'Mission types' },
@@ -91,6 +99,7 @@ export const sections = [
   { key: 'file_types', label: 'File types' },
   { key: 'scopes', label: 'Scopes' },
   { key: 'map_styles', label: 'Map styles' },
+  { key: 'wmts_layers', label: 'WMTS layers' },
   { key: 'map_settings', label: 'Map defaults' },
   { key: 'export_templates', label: 'Export templates' },
   { key: 'workflows', label: 'Workflows' },
@@ -147,8 +156,15 @@ export type ConfigBundle = {
   file_types?: string[];
   scopes?: string[];
   map_styles?: BundleMapStyle[];
-  // proposed_downloads is absent from files of an SPA older than it.
-  map_settings?: { default_overlays: string[]; proposed_downloads?: string[] };
+  wmts_layers?: WmtsLayerInput[];
+  // default_overlays are IDs of the tile server; the WMTS layers among them,
+  // whose IDs differ between instances, are named in default_wmts_layers.
+  // It and proposed_downloads are absent from files of an SPA older than them.
+  map_settings?: {
+    default_overlays: string[];
+    default_wmts_layers?: string[];
+    proposed_downloads?: string[];
+  };
   export_templates?: BundleTemplate[];
   workflows?: BundleWorkflow[];
   backup_instances?: BundleBackupInstance[];
@@ -162,6 +178,37 @@ const names = (entries: readonly CatalogEntry[]) => entries.map((e) => e.name).t
 const typeKey = (group: string, type: string) => `${fold(group)}\u0000${fold(type)}`;
 const typeLabel = (t: BundleMissionTypeRef) => `${t.group.trim()} / ${t.type.trim()}`;
 
+// A layer without its ID and metadata.
+const wmtsInput = (l: WmtsLayerInput): WmtsLayerInput => ({
+  name: l.name,
+  description: l.description,
+  capabilities_url: l.capabilities_url,
+  layer: l.layer,
+  tile_url: l.tile_url,
+  tile_size: l.tile_size,
+  min_zoom: l.min_zoom,
+  max_zoom: l.max_zoom,
+  bounds: {
+    west: l.bounds.west,
+    south: l.bounds.south,
+    east: l.bounds.east,
+    north: l.bounds.north,
+  },
+  attribution: l.attribution,
+});
+
+// The WMTS layers among overlay IDs, and the other IDs.
+function splitOverlays(
+  ids: readonly string[] | undefined,
+  layers: readonly WmtsLayer[],
+): [WmtsLayer[], string[]] {
+  const byId = new Map(layers.map((l) => [l.id, l]));
+  return [
+    (ids ?? []).flatMap((id) => byId.get(id) ?? []),
+    (ids ?? []).filter((id) => !byId.has(id)),
+  ];
+}
+
 // --- What the API holds ---
 
 // Loaded fresh for every export and import plan, so neither works from a stale
@@ -173,6 +220,7 @@ type Current = {
   fileTypes: FileType[];
   scopes: MissionScope[];
   mapStyles: MapStyle[];
+  wmtsLayers: WmtsLayer[];
   mapSettings: MapSettings | null;
   templates: ExportTemplate[];
   workflows: Workflow[];
@@ -198,6 +246,7 @@ async function loadCurrent(wanted: ReadonlySet<SectionKey>): Promise<Current> {
     fileTypes,
     scopes,
     mapStyles,
+    wmtsLayers,
     mapSettings,
     templates,
     workflows,
@@ -221,6 +270,7 @@ async function loadCurrent(wanted: ReadonlySet<SectionKey>): Promise<Current> {
     needs(wanted, 'file_types') ? requestAll<FileType>(fileTypesPath, 'file_types') : none,
     needs(wanted, 'scopes') ? requestAll<MissionScope>(scopesPath, 'scopes') : none,
     needs(wanted, 'map_styles') ? requestAll<MapStyle>(mapStylesPath, 'map_styles') : none,
+    needs(wanted, 'wmts_layers', 'map_settings') ? fetchWmtsLayers(wmtsLayersPath) : none,
     needs(wanted, 'map_settings') ? request<MapSettings>(mapSettingsPath) : Promise.resolve(null),
     needs(wanted, 'export_templates')
       ? requestAll<ExportTemplate>(exportTemplatesPath, 'export_templates')
@@ -251,6 +301,7 @@ async function loadCurrent(wanted: ReadonlySet<SectionKey>): Promise<Current> {
     fileTypes,
     scopes,
     mapStyles,
+    wmtsLayers,
     mapSettings,
     templates,
     workflows,
@@ -421,9 +472,12 @@ export async function exportBundle(wanted: ReadonlySet<SectionKey>): Promise<Con
       .toSorted(byName)
       .map(({ name, url, is_default }) => ({ name, url, is_default }));
   }
+  if (wanted.has('wmts_layers')) bundle.wmts_layers = c.wmtsLayers.map(wmtsInput);
   if (wanted.has('map_settings')) {
+    const [layers, overlays] = splitOverlays(c.mapSettings?.default_overlays, c.wmtsLayers);
     bundle.map_settings = {
-      default_overlays: c.mapSettings?.default_overlays ?? [],
+      default_overlays: overlays,
+      default_wmts_layers: layers.map((l) => l.name),
       proposed_downloads: c.mapSettings?.proposed_downloads ?? [],
     };
   }
@@ -508,6 +562,16 @@ export function parseBundle(text: string): ConfigBundle {
       isString(x.url) &&
       (x.is_default === undefined || typeof x.is_default === 'boolean'),
   );
+  const finite = (x: unknown) => typeof x === 'number' && Number.isFinite(x);
+  list(
+    'wmts_layers',
+    (x) =>
+      named(x) &&
+      [x.description, x.capabilities_url, x.layer, x.tile_url, x.attribution].every(isString) &&
+      [x.tile_size, x.min_zoom, x.max_zoom].every(finite) &&
+      isObject(x.bounds) &&
+      [x.bounds.west, x.bounds.south, x.bounds.east, x.bounds.north].every(finite),
+  );
   list('export_templates', (x) => named(x) && isString(x.source));
   list(
     'workflows',
@@ -558,6 +622,8 @@ export function parseBundle(text: string): ConfigBundle {
     !(
       isObject(data.map_settings) &&
       isStringList(data.map_settings.default_overlays) &&
+      (data.map_settings.default_wmts_layers === undefined ||
+        isStringList(data.map_settings.default_wmts_layers)) &&
       (data.map_settings.proposed_downloads === undefined ||
         isStringList(data.map_settings.proposed_downloads))
     )
@@ -603,6 +669,8 @@ type ImportContext = {
   unitTypes: Map<string, string>;
   // The mission type's typeKey → the rule's ID.
   aaoRules: Map<string, string>;
+  // Name, folded → ID.
+  wmtsLayers: Map<string, string>;
 };
 
 export async function planImport(
@@ -620,6 +688,7 @@ export async function planImport(
     missionTypes: new Map(),
     unitTypes: new Map(c.unitTypes.map((t) => [fold(t.name), t.id])),
     aaoRules: new Map(),
+    wmtsLayers: new Map(c.wmtsLayers.map((l) => [fold(l.name), l.id])),
   };
   const typeRefs = missionTypeRefs(c);
   for (const [id, t] of typeRefs) context.missionTypes.set(typeKey(t.group, t.type), id);
@@ -766,6 +835,42 @@ export async function planImport(
     }
   }
 
+  if (wanted.has('wmts_layers') && bundle.wmts_layers) {
+    const byNameFolded = new Map(c.wmtsLayers.map((l) => [fold(l.name), l]));
+    const seen = new Set<string>();
+    for (const raw of bundle.wmts_layers) {
+      // Only the known fields, as the API refuses others.
+      const input = { ...wmtsInput(raw), name: raw.name.trim() };
+      const key = fold(input.name);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const current = byNameFolded.get(key);
+      if (!current) {
+        steps.push({
+          section: 'wmts_layers',
+          kind: 'create',
+          label: `“${input.name}”`,
+          run: async (ctx) => {
+            ctx.wmtsLayers.set(key, (await wmtsLayersApi.create(input)).id);
+          },
+        });
+        continue;
+      }
+      const patch = { ...input, name: current.name };
+      if (stableJson(patch) === stableJson(wmtsInput(current))) same('wmts_layers');
+      else {
+        steps.push({
+          section: 'wmts_layers',
+          kind: 'update',
+          label: `“${current.name}”`,
+          run: async () => {
+            await wmtsLayersApi.patch(current.id, patch);
+          },
+        });
+      }
+    }
+  }
+
   if (wanted.has('backup_instances') && bundle.backup_instances) {
     const byNameFolded = new Map(c.backupInstances.map((b) => [fold(b.name), b]));
     const seen = new Set<string>();
@@ -804,17 +909,32 @@ export async function planImport(
     const sortedSet = (ids: readonly string[]) => [...new Set(ids)].toSorted();
     const list = (ids: readonly string[]) => (ids.length === 0 ? 'none' : ids.join(', '));
     const want = sortedSet(bundle.map_settings.default_overlays);
-    const have = sortedSet(c.mapSettings?.default_overlays ?? []);
+    const [haveLayers, haveOverlays] = splitOverlays(c.mapSettings?.default_overlays, c.wmtsLayers);
+    const have = sortedSet(haveOverlays);
+    // By name; a file without them leaves them as they are.
+    const coming = new Set(context.wmtsLayers.keys());
+    if (wanted.has('wmts_layers')) bundle.wmts_layers?.forEach((l) => coming.add(fold(l.name)));
+    const haveNames = sortedSet(haveLayers.map((l) => fold(l.name)));
+    const wantLayers = bundle.map_settings.default_wmts_layers?.filter((name) => {
+      if (coming.has(fold(name))) return true;
+      skipped.push({
+        section: 'map_settings',
+        label: `“${name}” on by default`,
+        reason: 'there is no WMTS layer of this name',
+      });
+      return false;
+    });
+    const wantNames = wantLayers ? sortedSet(wantLayers.map(fold)) : haveNames;
+    const layersChange = stableJson(wantNames) !== stableJson(haveNames);
     // A file without the proposal leaves it as it is.
     const wantProposed =
       bundle.map_settings.proposed_downloads && sortedSet(bundle.map_settings.proposed_downloads);
     const haveProposed = sortedSet(c.mapSettings?.proposed_downloads ?? []);
     const patch: Partial<MapSettingsInput> = {};
     const changes: string[] = [];
-    if (stableJson(want) !== stableJson(have)) {
-      patch.default_overlays = want;
-      changes.push(`overlays on by default: ${list(want)}`);
-    }
+    const overlaysChange = stableJson(want) !== stableJson(have);
+    if (overlaysChange) changes.push(`overlays on by default: ${list(want)}`);
+    if (layersChange) changes.push(`WMTS layers on by default: ${list(wantLayers ?? [])}`);
     if (wantProposed && stableJson(wantProposed) !== stableJson(haveProposed)) {
       patch.proposed_downloads = wantProposed;
       changes.push(`overlays proposed for download: ${list(wantProposed)}`);
@@ -825,7 +945,15 @@ export async function planImport(
         section: 'map_settings',
         kind: 'update',
         label: changes.join('; '),
-        run: async () => {
+        run: async (ctx) => {
+          if (overlaysChange || layersChange) {
+            const ids = wantNames.map((name) => {
+              const id = ctx.wmtsLayers.get(name);
+              if (id === undefined) throw new Error(`WMTS layer “${name}” was not created`);
+              return id;
+            });
+            patch.default_overlays = [...want, ...ids];
+          }
           await mapSettingsApi.patch(patch);
         },
       });
@@ -1202,6 +1330,7 @@ export const sectionPaths: Record<SectionKey, string[]> = {
   file_types: [fileTypesPath],
   scopes: [scopesPath],
   map_styles: [mapStylesPath],
+  wmts_layers: [wmtsLayersPath],
   map_settings: [mapSettingsPath],
   export_templates: [exportTemplatesPath],
   workflows: [workflowsPath],

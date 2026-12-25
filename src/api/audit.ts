@@ -23,6 +23,7 @@ export const auditEntityTypes = [
   'log_files',
   'tasks',
   'map_styles',
+  'wmts_layers',
   'messages',
   'message_receivers',
   'message_tag_links',
