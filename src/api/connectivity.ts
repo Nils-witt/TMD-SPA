@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { onScreen } from './screenMode';
 
 // Offline while the event stream is down or the last request failed without
 // an answer. Then the app shows what it cached and refuses changes, which
@@ -28,7 +29,7 @@ export const reportNetworkError = () =>
 
 // When the API last answered, kept across reloads: what is cached is at
 // most this current.
-const lastAnswerKey = 'universam.lastApiAnswer';
+const lastAnswerKey = onScreen() ? 'universam.screen.lastApiAnswer' : 'universam.lastApiAnswer';
 
 function readLastAnswer(): number | null {
   try {
@@ -92,13 +93,20 @@ export const onCache = () => cache;
 
 export const useOnCache = () => useSyncExternalStore(onConnectivityChange, onCache);
 
-export const readOnly = () => cache || isOffline();
+export const readOnly = () => cache || isOffline() || onScreen();
 
-// No changes can be made: offline, or at a local cache. Controls that change
-// something ask this, and so does what shows data the caches do not get
-// (patients, UHS statistics, workflows, the backup status). What only reads
-// asks useOffline.
+// No changes can be made: offline, at a local cache, or on a screen. Controls
+// that change something ask this. What only reads asks useOffline, or
+// useCloudUnavailable.
 export const useReadOnly = () => useSyncExternalStore(onConnectivityChange, readOnly);
+
+const cloudUnavailable = () => cache || isOffline();
+
+// Data neither kept in the browser nor given to the caches cannot be shown
+// (patients, UHS statistics, workflows, the backup status). Unlike
+// useReadOnly, a screen at the cloud shows it.
+export const useCloudUnavailable = () =>
+  useSyncExternalStore(onConnectivityChange, cloudUnavailable);
 
 // A new instance starts without the failures of the one before.
 export const resetConnectivity = () =>
@@ -110,10 +118,13 @@ export const resetConnectivity = () =>
 export const readOnlyMessage =
   'This is a read-only local cache: changes can only be made at the cloud.';
 
+export const screenMessage = 'A screen only shows data: nothing can be changed here.';
+
 export const offlineMessage = 'Offline: changes are disabled until the API can be reached again.';
 
 // Why readOnly() holds.
-export const noChangesMessage = () => (isOffline() ? offlineMessage : readOnlyMessage);
+export const noChangesMessage = () =>
+  onScreen() ? screenMessage : isOffline() ? offlineMessage : readOnlyMessage;
 
 // fetch rejects with a TypeError when no answer arrives, and with a
 // TimeoutError when a request's timeout ran out (client.ts); oidc-client-ts

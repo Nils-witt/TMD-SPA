@@ -7,6 +7,7 @@ import type {
   MissionTypeGroup,
 } from '@/api/catalogs';
 import type { AaoRule, AaoSubstitution, UnitType } from '@/api/aao';
+import { onScreen } from '@/api/screenMode';
 import { scopeKey, useTable } from '@/api/replica';
 import type { Uhs } from '@/api/uhs';
 import { CatalogContext } from './catalogContext';
@@ -20,8 +21,10 @@ function CatalogProvider({ children }: { children: ReactNode }) {
   const scopes = useTable<MissionScope>(scopeKey('scopes'));
   const uhs = useTable<Uhs>(scopeKey('uhs'));
   const unitTypes = useTable<UnitType>(scopeKey('unit_types'));
-  const aaoRules = useTable<AaoRule>(scopeKey('aao_rules'));
-  const aaoSubstitutions = useTable<AaoSubstitution>(scopeKey('aao_substitutions'));
+  // A screen gets no proposals, and the API refuses it their rules.
+  const aao = !onScreen();
+  const aaoRules = useTable<AaoRule>(aao ? scopeKey('aao_rules') : null);
+  const aaoSubstitutions = useTable<AaoSubstitution>(aao ? scopeKey('aao_substitutions') : null);
 
   const value = useMemo(
     () => ({

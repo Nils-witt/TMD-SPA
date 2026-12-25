@@ -4,6 +4,7 @@ import { request } from './client';
 import type { EntityMeta } from './entity';
 import { listFetcher } from './list';
 import { useResource, useResourceCache } from './resource';
+import { onScreen } from './screenMode';
 
 // The mission scope a unit of the units server (units.ts) belongs to, one at
 // most. The API lists no row for a unit in the Default scope, nor for one
@@ -45,7 +46,8 @@ export function unitScopeOf(
 // change event arrives.
 export function useUnitScopes(all = false) {
   const path = unitScopesListPath(all);
-  const res = useResource<UnitScope[]>(path, fetchUnitScopes);
+  // Not for screens, which get the units of their scope only.
+  const res = useResource<UnitScope[]>(onScreen() ? null : path, fetchUnitScopes);
   const cache = useResourceCache();
   const byUnit = useMemo(() => new Map((res.data ?? []).map((u) => [u.unit_id, u])), [res.data]);
   const set = useCallback(

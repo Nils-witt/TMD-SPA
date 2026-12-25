@@ -9,7 +9,7 @@ import {
   setWorkerUrl,
 } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiTarget, authHeaders } from '@/api/client';
 import type { Coordinates } from '@/api/missions';
 import {
@@ -31,18 +31,22 @@ import { LocationIcon } from '@/components/icons';
 import ContextMenu from '@/components/menu/ContextMenu';
 import MenuItem from '@/components/menu/MenuItem';
 import type { Point } from '@/components/menu/useContextMenu';
+import type { ScreenLink } from '@/api/screens';
 import { useSelectedMission } from '@/data/selectedMissionContext';
 import { useDashboard } from '@/pages/dashboard/dashboardContext';
+import { useScreenLink } from '@/screen/screenLink';
 import type { WidgetProps } from '../widgetOptions';
+import { type RemoteView, remoteView, sentOverlayStates } from './screenMap';
 import { type MapMarker, type UnitMarker, useMapMarkers, useMapUnits } from './Map.ts';
 import { formatPlace, useMapActions } from './mapActions';
 import styles from './Map.module.scss';
 import MapOptions from './MapOptions';
 import { parseZoom } from './selectionZoom';
+import { addOpenMap, currentView, type OpenMapView, visibleOverlays } from './openMaps';
 import ScopeViewAction from './ScopeViewAction';
 import { startView } from './startView';
 import { defaultOverlayState, parseOverlayStates, type OverlayState } from './overlayState';
-import { useWidgetState } from '../widgetState';
+import { useWidgetState, WidgetInstanceContext } from '../widgetState';
 import UnitLogEntryItem from '../shared/UnitLogEntryItem';
 import { circlePolygon } from './sketch/geometry';
 import { firstSketchLayer } from './sketch/layers';
@@ -293,7 +297,11 @@ function applyOverlays(
   state: Readonly<Record<string, OverlayState>>,
   bounds: Readonly<Record<string, VersionBounds>>,
 ) {
-  for (const [id, s] of Object.entries(state)) {
+  // One no longer in the state (a screen's next map view) is off.
+  const gone = Object.keys(bounds)
+    .filter((id) => !(id in state))
+    .map((id) => [id, defaultOverlayState] as const);
+  for (const [id, s] of [...Object.entries(state), ...gone]) {
     const key = overlaySourceId(id);
     const b = bounds[id];
     const tiles = b ? overlayTileUrl({ id, version: b.version }) : null;
@@ -356,6 +364,8 @@ export function MissionMap({
   onUnitContextMenu,
   notice,
   sketchEditable = true,
+  remote,
+  sendable = false,
 }: WidgetProps & {
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -376,6 +386,10 @@ export function MissionMap({
   notice?: ReactNode;
   // Without it the sketch offers View and Timeline only (/m).
   sketchEditable?: boolean;
+  // On a screen: no controls, and only the overlays of overlayControl.
+  remote?: RemoteView;
+  // Offered to send to a screen (openMaps.ts).
+  sendable?: boolean;
 }) {
   const { markers, selected, error } = useMapMarkers(options, selectedId);
   // The time of the sketch timeline's past state, where the units are shown.
@@ -419,11 +433,12 @@ export function MissionMap({
   useEffect(() => {
     selectionZoomRef.current = selectionZoom;
   });
+  const isRemote = remote !== undefined;
   const defaultOverlays = useDefaultOverlayStates();
   const ownOrControlled = overlayControl?.state ?? ownOverlayState;
   const overlayState = useMemo(
-    () => ({ ...defaultOverlays, ...ownOrControlled }),
-    [defaultOverlays, ownOrControlled],
+    () => (isRemote ? ownOrControlled : { ...defaultOverlays, ...ownOrControlled }),
+    [isRemote, defaultOverlays, ownOrControlled],
   );
   const setOverlay =
     overlayControl?.onChange ??
@@ -444,16 +459,20 @@ export function MissionMap({
   const styleUrl = resolveMapStyle(mapStyles.items, String(options.style))?.url;
   // A scope view that loads after the map was created, or changes, moves it
   // there by the effect below.
-  const { latitude, longitude, zoom } = startView(
-    {
-      latitude: Number(options.latitude),
-      longitude: Number(options.longitude),
-      zoom: Number(options.zoom),
-    },
-    useScopeMapView(),
-  );
+  const scopeView = useScopeMapView();
+  const { latitude, longitude, zoom } =
+    remote?.view ??
+    startView(
+      {
+        latitude: Number(options.latitude),
+        longitude: Number(options.longitude),
+        zoom: Number(options.zoom),
+      },
+      scopeView,
+    );
+  const viewAt = remote?.viewAt ?? '';
   // The view the map is created with; the effects below apply later changes.
-  const initial = useRef({ latitude, longitude, zoom });
+  const initial = useRef({ latitude, longitude, zoom, viewAt });
   // Lets the markers' click handlers call the latest select.
   const selectRef = useRef(select);
   const viewChangeRef = useRef(onViewChange);
@@ -480,7 +499,7 @@ export function MissionMap({
       attributionControl: false,
       transformRequest,
     });
-    m.addControl(new NavigationControl(), 'top-right');
+    if (!isRemote) m.addControl(new NavigationControl(), 'top-right');
     m.on('style.load', () => setStyleLoads((n) => n + 1));
     // The unit markers stop their clicks, so this is a click beside them.
     m.on('click', () => setFocusedRef.current(null));
@@ -548,7 +567,7 @@ export function MissionMap({
       m.remove();
       map.current = null;
     };
-  }, []);
+  }, [isRemote]);
 
   useEffect(() => {
     if (styleUrl) map.current?.setStyle(styleUrl);
@@ -597,10 +616,17 @@ export function MissionMap({
 
   useEffect(() => {
     const i = initial.current;
-    if (latitude === i.latitude && longitude === i.longitude && zoom === i.zoom) return;
-    Object.assign(i, { latitude, longitude, zoom });
+    if (
+      latitude === i.latitude &&
+      longitude === i.longitude &&
+      zoom === i.zoom &&
+      viewAt === i.viewAt
+    ) {
+      return;
+    }
+    Object.assign(i, { latitude, longitude, zoom, viewAt });
     map.current?.jumpTo({ center: [longitude, latitude], zoom });
-  }, [latitude, longitude, zoom]);
+  }, [latitude, longitude, zoom, viewAt]);
 
   // The selected marker on top.
   useEffect(() => {
@@ -670,6 +696,20 @@ export function MissionMap({
     return () => el.removeEventListener('keydown', onKeyDown);
   }, [hasFocusedUnit]);
 
+  // Read when it is sent, so moving the map renders nothing.
+  const placement = use(WidgetInstanceContext) === null ? 'window' : 'dashboard';
+  const sentOverlays = useRef<OpenMapView['overlays']>([]);
+  useEffect(() => {
+    sentOverlays.current = visibleOverlays(overlayState, listed);
+  });
+  useEffect(() => {
+    if (!sendable || !mapInstance) return;
+    return addOpenMap({
+      placement,
+      read: () => ({ ...currentView(mapInstance), overlays: sentOverlays.current }),
+    });
+  }, [sendable, mapInstance, placement]);
+
   // A string, so the effect runs only when the line itself changes; none
   // while the unit is at the mission's location.
   const linkKey =
@@ -706,13 +746,15 @@ export function MissionMap({
 
   // Fly again when the selected mission, or where it is, changes; not when
   // only the selection zoom does.
-  const target = selected ? `${selected.longitude},${selected.latitude}` : '';
+  const flies = remote?.flyToSelection ?? true;
+  const selectionAt = remote?.selectionAt ?? '';
+  const target = selected && flies ? `${selected.longitude},${selected.latitude}` : '';
   useEffect(() => {
     const m = map.current;
     if (!m || target === '') return;
     const [lng = 0, lat = 0] = target.split(',').map(Number);
     m.flyTo({ center: [lng, lat], zoom: Math.max(m.getZoom(), selectionZoomRef.current) });
-  }, [target]);
+  }, [target, selectionAt]);
 
   // Fly to a unit focused elsewhere once it is shown, after the mission;
   // once per focus, so its moves do not pull the map back.
@@ -724,15 +766,16 @@ export function MissionMap({
       flownUnitId.current = null;
       clickedUnitId.current = null;
     }
-    if (!m || unitTarget === '' || focusedUnitId === null) return;
-    if (flownUnitId.current === focusedUnitId) return;
-    flownUnitId.current = focusedUnitId;
+    if (!m || unitTarget === '' || focusedUnitId === null || !flies) return;
+    const focus = `${focusedUnitId}@${selectionAt}`;
+    if (flownUnitId.current === focus) return;
+    flownUnitId.current = focus;
     const clicked = clickedUnitId.current === focusedUnitId;
     clickedUnitId.current = null;
     if (clicked) return;
     const [lng = 0, lat = 0] = unitTarget.split(',').map(Number);
     m.flyTo({ center: [lng, lat], zoom: Math.max(m.getZoom(), selectionZoomRef.current) });
-  }, [focusedUnitId, unitTarget]);
+  }, [focusedUnitId, unitTarget, flies, selectionAt]);
 
   return (
     <div ref={wrapper} className={styles.wrapper}>
@@ -770,8 +813,43 @@ export function MissionMap({
   );
 }
 
-// The context menu is useMapActions'.
+const ignore = () => {};
+
+// The map as the operator sent it. Overlays the tile server no longer lists,
+// as the sender lost them, go.
+function ScreenMapWidget({ options, link }: WidgetProps & { link: ScreenLink }) {
+  const { selectedId, selectedUnitId } = useDashboard();
+  const { overlays } = useOverlays();
+  const { map, selection } = link.state;
+  const control = useMemo(
+    () => ({ state: sentOverlayStates(map, overlays?.overlays), onChange: ignore }),
+    [map, overlays],
+  );
+  return (
+    <MissionMap
+      options={options}
+      selectedId={selectedId}
+      onSelect={ignore}
+      selectedUnitId={selectedUnitId}
+      onSelectUnit={ignore}
+      overlayControl={control}
+      sketchEditable={false}
+      remote={remoteView(map, selection)}
+    />
+  );
+}
+
 function MapWidget({ options }: WidgetProps) {
+  const link = useScreenLink();
+  return link ? (
+    <ScreenMapWidget options={options} link={link} />
+  ) : (
+    <UserMapWidget options={options} />
+  );
+}
+
+// The context menu is useMapActions'.
+function UserMapWidget({ options }: WidgetProps) {
   const { selectedId, selectedUnitId, update } = useDashboard();
   const { mission } = useSelectedMission();
   const actions = useMapActions(mission, (m) => update({ selectedId: m.id }));
@@ -794,6 +872,7 @@ function MapWidget({ options }: WidgetProps) {
             </Alert>
           )
         }
+        sendable
         onContextMenu={actions.open}
         onUnitContextMenu={(at, unit) => setUnitMenu({ at, unit })}
       />

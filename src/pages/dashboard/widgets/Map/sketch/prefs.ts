@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
+import { onScreen } from '@/api/screenMode';
 import type { SignSpec } from '@/api/sketches';
 import { normalizeSign } from '@/api/sketches';
 import { type Hidden, scopeOfFolder } from './model';
@@ -71,7 +72,9 @@ const flip = (list: readonly string[], id: string) =>
 // The shapes and groups hidden in the scope (null: Default), and the sub
 // scopes' folders shown there. Toggling a folder flips whether it is shown.
 export function useHidden(scope: string | null) {
-  const [hidden, set] = usePref(`universam.sketchHidden.${scope ?? ''}`, parseHidden);
+  const [stored, set] = usePref(`universam.sketchHidden.${scope ?? ''}`, parseHidden);
+  // What a user of the same browser hid is not hidden on a screen.
+  const hidden = onScreen() ? noHidden : stored;
   const toggle = useCallback(
     (kind: 'shapes' | 'groups', id: string) => {
       const folder = kind === 'groups' ? scopeOfFolder(id) : null;

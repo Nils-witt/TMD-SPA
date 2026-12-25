@@ -1,0 +1,45 @@
+.waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 100dvh;
+  padding: 2rem;
+  text-align: center;
+}
+
+.label {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+// Read across the room and compared with the operator's list.
+.name {
+  margin: 0;
+  font-size: clamp(3rem, 16vw, 14rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  margin: 0;
+  max-width: 40rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.instances {
+  text-align: left;
+}
+
+// A drag that starts on a control scrolls or pans what is behind it.
+.lookOnly {
+  :is(a, button, input, select, textarea, label, summary, [role='button']) {
+    pointer-events: none;
+  }
+}

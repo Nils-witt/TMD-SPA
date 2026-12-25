@@ -20,6 +20,7 @@
   - [Patients and UHS](/user/patients.md)
   - [Messages](/user/messages.md)
   - [Tokens](/user/tokens.md)
+  - [Screens](/user/screens.md)
   - [Responsive view, offline and PWA](/user/responsive.md)
 
 - Operations

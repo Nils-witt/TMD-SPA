@@ -13,15 +13,7 @@ import ConfirmDialog from '@/components/ConfirmDialog';
 import { SectionText } from '@/components/form';
 import { selectedScopeName, useSelectedScope } from '@/data/selectedScope';
 import { WidgetAction } from '../shared/WidgetActionBar';
-
-// Finer than a pixel at the highest zoom; the rest is noise in the form.
-const round = (n: number, digits: number) => Number(n.toFixed(digits));
-
-function currentView(m: MapLibreMap): MapView {
-  // Past the antimeridian the map repeats; the API wants -180..180.
-  const { lng, lat } = m.getCenter().wrap();
-  return { latitude: round(lat, 6), longitude: round(lng, 6), zoom: round(m.getZoom(), 2) };
-}
+import { currentView } from './openMaps';
 
 // Saves where the map is as the session scope's start view (what Scope Map
 // Defaults' Start view sets). Only offered where that widget could save it:

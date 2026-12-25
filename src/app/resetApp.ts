@@ -10,7 +10,8 @@ import { endSession } from '@/auth/session';
 // the token is still there (refused offline, it then ends by idling), and the
 // tokens go with sessionStorage.
 
-const offlineDatabase = 'universam-offline';
+// The user's, and the screen's (/screen).
+const offlineDatabases = ['universam-offline', 'universam-offline-screen'];
 
 function deleteDatabase(name: string): Promise<void> {
   return new Promise((resolve) => {
@@ -27,9 +28,9 @@ async function databaseNames(): Promise<string[]> {
     // Missing in older browsers.
     const all = typeof indexedDB.databases === 'function' ? await indexedDB.databases() : [];
     const names = all.flatMap((d) => (d.name ? [d.name] : []));
-    return names.includes(offlineDatabase) ? names : [...names, offlineDatabase];
+    return [...new Set([...names, ...offlineDatabases])];
   } catch {
-    return [offlineDatabase];
+    return offlineDatabases;
   }
 }
 

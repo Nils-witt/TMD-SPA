@@ -4,6 +4,10 @@
   position: absolute;
   inset: 1.75em 0 0 0;
 
+  &.fullWindow {
+    inset: 0;
+  }
+
   &.editing {
     background-image:
       linear-gradient(to right, var(--divider) 1px, transparent 1px),

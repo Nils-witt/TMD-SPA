@@ -9,6 +9,7 @@ import MissionCloseProvider from './MissionCloseProvider';
 import MissionPrintProvider from './MissionPrintProvider';
 import NavShortcuts from './NavShortcuts';
 import NavMenuItem from './NavMenuItem';
+import ScreensMenu from './ScreensMenu';
 import TopLevelMenu from './TopLevelMenu';
 import ViewMenu from './ViewMenu';
 import ChannelIndicator from './actions/ChannelIndicator';
@@ -49,6 +50,7 @@ function Nav() {
   const { principal } = useSession();
   const patients = useHasPermission('patients.view');
   const messages = useHasPermission('messages.view');
+  const screens = useHasPermission('screens.control');
   // The Admin menu shows for the admin group and for anyone holding one of
   // the personal permissions of its widgets.
   const adminMenu = admin || adminMenuPermissions.some((p) => hasPermission(principal, p));
@@ -167,6 +169,7 @@ function Nav() {
                   </MenuColumns>
                 </TopLevelMenu>
               )}
+              {screens && <ScreensMenu />}
               <ViewMenu />
               <TopLevelMenu label="Help">
                 <NavMenuItem label="Source Code" href="https://github.com/Nils-witt/TMD-SPA" />

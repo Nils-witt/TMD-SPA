@@ -16,6 +16,7 @@ import {
   useMessageReceivers,
   useMessages,
 } from '@/api/messages';
+import { onScreen } from '@/api/screenMode';
 import { activeTags, type MessageTag, useMessageTags } from '@/api/messageTags';
 import { useTransmissionWays } from '@/api/transmissionWays';
 import { useChatEnabled, useMessageAccess } from '@/data/messages';
@@ -31,6 +32,10 @@ export const boxLabels: Record<MessageBox, string> = {
 const isBox = (v: unknown): v is MessageBox => v === 'inbox' || v === 'sent' || v === 'all';
 export const parseBox = (v: unknown) => (isBox(v) ? v : undefined);
 
+// A screen has no function, so nothing is addressed to it or sent by it.
+const boxesFor = (viewAll: boolean): [MessageBox, ...MessageBox[]] =>
+  onScreen() ? ['all'] : viewAll ? ['inbox', 'sent', 'all'] : ['inbox', 'sent'];
+
 export type MessagesView = ReturnType<typeof useMessagesView>;
 
 // box/unacknowledged/tag are the caller's state (useWidgetState on the
@@ -38,9 +43,9 @@ export type MessagesView = ReturnType<typeof useMessagesView>;
 export function useMessagesView(box: MessageBox, tag: string, unacknowledged: boolean) {
   const access = useMessageAccess();
   const chatEnabled = useChatEnabled();
-  const boxes: MessageBox[] = access.viewAll ? ['inbox', 'sent', 'all'] : ['inbox', 'sent'];
+  const boxes = boxesFor(access.viewAll);
   // A box the session may no longer use (switched function) falls back.
-  const shownBox = boxes.includes(box) ? box : 'inbox';
+  const shownBox = boxes.includes(box) ? box : boxes[0];
   const list = useMessages(
     access.load ? { box: shownBox, tag: tag || null, unacknowledged } : null,
   );

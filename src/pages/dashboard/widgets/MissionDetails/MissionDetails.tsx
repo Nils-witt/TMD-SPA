@@ -1,5 +1,7 @@
 import { useId, useState } from 'react';
+import { onScreen } from '@/api/screenMode';
 import Alert from '@/components/Alert';
+import { NoMission } from '../shared/WidgetStates';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import {
   FieldRow,
@@ -265,6 +267,8 @@ function MissionDetailsWidget() {
 
   if (error) return <Alert severity="error">{error}</Alert>;
   if (loading) return null;
+  // The form of a new mission, which a screen cannot create.
+  if (!mission && onScreen()) return <NoMission />;
   if (!mission) return <MissionForm mission={null} onSaved={onCreated} />;
   // Keyed by id so unsaved edits do not carry over to another mission.
   return <MissionForm key={mission.id} mission={mission} onSaved={onSaved} />;

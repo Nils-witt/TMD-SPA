@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { useDebounced } from '@/api/address';
-import { useReadOnly } from '@/api/connectivity';
+import { useCloudUnavailable, useReadOnly } from '@/api/connectivity';
 import { type Patient, type PatientFilter, usePatients, patientsUnavailable } from '@/api/patients';
 import { useHasPermission } from '@/app/session';
 import { FormError, SectionHeading, sectionStack } from '@/components/form';
@@ -23,6 +23,7 @@ const parseBool = (v: unknown) => (typeof v === 'boolean' ? v : undefined);
 function Patients({ options }: WidgetProps) {
   const id = useId();
   const readOnly = useReadOnly();
+  const unavailable = useCloudUnavailable();
   const canEdit = useHasPermission('patients.edit') && !readOnly;
   const scope = useSelectedScope();
   const [q, setQ] = useState('');
@@ -39,10 +40,10 @@ function Patients({ options }: WidgetProps) {
     closed,
     scope: patientScope(scope, true),
   };
-  const list = usePatients(readOnly ? null : filter);
+  const list = usePatients(unavailable ? null : filter);
   const menu = usePatientRowMenu();
 
-  if (readOnly) return <EmptyState>{patientsUnavailable}</EmptyState>;
+  if (unavailable) return <EmptyState>{patientsUnavailable}</EmptyState>;
 
   const actions = (
     <WidgetActionBar label="Patient filters">
