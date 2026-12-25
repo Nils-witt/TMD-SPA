@@ -15,6 +15,7 @@ import type { Coordinates } from '@/api/missions';
 import {
   fetchOverlayBounds,
   isTileServerUrl,
+  mapStyleSpec,
   type Overlay,
   type OverlayBounds,
   overlayTileUrl,
@@ -344,6 +345,8 @@ export type OverlayControl = {
   onChange: (id: string, state: OverlayState) => void;
 };
 
+const parseStyleId = (v: unknown) => (typeof v === 'string' ? v : undefined);
+
 const noOverlays: Record<string, OverlayState> = {};
 const noOverlayList: readonly Overlay[] = [];
 
@@ -455,8 +458,13 @@ export function MissionMap({
   // Setting a style drops the overlays' layers, so they are added again on each
   // load.
   const [styleLoads, setStyleLoads] = useState(0);
+  // Chosen in the Options dialog; empty, or a style that is gone, leaves the
+  // layout's.
+  const [ownStyleId, setOwnStyleId] = useWidgetState('style', '', parseStyleId);
+  const layoutStyle = resolveMapStyle(mapStyles.items, String(options.style));
+  const ownStyle = isRemote ? undefined : mapStyles.items.find((s) => s.id === ownStyleId);
   // undefined until the styles are loaded.
-  const styleUrl = resolveMapStyle(mapStyles.items, String(options.style))?.url;
+  const styleUrl = (ownStyle ?? layoutStyle)?.url;
   // A scope view that loads after the map was created, or changes, moves it
   // there by the effect below.
   const scopeView = useScopeMapView();
@@ -570,7 +578,9 @@ export function MissionMap({
   }, [isRemote]);
 
   useEffect(() => {
-    if (styleUrl) map.current?.setStyle(styleUrl);
+    // Diffed against the style before, the overlays' and the sketch's layers
+    // would go without a style.load to add them again.
+    if (styleUrl) map.current?.setStyle(mapStyleSpec(styleUrl), { diff: false });
   }, [styleUrl]);
 
   useEffect(() => {
@@ -803,6 +813,10 @@ export function MissionMap({
         <MapOptions
           selectionZoom={selectionZoom}
           onSelectionZoomChange={setSelectionZoom}
+          mapStyles={mapStyles.items}
+          layoutStyle={layoutStyle}
+          styleId={ownStyle?.id ?? ''}
+          onStyleChange={setOwnStyleId}
           overlays={(!overlayControl && listed) || noOverlayList}
           overlayState={overlayState}
           onOverlayChange={setOverlay}

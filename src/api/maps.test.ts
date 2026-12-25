@@ -4,6 +4,7 @@ import {
   defaultOverlayIds,
   fetchOverlayBounds,
   isTileServerUrl,
+  mapStyleSpec,
   overlayTileUrl,
   probeTileServer,
   toOverlays,
@@ -16,6 +17,25 @@ const json = (body: unknown, status = 200) =>
 
 const id = '0196f3a0-0000-7000-8000-000000000001';
 const overlay = { id, version: '7' };
+
+describe('mapStyleSpec', () => {
+  it('leaves the URL of a style JSON to MapLibre', () => {
+    const url = 'https://maps.example/style.json?key=a';
+    expect(mapStyleSpec(url)).toBe(url);
+  });
+
+  it.each([
+    'https://tile.example/{z}/{x}/{y}.png',
+    'https://tile.example/wmts?m={z}&col={x}&row={y}',
+    'https://tile.example/{quadkey}.jpeg',
+    'https://wms.example/?REQUEST=GetMap&CRS=EPSG:3857&BBOX={bbox-epsg-3857}',
+  ])('makes a raster style of %s', (url) => {
+    expect(mapStyleSpec(url)).toMatchObject({
+      sources: { basemap: { type: 'raster', tiles: [url] } },
+      layers: [{ type: 'raster', source: 'basemap' }],
+    });
+  });
+});
 
 describe('tile server URLs', () => {
   afterEach(() => setTilesBaseUrls());

@@ -1,3 +1,4 @@
+import type { StyleSpecification } from 'maplibre-gl';
 import { useMemo } from 'react';
 import type { OverlayState } from '@/pages/dashboard/widgets/Map/overlayState';
 import { useCollection } from './collection';
@@ -11,8 +12,9 @@ import { useResource } from './resource';
 import { onScreen } from './screenMode';
 import { useServiceUrlsVersion } from './serviceUrls';
 
-// A basemap: url is a MapLibre style JSON, an absolute https URL the browser
-// loads itself, without the token. Names are unique; at most one style is the
+// A basemap: url is a MapLibre style JSON or the URL template of raster tiles
+// (mapStyleSpec), an absolute https URL the browser loads itself, without the
+// token. Names are unique; at most one style is the
 // default.
 export type MapStyle = EntityMeta & {
   id: string;
@@ -35,6 +37,30 @@ export function resolveMapStyle(styles: readonly MapStyle[], id: string): MapSty
   return (
     styles.find((s) => id !== '' && s.id === id) ?? styles.find((s) => s.is_default) ?? styles[0]
   );
+}
+
+// What makes a URL a template of raster tiles: XYZ tiles, Bing's quadkeys, or
+// the bounding box of a WMS GetMap request. MapLibre fills them in.
+const isTileTemplate = (url: string) =>
+  ['{z}', '{x}', '{y}'].every((p) => url.includes(p)) ||
+  url.includes('{quadkey}') ||
+  url.includes('{bbox-epsg-3857}');
+
+// Few raster maps have tiles beyond it; the map enlarges these instead of
+// asking for ones that are missing.
+const rasterMaxZoom = 19;
+
+// What MapLibre's setStyle takes for a map style's url: the URL of a style
+// JSON as it is, raster tiles as a style of that one layer.
+export function mapStyleSpec(url: string): string | StyleSpecification {
+  if (!isTileTemplate(url)) return url;
+  return {
+    version: 8,
+    sources: {
+      basemap: { type: 'raster', tiles: [url], tileSize: 256, maxzoom: rasterMaxZoom },
+    },
+    layers: [{ id: 'basemap', type: 'raster', source: 'basemap' }],
+  };
 }
 
 export type MapStyleInput = { name: string; url: string; is_default?: boolean };

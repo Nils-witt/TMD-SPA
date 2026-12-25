@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import type { Overlay } from '@/api/maps';
+import type { MapStyle, Overlay } from '@/api/maps';
 import { storageSupported } from '@/api/storageEstimate';
 import StorageUsage from '@/components/StorageUsage';
 import { FieldRow, FormActions, Section, WidgetForm } from '@/components/form';
@@ -12,6 +12,11 @@ import { maxZoom, minZoom, parseZoom } from './selectionZoom';
 type Props = {
   selectionZoom: number;
   onSelectionZoomChange: (zoom: number) => void;
+  mapStyles: readonly MapStyle[];
+  // What the map shows while styleId is empty.
+  layoutStyle: MapStyle | undefined;
+  styleId: string;
+  onStyleChange: (id: string) => void;
   // Empty when the API has no tile server, or the caller offers them elsewhere.
   overlays: readonly Overlay[];
   overlayState: Readonly<Record<string, OverlayState>>;
@@ -44,6 +49,10 @@ function MapOptions({ actions, ...props }: BarProps) {
 function MapOptionsDialog({
   selectionZoom,
   onSelectionZoomChange,
+  mapStyles,
+  layoutStyle,
+  styleId,
+  onStyleChange,
   overlays,
   overlayState,
   onOverlayChange,
@@ -84,6 +93,27 @@ function MapOptionsDialog({
         }}
       >
         <h2 id={`${id}-title`}>Map Options</h2>
+        {mapStyles.length > 1 && (
+          <Section legend="Background">
+            <FieldRow id={`${id}-style`} label="Background map">
+              <select
+                id={`${id}-style`}
+                className="grow"
+                value={styleId}
+                onChange={(e) => onStyleChange(e.target.value)}
+              >
+                <option value="">Default{layoutStyle ? ` (${layoutStyle.name})` : ''}</option>
+                {mapStyles
+                  .toSorted((a, b) => a.name.localeCompare(b.name))
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+              </select>
+            </FieldRow>
+          </Section>
+        )}
         <Section legend="Selection">
           <FieldRow id={`${id}-zoom`} label="Zoom on selection">
             <input
