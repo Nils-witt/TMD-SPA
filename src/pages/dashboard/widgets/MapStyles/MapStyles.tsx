@@ -17,7 +17,7 @@ import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext'
 import { formatTime } from '../shared/logbookEntries';
 import styles from '../shared/CatalogManager.module.scss';
 
-// The browser loads the style JSON itself, without the token.
+// The browser loads the style JSON or the tiles itself, without the token.
 const urlPattern = 'https://.+';
 
 // The collection is the shared one the Map widgets read, so a reload after a
@@ -46,8 +46,14 @@ function MapStylesWidget() {
     <div>
       <SectionText>
         <span className="muted">
-          The MapLibre styles the Map widgets offer. A map shows the default unless its options pick
+          The background maps the Map widgets offer. A map shows the default unless its options pick
           another, and when the style it picked is deleted.
+        </span>
+      </SectionText>
+      <SectionText>
+        <span className="muted">
+          The URL is a MapLibre style JSON, or a raster map&apos;s tiles with placeholders:{' '}
+          <code translate="no">{'https://tiles.example.com/{z}/{x}/{y}.png'}</code>
         </span>
       </SectionText>
       <SectionHeading>Map styles</SectionHeading>
@@ -66,7 +72,7 @@ function MapStylesWidget() {
               <tr>
                 <th>Default</th>
                 <th>Name</th>
-                <th>Style URL</th>
+                <th>Style or tile URL</th>
                 <th>Changed</th>
                 <th>
                   <span className={styles.hidden}>Actions</span>
@@ -165,7 +171,7 @@ function CreateStyle({ create }: { create: (input: MapStyleInput) => Promise<voi
             required
           />
         </FieldRow>
-        <FieldRow id={`${id}-url`} label="Style URL" marked>
+        <FieldRow id={`${id}-url`} label="Style or tile URL" marked>
           <input
             id={`${id}-url`}
             className="grow"
@@ -260,7 +266,7 @@ function StyleRow({ entry, radioName, makeDefault, save, onDelete, onHistory }: 
         {edit ? (
           <input
             form={formId}
-            aria-label="Style URL"
+            aria-label="Style or tile URL"
             type="url"
             pattern={urlPattern}
             value={edit.url}

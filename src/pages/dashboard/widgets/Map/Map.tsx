@@ -15,6 +15,7 @@ import type { Coordinates } from '@/api/missions';
 import {
   fetchOverlayBounds,
   isTileServerUrl,
+  mapStyleSpec,
   type Overlay,
   type OverlayBounds,
   overlayTileUrl,
@@ -579,7 +580,7 @@ export function MissionMap({
   useEffect(() => {
     // Diffed against the style before, the overlays' and the sketch's layers
     // would go without a style.load to add them again.
-    if (styleUrl) map.current?.setStyle(styleUrl, { diff: false });
+    if (styleUrl) map.current?.setStyle(mapStyleSpec(styleUrl), { diff: false });
   }, [styleUrl]);
 
   useEffect(() => {
