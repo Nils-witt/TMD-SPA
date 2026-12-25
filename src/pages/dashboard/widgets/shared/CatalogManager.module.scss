@@ -71,6 +71,14 @@
   white-space: nowrap;
 }
 
+// The buttons in an actions cell. The cell is as narrow as its content allows,
+// so a wrapping row would stack them.
+.actionRow {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 // Read by screen readers only.
 .hidden {
   position: absolute;
