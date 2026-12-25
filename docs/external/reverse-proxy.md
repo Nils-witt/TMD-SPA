@@ -23,7 +23,7 @@ own requirements, described in their repositories.
   `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, the CSP and the
   report-only CSP). Don't add a second, stricter `Content-Security-Policy`
   without allowing the API, the identity provider, address-serv, the tile
-  server and the map style origins in `connect-src`/`img-src`.
+  server, the map style origins and the WMTS servers in `connect-src`/`img-src`.
 
 ## Should
 

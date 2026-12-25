@@ -77,6 +77,7 @@ const typePaths: Record<string, string[]> = {
   aao_substitutions: ['/api/v1/aao-substitutions', '/api/v1/missions'],
   aao_settings: ['/api/v1/aao-settings', '/api/v1/missions'],
   map_styles: ['/api/v1/map-styles'],
+  wmts_layers: ['/api/v1/wmts-layers'],
   // A scope without its own default overlays shows the map settings'.
   map_settings: ['/api/v1/map-settings', '/api/v1/scope-map-settings'],
   scope_map_settings: ['/api/v1/scope-map-settings'],

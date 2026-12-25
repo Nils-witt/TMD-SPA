@@ -1,6 +1,6 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { useSyncExternalStore } from 'react';
-import type { MapView, Overlay } from '@/api/maps';
+import type { MapView } from '@/api/maps';
 import { maxSentOverlays, type ScreenOverlay } from '@/api/screens';
 import type { OverlayState } from './overlayState';
 
@@ -51,11 +51,11 @@ export function currentView(m: MapLibreMap): MapView {
   return { latitude: round(lat, 6), longitude: round(lng, 6), zoom: round(m.getZoom(), 2) };
 }
 
-// The overlays switched on, of those the tile server lists: a stored state
-// may name one that is gone.
+// The overlays switched on, of those listed (the tile server's and the WMTS
+// layers): a stored state may name one that is gone.
 export const visibleOverlays = (
   state: Readonly<Record<string, OverlayState>>,
-  listed: readonly Overlay[] | undefined,
+  listed: readonly { id: string }[] | undefined,
 ): ScreenOverlay[] =>
   (listed ?? [])
     .flatMap((o) => {

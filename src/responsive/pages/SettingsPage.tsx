@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useDefaultOverlayStates, useOverlays } from '@/api/maps';
+import { useWmtsLayers } from '@/api/wmtsLayers';
 import { preferDesktop } from '@/app/mobileRoute';
 import { allowedViews, displayName, isAdmin, useSession } from '@/app/session';
 import { useInstanceState } from '@/api/instanceSwitch';
@@ -11,66 +12,92 @@ import ResetAppDialog from '@/components/ResetAppDialog';
 import StorageUsage from '@/components/StorageUsage';
 import SymbolIcon from '@/components/symbols/SymbolIcon';
 import OverlayDownloadButton from '@/pages/dashboard/widgets/Map/OverlayDownloadButton';
-import { defaultOverlayState } from '@/pages/dashboard/widgets/Map/overlayState';
+import { defaultOverlayState, type OverlayState } from '@/pages/dashboard/widgets/Map/overlayState';
 import { setOverlay, useOverlaySettings } from '../overlaySettings';
 import { setThemeSetting, type ThemeSetting, useThemeSetting } from '../themeSetting';
 import styles from './SettingsPage.module.scss';
 
-// What the Map tab draws over its base map, from the tile server. Hidden
-// without one configured (tilesBaseUrl).
+// What the Map tab draws over its base map: the tile server's overlays, if
+// one is configured (tilesBaseUrl), and the WMTS layers.
 function OverlaySettings() {
   const { overlays, error } = useOverlays();
+  const { items: wmtsLayers, error: wmtsError } = useWmtsLayers();
   const state = useOverlaySettings();
   const defaults = useDefaultOverlayStates();
-  if (error) return <Alert severity="warning">Overlays: {error}</Alert>;
-  if (!overlays?.enabled || overlays.overlays.length === 0) return null;
+  const listed = overlays?.enabled ? overlays.overlays : [];
+  const stateOf = (id: string) => state[id] ?? defaults[id] ?? defaultOverlayState;
   return (
-    <section className={styles.section} aria-labelledby="settings-overlays">
-      <h2 id="settings-overlays" className={styles.legend}>
-        Map overlays
-      </h2>
-      <ul className={styles.list}>
-        {overlays.overlays.map((o) => {
-          const s = state[o.id] ?? defaults[o.id] ?? defaultOverlayState;
-          const name = o.name || o.id;
-          return (
-            <li key={o.id} className={styles.overlay}>
-              <div className={styles.overlayHead}>
-                <label className={styles.overlayName}>
-                  <span className={styles.text}>
-                    <span>{name}</span>
-                    {o.description && <span className={styles.secondary}>{o.description}</span>}
-                  </span>
-                  <input
-                    type="checkbox"
-                    className={styles.switch}
-                    role="switch"
-                    checked={s.on}
-                    onChange={(e) => setOverlay(o.id, { ...s, on: e.target.checked })}
-                  />
-                </label>
-                <OverlayDownloadButton overlay={o} name={name} />
-              </div>
-              {s.on && (
-                <label className={styles.opacity}>
-                  <span className={styles.secondary}>Opacity</span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={s.opacity}
-                    aria-label={`Opacity of ${name}`}
-                    onChange={(e) => setOverlay(o.id, { ...s, opacity: Number(e.target.value) })}
-                  />
-                  <span className={styles.percent}>{Math.round(s.opacity * 100)} %</span>
-                </label>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+    <>
+      {error && <Alert severity="warning">Overlays: {error}</Alert>}
+      {wmtsError && <Alert severity="warning">WMTS layers: {wmtsError}</Alert>}
+      {(listed.length > 0 || wmtsLayers.length > 0) && (
+        <section className={styles.section} aria-labelledby="settings-overlays">
+          <h2 id="settings-overlays" className={styles.legend}>
+            Map overlays
+          </h2>
+          <ul className={styles.list}>
+            {listed.map((o) => (
+              <OverlayRow
+                key={o.id}
+                overlay={o}
+                state={stateOf(o.id)}
+                action={<OverlayDownloadButton overlay={o} name={o.name || o.id} />}
+              />
+            ))}
+            {wmtsLayers.map((l) => (
+              <OverlayRow key={l.id} overlay={l} state={stateOf(l.id)} />
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+function OverlayRow({
+  overlay: o,
+  state: s,
+  action,
+}: {
+  overlay: { id: string; name: string; description: string };
+  state: OverlayState;
+  action?: ReactNode;
+}) {
+  const name = o.name || o.id;
+  return (
+    <li className={styles.overlay}>
+      <div className={styles.overlayHead}>
+        <label className={styles.overlayName}>
+          <span className={styles.text}>
+            <span>{name}</span>
+            {o.description && <span className={styles.secondary}>{o.description}</span>}
+          </span>
+          <input
+            type="checkbox"
+            className={styles.switch}
+            role="switch"
+            checked={s.on}
+            onChange={(e) => setOverlay(o.id, { ...s, on: e.target.checked })}
+          />
+        </label>
+        {action}
+      </div>
+      {s.on && (
+        <label className={styles.opacity}>
+          <span className={styles.secondary}>Opacity</span>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={s.opacity}
+            aria-label={`Opacity of ${name}`}
+            onChange={(e) => setOverlay(o.id, { ...s, opacity: Number(e.target.value) })}
+          />
+          <span className={styles.percent}>{Math.round(s.opacity * 100)} %</span>
+        </label>
+      )}
+    </li>
   );
 }
 

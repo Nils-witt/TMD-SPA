@@ -38,6 +38,7 @@ const PermissionsWidget = lazy(() => import('./Permissions/Permissions.tsx'));
 const AuditLogWidget = lazy(() => import('./AuditLog/AuditLog.tsx'));
 const MapWidget = lazy(() => import('./Map/Map.tsx'));
 const MapStylesWidget = lazy(() => import('./MapStyles/MapStyles.tsx'));
+const WmtsLayersWidget = lazy(() => import('./WmtsLayers/WmtsLayers.tsx'));
 const MapAdminWidget = lazy(() => import('./MapAdmin/MapAdmin.tsx'));
 const ScopeMapDefaultsWidget = lazy(() => import('./ScopeMapDefaults/ScopeMapDefaults.tsx'));
 const MissionSettingsWidget = lazy(() => import('./MissionSettings/MissionSettings.tsx'));
@@ -373,8 +374,8 @@ const PdfViewer: Widget = {
 // only-selected shows just the selected one; show-unsaved whether Mission Details' unsaved edits move the pins.
 // show-units shows the units server's units at their last known position (only-selected: those
 // on the selected mission). The API answers only the session's scope.
-// The action bar's Options dialog sets the zoom on selection and, with a tile
-// server configured in the API, turns its overlays on and off.
+// The action bar's Options dialog sets the zoom on selection and turns the
+// overlays on and off: the tile server's, and the WMTS layers (see WmtsLayers).
 const MapView: Widget = {
   id: 'Map',
   name: 'Map',
@@ -1048,6 +1049,17 @@ const MapStyles: Widget = {
   Component: MapStylesWidget,
 };
 
+const WmtsLayers: Widget = {
+  ...adminWidget,
+  adminOnly: false,
+  permission: 'maps.manage',
+  id: 'WmtsLayers',
+  name: 'WMTS layers',
+  description: 'Manages the layers of public WMTS servers that every map offers as overlays.',
+  defaultWidth: 70,
+  Component: WmtsLayersWidget,
+};
+
 // What every map starts with: the default style and the overlays switched on.
 const MapAdmin: Widget = {
   ...adminWidget,
@@ -1248,6 +1260,7 @@ export const widgets: Record<string, Widget> = Object.fromEntries(
     UhsPatients,
     UhsStatistics,
     MapStyles,
+    WmtsLayers,
     MapAdmin,
     ScopeMapDefaults,
     MissionSettings,

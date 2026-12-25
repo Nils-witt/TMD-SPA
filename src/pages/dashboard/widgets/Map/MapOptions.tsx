@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type { MapStyle, Overlay } from '@/api/maps';
+import type { WmtsLayer } from '@/api/wmtsLayers';
 import { storageSupported } from '@/api/storageEstimate';
 import StorageUsage from '@/components/StorageUsage';
 import { FieldRow, FormActions, Section, WidgetForm } from '@/components/form';
@@ -19,6 +20,8 @@ type Props = {
   onStyleChange: (id: string) => void;
   // Empty when the API has no tile server, or the caller offers them elsewhere.
   overlays: readonly Overlay[];
+  // Empty when the caller offers them elsewhere.
+  wmtsLayers: readonly WmtsLayer[];
   overlayState: Readonly<Record<string, OverlayState>>;
   onOverlayChange: (id: string, state: OverlayState) => void;
 };
@@ -54,6 +57,7 @@ function MapOptionsDialog({
   styleId,
   onStyleChange,
   overlays,
+  wmtsLayers,
   overlayState,
   onOverlayChange,
   onClose,
@@ -136,36 +140,29 @@ function MapOptionsDialog({
         {overlays.length > 0 && (
           <Section legend="Overlays">
             <ul className={styles.overlayList}>
-              {overlays.map((o) => {
-                const s = overlayState[o.id] ?? defaultOverlayState;
-                return (
-                  <li key={o.id} className={styles.overlayItem}>
-                    <div className={styles.overlayHead}>
-                      <label className={styles.overlayName} title={o.description || undefined}>
-                        <input
-                          type="checkbox"
-                          checked={s.on}
-                          onChange={(e) => onOverlayChange(o.id, { ...s, on: e.target.checked })}
-                        />
-                        <span>{o.name || o.id}</span>
-                      </label>
-                      <OverlayDownloadButton overlay={o} name={o.name || o.id} />
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={s.opacity}
-                      disabled={!s.on}
-                      aria-label={`Opacity of ${o.name || o.id}`}
-                      onChange={(e) =>
-                        onOverlayChange(o.id, { ...s, opacity: Number(e.target.value) })
-                      }
-                    />
-                  </li>
-                );
-              })}
+              {overlays.map((o) => (
+                <OverlayItem
+                  key={o.id}
+                  overlay={o}
+                  state={overlayState[o.id] ?? defaultOverlayState}
+                  onChange={(st) => onOverlayChange(o.id, st)}
+                  action={<OverlayDownloadButton overlay={o} name={o.name || o.id} />}
+                />
+              ))}
+            </ul>
+          </Section>
+        )}
+        {wmtsLayers.length > 0 && (
+          <Section legend="WMTS layers">
+            <ul className={styles.overlayList}>
+              {wmtsLayers.map((l) => (
+                <OverlayItem
+                  key={l.id}
+                  overlay={l}
+                  state={overlayState[l.id] ?? defaultOverlayState}
+                  onChange={(st) => onOverlayChange(l.id, st)}
+                />
+              ))}
             </ul>
           </Section>
         )}
@@ -177,6 +174,45 @@ function MapOptionsDialog({
         <FormActions submitLabel="Done" />
       </WidgetForm>
     </dialog>
+  );
+}
+
+function OverlayItem({
+  overlay,
+  state,
+  onChange,
+  action,
+}: {
+  overlay: { id: string; name: string; description: string };
+  state: OverlayState;
+  onChange: (state: OverlayState) => void;
+  action?: ReactNode;
+}) {
+  const name = overlay.name || overlay.id;
+  return (
+    <li className={styles.overlayItem}>
+      <div className={styles.overlayHead}>
+        <label className={styles.overlayName} title={overlay.description || undefined}>
+          <input
+            type="checkbox"
+            checked={state.on}
+            onChange={(e) => onChange({ ...state, on: e.target.checked })}
+          />
+          <span>{name}</span>
+        </label>
+        {action}
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={1}
+        step={0.05}
+        value={state.opacity}
+        disabled={!state.on}
+        aria-label={`Opacity of ${name}`}
+        onChange={(e) => onChange({ ...state, opacity: Number(e.target.value) })}
+      />
+    </li>
   );
 }
 

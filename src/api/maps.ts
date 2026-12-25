@@ -90,14 +90,10 @@ export type Overlay = { id: string; name: string; description: string; version: 
 // enabled is false, and the list empty, without a tile server.
 export type Overlays = { enabled: boolean; overlays: Overlay[] };
 
-export type OverlayBounds = {
-  west: number;
-  south: number;
-  east: number;
-  north: number;
-  min_zoom: number;
-  max_zoom: number;
-};
+// In degrees.
+export type GeoBounds = { west: number; south: number; east: number; north: number };
+
+export type OverlayBounds = GeoBounds & { min_zoom: number; max_zoom: number };
 
 // A JSON answer the tile server needs longer for is of no use to the map.
 const tilesTimeout = 10_000;

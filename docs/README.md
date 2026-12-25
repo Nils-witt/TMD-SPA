@@ -10,7 +10,7 @@ To report a vulnerability, see [SECURITY.md](https://github.com/Nils-witt/TMD-SP
 - **Missions**: list, archive and search, mission details, the logbook with file attachments (PDF and image viewer, OCR), tasks, mission units and patients ([Missions](user/missions.md)).
 - **Units**: FMS statuses, status requests to acknowledge, unit scopes, and units on the map ([Units and the AAO](user/units.md)).
 - **AAO** (Alarm- und Ausrückeordnung): unit types, a rule per mission type and substitutions; the nearest matching units proposed for a mission, assigned (and alarmed) one by one or all at once.
-- **Map** (MapLibre) with configurable styles and the tile server's map overlays.
+- **Map** (MapLibre) with configurable styles and overlays: the tile server's maps and WMTS layers.
 - **Patients and UHS**: patient records, UHS assignment, arrivals, check-outs, transport requests and statistics, with a dedicated UHS view ([Patients and UHS](user/patients.md)).
 - **Reports**: intermediate and final reports from export templates, sharing and signed PDFs.
 - **Messages**: in-application chat between user functions, with priorities, tags, transmission ways, attachments and acknowledgements ([Messages](user/messages.md)).
