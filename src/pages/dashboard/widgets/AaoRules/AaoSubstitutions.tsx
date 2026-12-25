@@ -3,7 +3,7 @@ import { type AaoSubstitution, aaoSubstitutionsApi, unitTypeName } from '@/api/a
 import { useReadOnly } from '@/api/connectivity';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { FieldRow, FormActions, FormError, SectionText, WidgetForm } from '@/components/form';
-import { DeleteIcon } from '@/components/icons';
+import { DeleteIcon, EditIcon, HistoryIcon } from '@/components/icons';
 import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext';
 import { useCatalogs } from '@/data/catalogContext';
 import styles from '../shared/CatalogManager.module.scss';
@@ -104,10 +104,12 @@ function AaoSubstitutions({ ruleId }: { ruleId: string | null }) {
                 <td>{name(s.substitute_id)}</td>
                 <td>{s.priority}</td>
                 <td className={styles.actions}>
-                  <div>
+                  <div className={styles.actionRow}>
                     <button
                       type="button"
-                      className="btn"
+                      className="icon-btn"
+                      aria-label={`Edit ${name(s.substitute_id)} for ${name(s.unit_type_id)}`}
+                      title="Edit"
                       disabled={readOnly}
                       onClick={() => {
                         setEditing(s);
@@ -118,16 +120,18 @@ function AaoSubstitutions({ ruleId }: { ruleId: string | null }) {
                         });
                       }}
                     >
-                      Edit
+                      <EditIcon />
                     </button>
                     <button
                       type="button"
-                      className="btn"
+                      className="icon-btn"
+                      aria-label={`History of ${name(s.substitute_id)} for ${name(s.unit_type_id)}`}
+                      title="History"
                       onClick={() =>
                         openWidget('AuditLog', { entityType: 'aao_substitutions', entityId: s.id })
                       }
                     >
-                      History
+                      <HistoryIcon />
                     </button>
                     <button
                       type="button"

@@ -11,7 +11,7 @@ import {
   SectionText,
   WidgetForm,
 } from '@/components/form';
-import { DeleteIcon } from '@/components/icons';
+import { DeleteIcon, EditIcon, HistoryIcon } from '@/components/icons';
 import Spinner from '@/components/Spinner';
 import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext';
 import { formatTime } from '../shared/logbookEntries';
@@ -282,7 +282,7 @@ function StyleRow({ entry, radioName, makeDefault, save, onDelete, onHistory }: 
       </td>
       <td className={styles.actions}>
         {edit ? (
-          <form id={formId} onSubmit={(e) => void submit(e)} className="row">
+          <form id={formId} onSubmit={(e) => void submit(e)} className={styles.actionRow}>
             <button type="submit" className="btn primary" disabled={busy}>
               Save
             </button>
@@ -291,17 +291,25 @@ function StyleRow({ entry, radioName, makeDefault, save, onDelete, onHistory }: 
             </button>
           </form>
         ) : (
-          <span className="row">
+          <span className={styles.actionRow}>
             <button
               type="button"
-              className="btn"
+              className="icon-btn"
+              aria-label={`Edit ${entry.name}`}
+              title="Edit"
               disabled={readOnly}
               onClick={() => setEdit({ name: entry.name, url: entry.url })}
             >
-              Edit
+              <EditIcon />
             </button>
-            <button type="button" className="btn" onClick={onHistory}>
-              History
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={`History of ${entry.name}`}
+              title="History"
+              onClick={onHistory}
+            >
+              <HistoryIcon />
             </button>
             <button
               type="button"

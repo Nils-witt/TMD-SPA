@@ -21,7 +21,7 @@ import {
   SectionText,
   WidgetForm,
 } from '@/components/form';
-import { DeleteIcon } from '@/components/icons';
+import { DeleteIcon, EditIcon, HistoryIcon } from '@/components/icons';
 import Spinner from '@/components/Spinner';
 import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext';
 import { scopeIndent, scopeParentChoices, scopeTreeOrder } from '@/data/scopeTree';
@@ -599,7 +599,7 @@ function EntryRow({
       </td>
       <td className={styles.actions}>
         {edit ? (
-          <form id={formId} onSubmit={(e) => void submit(e)} className="row">
+          <form id={formId} onSubmit={(e) => void submit(e)} className={styles.actionRow}>
             <button type="submit" className="btn primary" disabled={busy}>
               Save
             </button>
@@ -608,10 +608,12 @@ function EntryRow({
             </button>
           </form>
         ) : (
-          <div>
+          <div className={styles.actionRow}>
             <button
               type="button"
-              className="btn"
+              className="icon-btn"
+              aria-label={`Edit ${entry.name}`}
+              title="Edit"
               disabled={readOnly}
               onClick={() =>
                 setEdit({
@@ -624,11 +626,17 @@ function EntryRow({
                 })
               }
             >
-              Edit
+              <EditIcon />
             </button>
             {extraActions}
-            <button type="button" className="btn" onClick={onHistory}>
-              History
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={`History of ${entry.name}`}
+              title="History"
+              onClick={onHistory}
+            >
+              <HistoryIcon />
             </button>
             <button
               type="button"

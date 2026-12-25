@@ -19,7 +19,7 @@ import {
   SectionText,
   WidgetForm,
 } from '@/components/form';
-import { DeleteIcon } from '@/components/icons';
+import { DeleteIcon, EditIcon, HistoryIcon } from '@/components/icons';
 import Spinner from '@/components/Spinner';
 import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext';
 import styles from '../shared/CatalogManager.module.scss';
@@ -283,7 +283,7 @@ function CategoryRow({ node, tree, categories, save, onDelete, onHistory }: RowP
       </td>
       <td className={styles.actions}>
         {edit ? (
-          <form id={formId} onSubmit={(e) => void submit(e)} className="row">
+          <form id={formId} onSubmit={(e) => void submit(e)} className={styles.actionRow}>
             <button type="submit" className="btn primary" disabled={busy}>
               Save
             </button>
@@ -292,17 +292,25 @@ function CategoryRow({ node, tree, categories, save, onDelete, onHistory }: RowP
             </button>
           </form>
         ) : (
-          <div>
+          <div className={styles.actionRow}>
             <button
               type="button"
-              className="btn"
+              className="icon-btn"
+              aria-label={`Edit ${category.name}`}
+              title="Edit"
               disabled={readOnly}
               onClick={() => setEdit({ name: category.name, parent: category.parent_id ?? '' })}
             >
-              Edit
+              <EditIcon />
             </button>
-            <button type="button" className="btn" onClick={onHistory}>
-              History
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={`History of ${category.name}`}
+              title="History"
+              onClick={onHistory}
+            >
+              <HistoryIcon />
             </button>
             <button
               type="button"

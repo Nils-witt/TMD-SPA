@@ -18,7 +18,7 @@ import {
   SectionText,
   WidgetForm,
 } from '@/components/form';
-import { DeleteIcon } from '@/components/icons';
+import { DeleteIcon, EditIcon, HistoryIcon } from '@/components/icons';
 import Spinner from '@/components/Spinner';
 import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext';
 import { useCatalogs } from '@/data/catalogContext';
@@ -112,33 +112,39 @@ function TextBlocksWidget() {
                     {formatTime(b.updated_at)} · {b.updated_by}
                   </td>
                   <td className={styles.actions}>
-                    <button
-                      type="button"
-                      className="btn"
-                      disabled={readOnly}
-                      onClick={() => setEditing(b)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="btn"
-                      onClick={() =>
-                        openWidget('AuditLog', { entityType: 'text_blocks', entityId: b.id })
-                      }
-                    >
-                      History
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      aria-label={`Delete ${b.name}`}
-                      title="Delete"
-                      disabled={readOnly}
-                      onClick={() => setDeleting(b)}
-                    >
-                      <DeleteIcon />
-                    </button>
+                    <span className={styles.actionRow}>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={`Edit ${b.name}`}
+                        title="Edit"
+                        disabled={readOnly}
+                        onClick={() => setEditing(b)}
+                      >
+                        <EditIcon />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={`History of ${b.name}`}
+                        title="History"
+                        onClick={() =>
+                          openWidget('AuditLog', { entityType: 'text_blocks', entityId: b.id })
+                        }
+                      >
+                        <HistoryIcon />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={`Delete ${b.name}`}
+                        title="Delete"
+                        disabled={readOnly}
+                        onClick={() => setDeleting(b)}
+                      >
+                        <DeleteIcon />
+                      </button>
+                    </span>
                   </td>
                 </tr>
               ))}

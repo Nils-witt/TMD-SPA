@@ -13,7 +13,7 @@ import {
   sectionStack,
   WidgetForm,
 } from '@/components/form';
-import { DeleteIcon } from '@/components/icons';
+import { DeleteIcon, EditIcon, HistoryIcon } from '@/components/icons';
 import Spinner from '@/components/Spinner';
 import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext';
 import { useCatalogs } from '@/data/catalogContext';
@@ -210,23 +210,27 @@ function UnitTypesWidget() {
                         {formatTime(t.updated_at)} · {t.updated_by}
                       </td>
                       <td className={styles.actions}>
-                        <div>
+                        <div className={styles.actionRow}>
                           <button
                             type="button"
-                            className="btn"
+                            className="icon-btn"
+                            aria-label={`Edit ${t.name}`}
+                            title="Edit"
                             disabled={readOnly}
                             onClick={() => edit(t)}
                           >
-                            Edit
+                            <EditIcon />
                           </button>
                           <button
                             type="button"
-                            className="btn"
+                            className="icon-btn"
+                            aria-label={`History of ${t.name}`}
+                            title="History"
                             onClick={() =>
                               openWidget('AuditLog', { entityType: 'unit_types', entityId: t.id })
                             }
                           >
-                            History
+                            <HistoryIcon />
                           </button>
                           <button
                             type="button"
