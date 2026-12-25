@@ -15,7 +15,7 @@ Open a widget from the menu bar or the widget picker, which lists them by catego
 | General  | Messages, Unit status, Unit requests, Unit scopes, Backup status, Storage, Tokens, Screens                                                                                                                                    |
 | Admin    | See [Admin widgets](../runtime/README.md)                                                                                                                                                                                     |
 
-Some widgets have options (in the widget's menu), such as the time frames of Active missions or the start position of the Map. With the permission to set the scope's map defaults, the Map's action bar has Set as Scope Start View: the maps of the session's scope then start where this one is. The Map also shows the scope's sketch; see [Map sketch](sketch.md).
+Some widgets have options (in the widget's menu), such as the time frames of Active missions or the start position of the Map. When your administrator has set up several map styles, **Options** in the Map's action bar switches the background map; each Map widget on the dashboard keeps its own choice until the browser tab is closed, and Default goes back to the layout's. With the permission to set the scope's map defaults, the Map's action bar has Set as Scope Start View: the maps of the session's scope then start where this one is. The Map also shows the scope's sketch; see [Map sketch](sketch.md).
 
 ## Layouts
 
