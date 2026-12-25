@@ -17,7 +17,7 @@ import {
   SectionText,
   WidgetForm,
 } from '@/components/form';
-import { DeleteIcon } from '@/components/icons';
+import { DeleteIcon, EditIcon, HistoryIcon } from '@/components/icons';
 import Spinner from '@/components/Spinner';
 import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext';
 import { formatTime } from '../shared/logbookEntries';
@@ -95,23 +95,27 @@ function InstancesWidget() {
                     {formatTime(i.updated_at)} · {i.updated_by}
                   </td>
                   <td className={styles.actions}>
-                    <span className="row">
+                    <span className={styles.actionRow}>
                       <button
                         type="button"
-                        className="btn"
+                        className="icon-btn"
+                        aria-label={`Edit ${i.name}`}
+                        title="Edit"
                         disabled={readOnly}
                         onClick={() => setEditing(i)}
                       >
-                        Edit
+                        <EditIcon />
                       </button>
                       <button
                         type="button"
-                        className="btn"
+                        className="icon-btn"
+                        aria-label={`History of ${i.name}`}
+                        title="History"
                         onClick={() =>
                           openWidget('AuditLog', { entityType: 'instances', entityId: i.id })
                         }
                       >
-                        History
+                        <HistoryIcon />
                       </button>
                       <button
                         type="button"

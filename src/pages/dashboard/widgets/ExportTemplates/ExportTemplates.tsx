@@ -4,7 +4,7 @@ import { type ExportTemplate, exportTemplatesApi, useExportTemplates } from '@/a
 import { useErrorState } from '@/api/resource';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { FormError, SectionHeading, SectionText, sectionStack } from '@/components/form';
-import { DeleteIcon } from '@/components/icons';
+import { DeleteIcon, EditIcon, HistoryIcon } from '@/components/icons';
 import Spinner from '@/components/Spinner';
 import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext';
 import { formatTime } from '../shared/logbookEntries';
@@ -104,23 +104,27 @@ function ExportTemplatesWidget() {
                     {formatTime(t.updated_at)} · {t.updated_by}
                   </td>
                   <td className={table.actions}>
-                    <span className="row">
+                    <span className={table.actionRow}>
                       <button
                         type="button"
-                        className="btn"
+                        className="icon-btn"
+                        aria-label={`Edit the export template ${t.name}`}
+                        title="Edit"
                         disabled={readOnly}
                         onClick={() => setEditing(t)}
                       >
-                        Edit
+                        <EditIcon />
                       </button>
                       <button
                         type="button"
-                        className="btn"
+                        className="icon-btn"
+                        aria-label={`History of the export template ${t.name}`}
+                        title="History"
                         onClick={() =>
                           openWidget('AuditLog', { entityType: 'export_templates', entityId: t.id })
                         }
                       >
-                        History
+                        <HistoryIcon />
                       </button>
                       <button
                         type="button"

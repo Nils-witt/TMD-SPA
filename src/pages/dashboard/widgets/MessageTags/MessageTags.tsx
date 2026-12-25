@@ -18,7 +18,7 @@ import {
   SectionText,
   WidgetForm,
 } from '@/components/form';
-import { DeleteIcon } from '@/components/icons';
+import { DeleteIcon, EditIcon, HistoryIcon } from '@/components/icons';
 import Spinner from '@/components/Spinner';
 import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext';
 import { formatTime } from '../shared/logbookEntries';
@@ -265,7 +265,7 @@ function TagRow({ tag, changeable, readOnly, save, onDelete, onHistory }: TagRow
       </td>
       <td className={styles.actions}>
         {edit ? (
-          <form id={formId} onSubmit={(e) => void submit(e)} className="row">
+          <form id={formId} onSubmit={(e) => void submit(e)} className={styles.actionRow}>
             <button type="submit" className="btn primary" disabled={busy}>
               Save
             </button>
@@ -274,18 +274,25 @@ function TagRow({ tag, changeable, readOnly, save, onDelete, onHistory }: TagRow
             </button>
           </form>
         ) : (
-          <div>
+          <div className={styles.actionRow}>
             <button
               type="button"
-              className="btn"
+              className="icon-btn"
+              aria-label={`Edit ${tag.name}`}
               disabled={!changeable}
-              title={hint}
+              title={hint ?? 'Edit'}
               onClick={() => setEdit({ name: tag.name, color: tag.color })}
             >
-              Edit
+              <EditIcon />
             </button>
-            <button type="button" className="btn" onClick={onHistory}>
-              History
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={`History of ${tag.name}`}
+              title="History"
+              onClick={onHistory}
+            >
+              <HistoryIcon />
             </button>
             <button
               type="button"

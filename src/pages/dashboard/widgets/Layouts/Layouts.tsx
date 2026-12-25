@@ -11,7 +11,7 @@ import {
 import { useSession } from '@/app/session';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { FormError, SectionHeading, SectionText } from '@/components/form';
-import { DeleteIcon } from '@/components/icons';
+import { DeleteIcon, EditIcon, HistoryIcon } from '@/components/icons';
 import Spinner from '@/components/Spinner';
 import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext';
 import { exportLayout } from '../../layoutFile';
@@ -237,7 +237,7 @@ function LayoutRow({ entry, mine, rename, onShare, onDelete, onHistory }: Layout
       </td>
       <td className={styles.actions}>
         {name !== null ? (
-          <form id={formId} onSubmit={(e) => void submit(e)} className="row">
+          <form id={formId} onSubmit={(e) => void submit(e)} className={styles.actionRow}>
             <button type="submit" className="btn primary" disabled={busy || name.trim() === ''}>
               Save
             </button>
@@ -246,14 +246,16 @@ function LayoutRow({ entry, mine, rename, onShare, onDelete, onHistory }: Layout
             </button>
           </form>
         ) : (
-          <span className="row">
+          <span className={styles.actionRow}>
             <button
               type="button"
-              className="btn"
+              className="icon-btn"
+              aria-label={`Rename ${entry.name}`}
+              title="Rename"
               disabled={readOnly}
               onClick={() => setName(entry.name)}
             >
-              Rename
+              <EditIcon />
             </button>
             <button type="button" className="btn" disabled={readOnly} onClick={onShare}>
               Share
@@ -261,8 +263,14 @@ function LayoutRow({ entry, mine, rename, onShare, onDelete, onHistory }: Layout
             <button type="button" className="btn" onClick={() => exportLayout(entry)}>
               Export
             </button>
-            <button type="button" className="btn" onClick={onHistory}>
-              History
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={`History of ${entry.name}`}
+              title="History"
+              onClick={onHistory}
+            >
+              <HistoryIcon />
             </button>
             <button
               type="button"

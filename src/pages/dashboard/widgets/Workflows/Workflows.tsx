@@ -4,7 +4,7 @@ import { useErrorState } from '@/api/resource';
 import { type Workflow, workflowsApi, useWorkflowCatalog, useWorkflows } from '@/api/workflows';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { FormError, SectionHeading, SectionText, sectionStack } from '@/components/form';
-import { DeleteIcon } from '@/components/icons';
+import { DeleteIcon, EditIcon, HistoryIcon } from '@/components/icons';
 import Spinner from '@/components/Spinner';
 import { useWidgetWindows } from '@/components/widgetWindow/widgetWindowContext';
 import { formatTime } from '../shared/logbookEntries';
@@ -120,23 +120,27 @@ function WorkflowList() {
                     {formatTime(w.updated_at)} · {w.updated_by}
                   </td>
                   <td className={table.actions}>
-                    <span className="row">
+                    <span className={table.actionRow}>
                       <button
                         type="button"
-                        className="btn"
+                        className="icon-btn"
+                        aria-label={`Edit the workflow ${w.name}`}
+                        title="Edit"
                         disabled={readOnly || !catalog}
                         onClick={() => setEditing(w)}
                       >
-                        Edit
+                        <EditIcon />
                       </button>
                       <button
                         type="button"
-                        className="btn"
+                        className="icon-btn"
+                        aria-label={`History of the workflow ${w.name}`}
+                        title="History"
                         onClick={() =>
                           openWidget('AuditLog', { entityType: 'workflows', entityId: w.id })
                         }
                       >
-                        History
+                        <HistoryIcon />
                       </button>
                       <button
                         type="button"
