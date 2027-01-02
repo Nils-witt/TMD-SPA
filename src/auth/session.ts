@@ -393,11 +393,13 @@ export const rememberSession = (principal: Principal, mode: AuthMode) =>
 
 export { clearOffline };
 
-export async function login() {
+// fresh: Authentik asks for the credentials even if its own session is still
+// good, which the API wants to have seen recently to issue a token.
+export async function login({ fresh = false }: { fresh?: boolean } = {}) {
   const m = await ensureManager();
   const returnTo = `${window.location.pathname}${window.location.search}`;
   const state: LoginState = { returnTo: returnTo === callbackPath ? '/' : returnTo };
-  await m.signinRedirect({ state });
+  await m.signinRedirect({ state, ...(fresh ? { prompt: 'login' } : {}) });
 }
 
 // Ends the Authentik session too when the provider offers an end-session

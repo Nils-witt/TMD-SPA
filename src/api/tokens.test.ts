@@ -5,7 +5,9 @@ import {
   grantMatches,
   hasPlaceholder,
   isExpired,
+  lastExpiryDay,
   localDay,
+  longestLifetime,
   parseGrants,
 } from './tokens';
 
@@ -67,4 +69,23 @@ it('writes a local day as a date input does', () => {
   expect(endOfDay(localDay(new Date(2027, 11, 31)))).toBe(
     new Date(2027, 11, 31, 23, 59, 59, 999).toISOString(),
   );
+});
+
+describe('token limits', () => {
+  const limits = (max: number | null) => ({ max_lifetime_seconds: max, login_required: false });
+  const now = new Date(2027, 0, 10, 12);
+
+  it('ends the last day before the limit', () => {
+    const last = lastExpiryDay(limits(30 * 86400), now);
+    expect(last).toBe('2027-02-08');
+    const end = Date.parse(endOfDay(last ?? '') ?? '');
+    expect(end).toBeLessThan(now.getTime() + 30 * 86400 * 1000);
+    expect(lastExpiryDay(limits(null), now)).toBeUndefined();
+  });
+
+  it('names the longest lifetime', () => {
+    expect(longestLifetime(limits(365 * 86400))).toBe('365 days');
+    expect(longestLifetime(limits(3600))).toBe('1 hour');
+    expect(longestLifetime(limits(null))).toBeNull();
+  });
 });
