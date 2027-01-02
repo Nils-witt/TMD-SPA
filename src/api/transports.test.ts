@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { type TransportRequest, isTransportOpen, transportBlocker } from './transports';
+import {
+  inboundMissions,
+  type TransportRequest,
+  isTransportOpen,
+  transportBlocker,
+  transportUnitsLine,
+} from './transports';
 
 const request = (status: TransportRequest['mission']['status']) =>
   ({ mission: { status } }) as TransportRequest;
@@ -12,6 +18,27 @@ describe('transports', () => {
     expect(isTransportOpen(request('in-progress'))).toBe(true);
     expect(isTransportOpen(request('done'))).toBe(false);
     expect(isTransportOpen(request('closed'))).toBe(false);
+  });
+
+  it('counts the missions no request created as inbound', () => {
+    const run = { id: 'run', name: 'Run' };
+    const ambulance = { id: 'amb', name: 'Ambulance' };
+    const requests = [{ mission: { id: 'amb' } }] as TransportRequest[];
+    expect(inboundMissions({ other_missions: [run, ambulance] }, requests)).toEqual([run]);
+    expect(inboundMissions({ other_missions: [run] }, [])).toEqual([run]);
+    expect(inboundMissions({}, requests)).toEqual([]);
+  });
+
+  it('names the units by call sign, else by name', () => {
+    const rtw1 = { unit_id: 'u1', unit_name: 'RTW 1', unit_call_sign: 'Rotkreuz 83-1' };
+    const rtw2 = { unit_id: 'u2', unit_name: 'RTW 2', unit_call_sign: '' };
+    expect(transportUnitsLine({ ...request('open'), units: [rtw1] })).toBe('Unit: Rotkreuz 83-1');
+    expect(transportUnitsLine({ ...request('open'), units: [rtw1, rtw2] })).toBe(
+      'Units: Rotkreuz 83-1, RTW 2',
+    );
+    expect(transportUnitsLine({ ...request('open'), units: [] })).toMatch(/No unit/);
+    expect(transportUnitsLine({ ...request('closed'), units: [] })).toBe('');
+    expect(transportUnitsLine(request('open'))).toBe('');
   });
 
   it('allows a request for an arrived patient without an open one', () => {

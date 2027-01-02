@@ -19,8 +19,8 @@ import { MutedMUI } from '../shared/FormMUI';
 
 const when = (ts: string) => new Date(ts).toLocaleString();
 
-// Below the patient's form on the UHS view: Arrived while it is inbound, its
-// missions by name, its stays (from, arrived, to, by whom, how it ended),
+// Below the patient's sections on the UHS view: Arrived while it is inbound,
+// its stays (from, arrived, to, by whom, how it ended),
 // Check out for a patient that was there and leaves now (checkoutBlocked
 // tells why not, e.g. while inbound) and Remove from UHS for one assigned in
 // error or that never came, which asks for the reason.
@@ -45,8 +45,6 @@ function UhsPatientDetailsMUI({
   const [confirmCheckout, setConfirmCheckout] = useState(false);
   const [arriving, setArriving] = useState(false);
   const [arriveError, setArriveError] = useState<string | null>(null);
-  // An UHS session sees every mission by name only (other_missions).
-  const missions = (p.other_missions ?? []).map((m) => m.name || 'Untitled mission');
   return (
     <Stack spacing={2} sx={{ mt: 3 }}>
       {isInbound(p) && p.uhs && (
@@ -78,12 +76,6 @@ function UhsPatientDetailsMUI({
           )}
         </div>
       )}
-      <div>
-        <Typography variant="subtitle1">Missions</Typography>
-        <MutedMUI>
-          {p.missions.length + missions.length === 0 ? 'Walk-in: no mission.' : missions.join(', ')}
-        </MutedMUI>
-      </div>
       <div>
         <Typography variant="subtitle1">UHS stays</Typography>
         {stays.length === 0 ? (

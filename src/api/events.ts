@@ -37,8 +37,8 @@ const typePaths: Record<string, string[]> = {
   log_files: ['/api/v1/log-files'],
   tasks: ['/api/v1/tasks'],
   // A mission's AAO proposal (`/api/v1/missions/{id}/aao-proposal`) counts
-  // its assigned units.
-  mission_units: ['/api/v1/mission-units', '/api/v1/missions'],
+  // its assigned units; a patient's transport requests show theirs.
+  mission_units: ['/api/v1/mission-units', '/api/v1/missions', '/api/v1/patients'],
   // The API lists only the session scope's units and their status changes,
   // so a unit moved into or out of it changes those lists too.
   unit_scopes: ['/api/v1/unit-scopes', '/api/v1/units'],

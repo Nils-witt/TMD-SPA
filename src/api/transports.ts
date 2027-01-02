@@ -1,8 +1,10 @@
 import { ApiError, request } from './client';
 import type { EntityMeta } from './entity';
 import type { Coordinates, MissionStatus } from './missions';
-import { patientPath } from './patients';
+import { requestAll } from './list';
+import { type Patient, patientPath } from './patients';
 import { useResource } from './resource';
+import { unitLabel } from './units';
 
 // Transport requests: an UHS function asks for a patient in its UHS to be
 // transported. The API creates an open mission of a mission type offered for
@@ -38,7 +40,13 @@ export type TransportRequest = EntityMeta & {
   uhs: string;
   uhs_name: string;
   mission: TransportMission;
+  // The units on the mission now, as first assigned. Absent from an API older
+  // than units in transport requests.
+  units?: TransportUnit[];
 };
+
+// As a MissionUnit's fields: the unit as it was named when assigned.
+export type TransportUnit = { unit_id: string; unit_name: string; unit_call_sign: string };
 
 export type TransportDestination = Partial<
   Pick<
@@ -56,9 +64,21 @@ export type TransportDestination = Partial<
 // transport_requests) reload it.
 export const patientTransportPath = (patientId: string) => `${patientPath(patientId)}/transport`;
 
+export const patientTransportsPath = (patientId: string) => `${patientPath(patientId)}/transports`;
+
 // Open until its mission is done or closed; a patient has at most one open.
 export const isTransportOpen = (r: TransportRequest) =>
   r.mission.status !== 'done' && r.mission.status !== 'closed';
+
+// The units of a request on one line, e.g. "Units: Rotkreuz 83-1, RTW 2". A
+// finished transport has released its units, so none is told only while open;
+// empty then, and for an older API, which does not tell them.
+export function transportUnitsLine(r: TransportRequest): string {
+  if (!r.units) return '';
+  if (r.units.length === 0) return isTransportOpen(r) ? 'No unit assigned yet' : '';
+  const names = r.units.map((u) => unitLabel({ call_sign: u.unit_call_sign, name: u.unit_name }));
+  return `${names.length === 1 ? 'Unit' : 'Units'}: ${names.join(', ')}`;
+}
 
 // null without a request (404), so "none yet" is no error.
 async function fetchTransport(path: string): Promise<TransportRequest | null> {
@@ -80,6 +100,34 @@ export const usePatientTransport = (patientId: string | null) =>
       persist: false,
     },
   );
+
+// An API older than the list answers 404: its newest request is all it tells.
+async function fetchTransports(path: string): Promise<TransportRequest[]> {
+  try {
+    return await requestAll<TransportRequest>(path, 'transports');
+  } catch (err) {
+    if (!(err instanceof ApiError && err.status === 404)) throw err;
+    const latest = await fetchTransport(path.replace(/s$/, ''));
+    return latest ? [latest] : [];
+  }
+}
+
+// All of the patient's requests, newest first (an UHS session: of its UHS);
+// null loads nothing.
+export const usePatientTransports = (patientId: string | null) =>
+  useResource<TransportRequest[]>(patientId && patientTransportsPath(patientId), fetchTransports, {
+    persist: false,
+  });
+
+// The missions of a patient an UHS session did not request, oldest link
+// first: they brought the patient here. The session knows them by name only.
+export function inboundMissions(
+  p: Pick<Patient, 'other_missions'>,
+  requests: readonly TransportRequest[],
+): { id: string; name: string }[] {
+  const requested = new Set(requests.map((r) => r.mission.id));
+  return (p.other_missions ?? []).filter((m) => !requested.has(m.id));
+}
 
 export const transportsApi = {
   // 409 while the patient is inbound or has an open request; 422 for a type
