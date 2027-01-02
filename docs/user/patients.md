@@ -17,6 +17,8 @@ Patients need `patients.view` and are online only: they are never stored on the 
 
 An UHS (Unfallhilfsstelle) works with its own user function. Signed in with it, the scope is fixed to the UHS's, you see only the patients currently in your UHS, and the app opens the responsive UHS view (`/m/uhs`): arrivals, check-outs and transport requests.
 
+In the list, the bar at the left of each patient has the color of its triage category; without a category there is none. The clock at the top right shows the time since the patient arrived; an inbound patient has none. Below it, an ambulance means that a transport is requested and not finished, with the units assigned to it beside it, and an arrow into a door that the patient is inbound.
+
 A patient's page there has four sections. Tap a section's heading to open or close it; Transport and UHS stays start closed. The bar at the right edge has the color of the patient's saved triage category; without a category there is none. At the top, Arrived records the arrival of an inbound patient, and Check out ends the stay of a patient that has arrived and now leaves.
 
 - **Personal data**: name and birth date, read-only. Edit opens a dialog to change them.

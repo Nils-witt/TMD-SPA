@@ -70,13 +70,17 @@ export const patientTransportsPath = (patientId: string) => `${patientPath(patie
 export const isTransportOpen = (r: TransportRequest) =>
   r.mission.status !== 'done' && r.mission.status !== 'closed';
 
+// The units on a request's mission now; empty for an older API.
+export const transportUnitNames = (r: TransportRequest): string[] =>
+  (r.units ?? []).map((u) => unitLabel({ call_sign: u.unit_call_sign, name: u.unit_name }));
+
 // The units of a request on one line, e.g. "Units: Rotkreuz 83-1, RTW 2". A
 // finished transport has released its units, so none is told only while open;
 // empty then, and for an older API, which does not tell them.
 export function transportUnitsLine(r: TransportRequest): string {
   if (!r.units) return '';
   if (r.units.length === 0) return isTransportOpen(r) ? 'No unit assigned yet' : '';
-  const names = r.units.map((u) => unitLabel({ call_sign: u.unit_call_sign, name: u.unit_name }));
+  const names = transportUnitNames(r);
   return `${names.length === 1 ? 'Unit' : 'Units'}: ${names.join(', ')}`;
 }
 
