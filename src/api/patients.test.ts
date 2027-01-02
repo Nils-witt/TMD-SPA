@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
+import type { MissionUnit } from './missionUnits';
 import { getResource } from './offlineStore';
 import {
   elapsedText,
@@ -9,6 +10,8 @@ import {
   type Patient,
   patientAge,
   patientsListPath,
+  transportUnitIn,
+  transportUnitOptions,
   unlinkBlocker,
 } from './patients';
 import { createResourceCache } from './resource';
@@ -44,6 +47,60 @@ describe('patientsListPath', () => {
     expect(patientsListPath({ mission: 'm1', q: ' Doe, Jane ', event: 'run', closed: true })).toBe(
       '/api/v1/patients?mission=m1&q=Doe%2C+Jane&event=run&closed=true',
     );
+  });
+});
+
+describe('transport units', () => {
+  const assignment = (id: string, over: Partial<MissionUnit> = {}): MissionUnit => ({
+    id,
+    mission: 'm1',
+    unit_id: `unit-${id}`,
+    unit_name: '',
+    unit_call_sign: '',
+    unit_function: '',
+    released_at: null,
+    released_by: '',
+    created_at: '2026-01-01T00:00:00.000Z',
+    created_by: 'a',
+    updated_at: '2026-01-01T00:00:00.000Z',
+    updated_by: 'a',
+    ...over,
+  });
+  const transport = {
+    mission: 'm1',
+    mission_unit: 'a1',
+    unit_id: 'u1',
+    unit_name: 'RTW 1',
+    unit_call_sign: '',
+    released_at: null,
+  };
+
+  it('finds the unit of the mission', () => {
+    const p = patient({ transport_units: [transport] });
+    expect(transportUnitIn(p, 'm1')).toBe(transport);
+    expect(transportUnitIn(p, 'm2')).toBeNull();
+    // An older API.
+    expect(transportUnitIn(patient(), 'm1')).toBeNull();
+  });
+
+  it('offers the units on the mission by name, without released ones', () => {
+    const units = [
+      assignment('a10', { unit_name: 'RTW 10' }),
+      assignment('a2', { unit_name: 'RTW 2' }),
+      assignment('a3', { unit_name: 'RTW 3', released_at: '2026-01-01T01:00:00.000Z' }),
+    ];
+    expect(transportUnitOptions(units, null)).toEqual([
+      { value: 'a2', label: 'RTW 2' },
+      { value: 'a10', label: 'RTW 10' },
+    ]);
+  });
+
+  it('keeps the chosen unit once it is released', () => {
+    const released = { ...transport, released_at: '2026-01-01T01:00:00.000Z' };
+    expect(transportUnitOptions([assignment('a2', { unit_name: 'RTW 2' })], released)).toEqual([
+      { value: 'a1', label: 'RTW 1 (released)' },
+      { value: 'a2', label: 'RTW 2' },
+    ]);
   });
 });
 

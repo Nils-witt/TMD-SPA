@@ -39,6 +39,8 @@ type Props = {
   // Instead of the UHS column's name, when it arrived there, or Inbound (the
   // UHS's own list).
   showSince?: boolean;
+  // A column with the unit that transports the patient (Patients in Mission).
+  transport?: (p: Patient) => ReactNode;
 };
 
 // Name (Unknown without one), critical and medical category, birth date with the age, event, and optionally
@@ -51,6 +53,7 @@ function PatientTable({
   rowMenu,
   showUhs,
   showSince,
+  transport,
 }: Props) {
   const today = localDate(new Date(useNow(60_000)));
   const categories = useMedicalCategories().data ?? noCategories;
@@ -62,6 +65,7 @@ function PatientTable({
             <th>Name</th>
             {showUhs && <th>UHS</th>}
             {showSince && <th>Arrived</th>}
+            {transport && <th>Transport</th>}
             {action && (
               <th>
                 <span className={tableStyles.hidden}>Actions</span>
@@ -82,6 +86,7 @@ function PatientTable({
               menu={rowMenu}
               showUhs={showUhs}
               showSince={showSince}
+              transport={transport}
             />
           ))}
         </tbody>
@@ -100,6 +105,7 @@ type RowProps = {
   menu?: (p: Patient) => ReactNode;
   showUhs?: boolean;
   showSince?: boolean;
+  transport?: (p: Patient) => ReactNode;
 };
 
 const noCategories: readonly MedicalCategory[] = [];
@@ -117,6 +123,7 @@ function Row({
   menu,
   showUhs,
   showSince,
+  transport,
 }: RowProps) {
   const ctx = useContextMenu();
   const age = patientAge(p.birth_date, today);
@@ -163,6 +170,7 @@ function Row({
           {isInbound(p) ? <strong>Inbound</strong> : arrival ? sinceTime(arrival) : ''}
         </td>
       )}
+      {transport && <td>{transport(p)}</td>}
       {action && (
         <td>
           <button

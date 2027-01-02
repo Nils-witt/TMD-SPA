@@ -1,6 +1,9 @@
 import { useReadOnly } from '@/api/connectivity';
 import {
   formatPatientName,
+  type PatientTransportUnit,
+  transportUnitIn,
+  transportUnitLabel,
   usePatient,
   usePatientStays,
   patientsUnavailable,
@@ -50,11 +53,12 @@ function PatientHistory({ options }: WidgetProps) {
                   <th>Mission</th>
                   <th>Status</th>
                   <th>Created</th>
+                  <th>Transport</th>
                 </tr>
               </thead>
               <tbody>
                 {p.missions.map((id) => (
-                  <MissionRow key={id} missionId={id} />
+                  <MissionRow key={id} missionId={id} transport={transportUnitIn(p, id)} />
                 ))}
                 {others.map((m) => (
                   <tr key={m.id} title="In another scope: you cannot open it">
@@ -64,6 +68,7 @@ function PatientHistory({ options }: WidgetProps) {
                     <td>
                       <span className="muted">Other scope</span>
                     </td>
+                    <td />
                     <td />
                   </tr>
                 ))}
@@ -89,13 +94,19 @@ function PatientHistory({ options }: WidgetProps) {
 
 // useMission also finds a mission closed long ago (from the API), which the
 // synced missions lack.
-function MissionRow({ missionId }: { missionId: string }) {
+function MissionRow({
+  missionId,
+  transport,
+}: {
+  missionId: string;
+  transport: PatientTransportUnit | null;
+}) {
   const { mission, loading } = useMission(missionId);
   const { update } = useDashboard();
   if (mission === null) {
     return (
       <tr>
-        <td colSpan={3} className="muted">
+        <td colSpan={4} className="muted">
           {loading ? 'Loading…' : missionId}
         </td>
       </tr>
@@ -119,6 +130,7 @@ function MissionRow({ missionId }: { missionId: string }) {
         <StatusChip status={mission.status} />
       </td>
       <td className={tableStyles.meta}>{formatTime(mission.created_at)}</td>
+      <td>{transport && transportUnitLabel(transport)}</td>
     </tr>
   );
 }
