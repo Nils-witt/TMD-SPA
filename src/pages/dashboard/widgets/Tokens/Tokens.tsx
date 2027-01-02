@@ -14,15 +14,20 @@ import {
   grantMatches,
   hasPlaceholder,
   isExpired,
+  lastExpiryDay,
   localDay,
+  longestLifetime,
   type McpScope,
   mcpScopesPath,
   type McpToken,
   mcpTokensPath,
   parseGrants,
+  type TokenLimits,
+  type TokenList,
   tokensApi,
 } from '@/api/tokens';
 import { useSession } from '@/app/session';
+import { login } from '@/auth/session';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import {
   FieldRow,
@@ -43,6 +48,9 @@ import own from './Tokens.module.scss';
 type Kind = 'api' | 'mcp';
 
 const fetchApiTokens = (path: string) => fetchTokens<ApiToken>(path);
+
+// Until the list is there, which brings the real ones.
+const noLimits: TokenLimits = { max_lifetime_seconds: null, login_required: false };
 
 // Token metadata stays off the device: persist false.
 const online = { persist: false } as const;
@@ -67,8 +75,8 @@ function TokensWidget() {
 
 function TokenLists() {
   const readOnly = useReadOnly();
-  const apiTokens = useResource<ApiToken[]>(apiTokensPath, fetchApiTokens, online);
-  const mcpTokens = useResource<McpToken[] | null>(mcpTokensPath, fetchMcpTokens, online);
+  const apiTokens = useResource<TokenList<ApiToken>>(apiTokensPath, fetchApiTokens, online);
+  const mcpTokens = useResource<TokenList<McpToken> | null>(mcpTokensPath, fetchMcpTokens, online);
   const [creating, setCreating] = useState<Kind | null>(null);
   const [created, setCreated] = useState<{ name: string; secret: string } | null>(null);
   const [revoking, setRevoking] = useState<{ kind: Kind; token: ApiToken } | null>(null);
@@ -91,7 +99,7 @@ function TokenLists() {
 
       <SectionHeading>API tokens</SectionHeading>
       <TokenTable
-        tokens={apiTokens.data}
+        tokens={apiTokens.data?.tokens}
         error={apiTokens.error}
         now={now}
         readOnly={readOnly}
@@ -108,6 +116,8 @@ function TokenLists() {
       {creating === 'api' && (
         <TokenForm
           kind="api"
+          limits={apiTokens.data ?? noLimits}
+          onRefused={() => void apiTokens.reload()}
           onCreated={(name, secret) => {
             setCreating(null);
             setCreated({ name, secret });
@@ -121,7 +131,7 @@ function TokenLists() {
       {mcpEnabled ? (
         <>
           <TokenTable
-            tokens={mcpTokens.data}
+            tokens={mcpTokens.data?.tokens}
             error={mcpTokens.error}
             now={now}
             readOnly={readOnly}
@@ -139,6 +149,8 @@ function TokenLists() {
           {creating === 'mcp' && (
             <TokenForm
               kind="mcp"
+              limits={mcpTokens.data ?? noLimits}
+              onRefused={() => void mcpTokens.reload()}
               onCreated={(name, secret) => {
                 setCreating(null);
                 setCreated({ name, secret });
@@ -339,13 +351,54 @@ function SecretNotice({
   );
 }
 
+// The API issues tokens only soon after a sign-in with Authentik, so a stolen
+// access token cannot be turned into a lasting one.
+function SignInAgain({ onCancel }: { onCancel: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const signIn = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      // Leaves the page on success.
+      await login({ fresh: true });
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  };
+  return (
+    <WidgetForm onSubmit={(e) => void signIn(e)}>
+      <SectionText>
+        Your sign-in is too long ago to issue a token. Sign in again, then issue it.
+      </SectionText>
+      <FormActions
+        submitLabel="Sign In Again"
+        busy={busy}
+        onDiscard={onCancel}
+        discardLabel="Cancel"
+      />
+      <FormError error={error} onClose={() => setError(null)} />
+    </WidgetForm>
+  );
+}
+
 type TokenFormProps = {
   kind: Kind;
+  limits: TokenLimits;
+  // The limits may have changed: the sign-in grows too old while this is open.
+  onRefused: () => void;
   onCreated: (name: string, secret: string) => void;
   onCancel: () => void;
 };
 
-function TokenForm({ kind, onCreated, onCancel }: TokenFormProps) {
+function TokenForm(props: TokenFormProps) {
+  if (props.limits.login_required) return <SignInAgain onCancel={props.onCancel} />;
+  return <IssueForm {...props} />;
+}
+
+function IssueForm({ kind, limits, onRefused, onCreated, onCancel }: TokenFormProps) {
   const [name, setName] = useState('');
   const [expires, setExpires] = useState('');
   const [scopes, setScopes] = useState<ReadonlySet<string>>(new Set());
@@ -371,7 +424,10 @@ function TokenForm({ kind, onCreated, onCancel }: TokenFormProps) {
   const typed = parseGrants(extra);
   const unknown = typed.filter((g) => !offered.some((s) => grantMatches(s.name, g)));
   // A token expiring before today would be useless; fixed while the form is open.
-  const [today] = useState(() => localDay(new Date()));
+  const [opened] = useState(() => new Date());
+  const today = localDay(opened);
+  const lastDay = lastExpiryDay(limits, opened);
+  const longest = longestLifetime(limits);
 
   const grants = () => [...scopes, ...(fn === '' ? [] : [functionGrant(fn, fnScope)]), ...typed];
 
@@ -389,6 +445,7 @@ function TokenForm({ kind, onCreated, onCancel }: TokenFormProps) {
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
+      onRefused();
     }
   };
 
@@ -421,13 +478,19 @@ function TokenForm({ kind, onCreated, onCancel }: TokenFormProps) {
             id={`${id}-expires`}
             type="date"
             min={today}
+            max={lastDay}
+            disabled={lastDay !== undefined && lastDay < today}
             value={expires}
             onChange={(e) => setExpires(e.target.value)}
           />
         </FieldRow>
         {expires === '' && (
           <SectionText>
-            <span className="muted">Without a date it works until revoked.</span>
+            <span className="muted">
+              {longest === null
+                ? 'Without a date it works until revoked.'
+                : `Without a date it works for ${longest}, the longest allowed.`}
+            </span>
           </SectionText>
         )}
         {!mcp && (

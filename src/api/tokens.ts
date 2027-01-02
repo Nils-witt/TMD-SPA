@@ -27,6 +27,16 @@ export type McpScope = { name: string; description: string };
 // POST answers the token with its secret, once.
 export type Created<T> = T & { token: string };
 
+export type TokenLimits = {
+  // How long a new token may be valid; null without a limit.
+  max_lifetime_seconds: number | null;
+  // The sign-in with Authentik is too long ago to issue one.
+  login_required: boolean;
+};
+
+export type TokenList<T> = TokenLimits & { tokens: T[] };
+
+// expires_at null: as long as the API allows.
 export type TokenInput = { name: string; expires_at: string | null };
 
 export type McpTokenInput = TokenInput & { scopes: string[] };
@@ -35,8 +45,7 @@ export const apiTokensPath = '/api/tokens';
 export const mcpTokensPath = '/api/mcp-tokens';
 export const mcpScopesPath = `${mcpTokensPath}/scopes`;
 
-export const fetchTokens = <T>(path: string) =>
-  request<{ tokens: T[] }>(path).then((r) => r.tokens);
+export const fetchTokens = <T>(path: string) => request<TokenList<T>>(path);
 
 // null: the API runs without MCP (MCP_ENABLED), so its routes answer 404.
 const withoutMcp = <T>(load: Promise<T>): Promise<T | null> =>
@@ -84,7 +93,7 @@ export function grantMatches(scope: string, grant: string): boolean {
 export const parseGrants = (text: string) => text.split(/[\s,]+/).filter((g) => g !== '');
 
 // A date input's day (YYYY-MM-DD) to the end of that day in local time; ''
-// is never.
+// is as long as the API allows.
 export function endOfDay(day: string): string | null {
   if (day === '') return null;
   const [y = 0, m = 1, d = 1] = day.split('-').map(Number);
@@ -97,3 +106,20 @@ export const isExpired = (t: Pick<TokenBase, 'expires_at'>, now: number) =>
 // A date input's value for d's day in local time.
 export const localDay = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// The last day a token issued now may expire at the end of: the one before
+// the limit's, whose end is never past it.
+export function lastExpiryDay(limits: TokenLimits, now: Date): string | undefined {
+  if (limits.max_lifetime_seconds === null) return undefined;
+  const limit = new Date(now.getTime() + limits.max_lifetime_seconds * 1000);
+  limit.setDate(limit.getDate() - 1);
+  return localDay(limit);
+}
+
+export function longestLifetime(limits: TokenLimits): string | null {
+  if (limits.max_lifetime_seconds === null) return null;
+  const days = Math.floor(limits.max_lifetime_seconds / 86400);
+  if (days >= 1) return days === 1 ? '1 day' : `${days} days`;
+  const hours = Math.max(1, Math.floor(limits.max_lifetime_seconds / 3600));
+  return hours === 1 ? '1 hour' : `${hours} hours`;
+}
