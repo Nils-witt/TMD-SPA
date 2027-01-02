@@ -35,8 +35,6 @@ function UhsNewPatientPage() {
         <div className={styles.details}>
           <Suspense fallback={<Spinner />}>
             <PatientFormMUI
-              patient={null}
-              submitLabel="Create"
               onSubmit={async (fields) => {
                 const p = await patientsApi.create({ ...fields, missions: [], uhs: uhs.id });
                 void navigate(responsivePaths.uhsPatient(p.id), { replace: true });

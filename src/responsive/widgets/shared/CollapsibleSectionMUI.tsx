@@ -6,21 +6,15 @@ import type { ReactNode } from 'react';
 import SymbolIcon from '@/components/symbols/SymbolIcon';
 
 // A page section that folds below its heading, looking like FormSectionMUI.
-// Controlled with expanded and onToggle, for a parent that outlives it;
-// without them it keeps its own state, starting at defaultExpanded.
 function CollapsibleSectionMUI({
   id,
   title,
   defaultExpanded,
-  expanded,
-  onToggle,
   children,
 }: {
   id: string;
   title: ReactNode;
   defaultExpanded?: boolean;
-  expanded?: boolean;
-  onToggle?: (expanded: boolean) => void;
   children: ReactNode;
 }) {
   return (
@@ -29,11 +23,6 @@ function CollapsibleSectionMUI({
       elevation={0}
       square
       defaultExpanded={defaultExpanded}
-      expanded={expanded}
-      onChange={(_, next) => onToggle?.(next)}
-      // The browser cannot point at an invalid field in a folded section, so a
-      // refused submit would look like nothing happened.
-      onInvalidCapture={() => onToggle?.(true)}
       slotProps={{ heading: { component: 'h2' } }}
       sx={{ bgcolor: 'transparent', '&::before': { display: 'none' } }}
     >
