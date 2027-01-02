@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '@/api/client';
 import { useReadOnly } from '@/api/connectivity';
@@ -33,7 +33,8 @@ const UhsTransportMUI = lazy(() => import('../widgets/UhsPatientsMUI/UhsTranspor
 
 // One patient of the session's UHS: its personal data and medical emergency
 // (one form), its transports (the missions in and out, Request transport),
-// its stays, Check out and Remove from UHS, after either of which it is out
+// its stays (every section collapses, transports and stays are at first),
+// Check out and Remove from UHS, after either of which it is out
 // of the session's sight, so the page returns to the list. So does a patient
 // removed elsewhere (404).
 function UhsPatientPage() {
@@ -46,6 +47,7 @@ function UhsPatientPage() {
   const transports = usePatientTransports(readOnly ? null : id);
   const cache = useResourceCache();
   const navigate = useNavigate();
+  const [formSections, setFormSections] = useState({ personal: true, medical: true });
   // Removed from the UHS elsewhere (or deleted): out of this session's sight.
   const gone = patient.error !== null && patient.data === undefined;
   useEffect(() => {
@@ -97,6 +99,8 @@ function UhsPatientPage() {
             patient={p}
             submitLabel="Save"
             disabled={!canEdit}
+            sections={formSections}
+            onSectionsChange={setFormSections}
             onSubmit={async (fields) => {
               const saved = await patientsApi.patch(p, fields);
               cache.put(patientPath(saved.id), saved);

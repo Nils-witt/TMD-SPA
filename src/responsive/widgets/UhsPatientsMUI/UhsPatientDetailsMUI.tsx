@@ -14,13 +14,14 @@ import {
   stayArrivalLabel,
   stayEndLabel,
 } from '@/api/patients';
+import CollapsibleSectionMUI from '../shared/CollapsibleSectionMUI';
 import { ConfirmDialogMUI, RevokeDialogMUI } from '../shared/DialogsMUI';
 import { MutedMUI } from '../shared/FormMUI';
 
 const when = (ts: string) => new Date(ts).toLocaleString();
 
 // Below the patient's sections on the UHS view: Arrived while it is inbound,
-// its stays (from, arrived, to, by whom, how it ended),
+// its stays (from, arrived, to, by whom, how it ended; collapsed at first),
 // Check out for a patient that was there and leaves now (checkoutBlocked
 // tells why not, e.g. while inbound) and Remove from UHS for one assigned in
 // error or that never came, which asks for the reason.
@@ -46,7 +47,7 @@ function UhsPatientDetailsMUI({
   const [arriving, setArriving] = useState(false);
   const [arriveError, setArriveError] = useState<string | null>(null);
   return (
-    <Stack spacing={2} sx={{ mt: 3 }}>
+    <Stack spacing={2} sx={{ mt: 1 }}>
       {isInbound(p) && p.uhs && (
         <div>
           <MutedMUI>
@@ -76,8 +77,7 @@ function UhsPatientDetailsMUI({
           )}
         </div>
       )}
-      <div>
-        <Typography variant="subtitle1">UHS stays</Typography>
+      <CollapsibleSectionMUI id="uhs-stays" title="UHS stays">
         {stays.length === 0 ? (
           <MutedMUI>None.</MutedMUI>
         ) : (
@@ -92,7 +92,7 @@ function UhsPatientDetailsMUI({
             ))}
           </List>
         )}
-      </div>
+      </CollapsibleSectionMUI>
       {p.uhs && (
         <div>
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
