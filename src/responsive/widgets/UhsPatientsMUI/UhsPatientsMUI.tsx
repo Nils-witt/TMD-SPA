@@ -10,6 +10,7 @@ import {
   criticalCategoryOf,
   elapsedText,
   formatPatientName,
+  inboundUnits,
   isInbound,
   isWalkIn,
   localDate,
@@ -145,8 +146,9 @@ function UhsPatientsMUI({
 }
 
 // The row's right end: the time since the patient arrived, and below it whether
-// it is inbound or its transport is requested. Its one-line texts take their
-// room from the patient's text, up to a share that keeps that readable.
+// it is inbound (with the unit that brings it) or its transport is requested.
+// Its one-line texts take their room from the patient's text, up to a share
+// that keeps that readable.
 function PatientStatus({ patient: p, now }: { patient: Patient; now: number }) {
   const arrival = uhsArrival(p);
   return (
@@ -161,7 +163,11 @@ function PatientStatus({ patient: p, now }: { patient: Patient; now: number }) {
       }}
     >
       {arrival ? <SinceArrival text={elapsedText(arrival, now)} /> : null}
-      {isInbound(p) ? <StatusSymbol icon="login" label="Inbound" /> : <TransportSymbol id={p.id} />}
+      {isInbound(p) ? (
+        <UnitsSymbol units={inboundUnits(p)} icon="login" label="Inbound" />
+      ) : (
+        <TransportSymbol id={p.id} />
+      )}
     </Stack>
   );
 }
@@ -172,7 +178,17 @@ function PatientStatus({ patient: p, now }: { patient: Patient; now: number }) {
 function TransportSymbol({ id }: { id: string }) {
   const open = usePatientTransports(id).data?.find(isTransportOpen);
   if (!open) return null;
-  const units = transportUnitNames(open).join(', ');
+  return (
+    <UnitsSymbol
+      units={transportUnitNames(open).join(', ')}
+      icon="ambulance"
+      label="Transport requested"
+    />
+  );
+}
+
+// A status symbol with the units it is about beside it, on one line.
+function UnitsSymbol({ units, icon, label }: { units: string; icon: string; label: string }) {
   return (
     <Box
       component="span"
@@ -191,7 +207,7 @@ function TransportSymbol({ id }: { id: string }) {
       >
         {units}
       </Box>
-      <StatusSymbol icon="ambulance" label="Transport requested" />
+      <StatusSymbol icon={icon} label={label} />
     </Box>
   );
 }

@@ -5,6 +5,7 @@ import { getResource } from './offlineStore';
 import {
   elapsedText,
   formatPatientName,
+  inboundUnits,
   linkBlocker,
   localDate,
   type Patient,
@@ -101,6 +102,37 @@ describe('transport units', () => {
       { value: 'a1', label: 'RTW 1 (released)' },
       { value: 'a2', label: 'RTW 2' },
     ]);
+  });
+});
+
+describe('inboundUnits', () => {
+  const uhs = {
+    id: 't',
+    name: 'Tent',
+    active: true,
+    since: '2026-01-01T00:00:00.000Z',
+    arrived_at: null,
+    in_scope: true,
+  };
+  const unit = (id: string, released_at: string | null = null) => ({
+    mission: `m-${id}`,
+    mission_unit: `a-${id}`,
+    unit_id: id,
+    unit_name: `RTW ${id}`,
+    unit_call_sign: '',
+    released_at,
+  });
+
+  it('names the units on their way with the patient', () => {
+    const released = unit('1', '2026-01-01T01:00:00.000Z');
+    expect(inboundUnits(patient({ uhs, transport_units: [released, unit('2')] }))).toBe('RTW 2');
+  });
+
+  it('is empty without a unit, for an older API and once arrived', () => {
+    expect(inboundUnits(patient({ uhs, transport_units: [] }))).toBe('');
+    expect(inboundUnits(patient({ uhs }))).toBe('');
+    const arrived = { ...uhs, arrived_at: '2026-01-01T01:00:00.000Z' };
+    expect(inboundUnits(patient({ uhs: arrived, transport_units: [unit('2')] }))).toBe('');
   });
 });
 
