@@ -4,6 +4,8 @@ import { ApiError } from '@/api/client';
 import { useReadOnly } from '@/api/connectivity';
 import {
   checkoutBlocker,
+  criticalCategoryLabel,
+  criticalCategoryOf,
   formatPatientName,
   patientPath,
   patientsApi,
@@ -26,6 +28,7 @@ import Spinner from '@/components/Spinner';
 import SymbolIcon from '@/components/symbols/SymbolIcon';
 import { responsivePaths } from '../paths';
 import styles from './MissionPage.module.scss';
+import patientStyles from './UhsPatientPage.module.scss';
 
 const PatientFormMUI = lazy(() => import('../widgets/UhsPatientsMUI/PatientFormMUI'));
 const UhsPatientDetailsMUI = lazy(() => import('../widgets/UhsPatientsMUI/UhsPatientDetailsMUI'));
@@ -36,7 +39,8 @@ const UhsTransportMUI = lazy(() => import('../widgets/UhsPatientsMUI/UhsTranspor
 // its stays (every section collapses, transports and stays are at first),
 // Check out and Remove from UHS, after either of which it is out
 // of the session's sight, so the page returns to the list. So does a patient
-// removed elsewhere (404).
+// removed elsewhere (404). A bar at the right edge has the color of the saved
+// triage category; none while it is not set.
 function UhsPatientPage() {
   const { id = '' } = useParams();
   const uhs = useSessionUhs();
@@ -88,66 +92,80 @@ function UhsPatientPage() {
   }
 
   const requests = transports.data;
+  const category = criticalCategoryOf(p);
   return (
-    <div className={styles.page}>
-      {back}
-      <h1 className={styles.title}>{formatPatientName(p)}</h1>
-      <div className={styles.details}>
-        <Suspense fallback={<Spinner />}>
-          <PatientFormMUI
-            key={`${p.id}-${p.updated_at}`}
-            patient={p}
-            submitLabel="Save"
-            disabled={!canEdit}
-            sections={formSections}
-            onSectionsChange={setFormSections}
-            onSubmit={async (fields) => {
-              const saved = await patientsApi.patch(p, fields);
-              cache.put(patientPath(saved.id), saved);
-            }}
-          />
-          <UhsTransportMUI
-            inbound={inboundMissions(p, requests ?? [])}
-            requests={requests}
-            error={transports.error}
-            blocked={transportBlocker(p, requests && (requests[0] ?? null), { canEdit, readOnly })}
-            onOpen={() => void navigate(responsivePaths.uhsTransport(p.id))}
-            onRequest={async (missionType) => {
-              const r = await transportsApi.request(p.id, missionType);
-              cache.put(patientTransportPath(p.id), r);
-              cache.put(patientTransportsPath(p.id), [r, ...(requests ?? [])]);
-              void navigate(responsivePaths.uhsTransport(p.id));
-            }}
-          />
-          <UhsPatientDetailsMUI
-            patient={p}
-            stays={stays.data ?? []}
-            canRemove={canEdit && !!p.uhs}
-            checkoutBlocked={checkoutBlocker(p, { canEdit, readOnly })}
-            onArrive={async () => {
-              const saved = await patientsApi.arriveUhs(p.id);
-              cache.put(patientPath(saved.id), saved);
-              void stays.reload();
-            }}
-            onRemove={async (reason) => {
-              try {
-                await patientsApi.releaseUhs(p.id, reason);
-              } catch (err) {
-                if (!(err instanceof ApiError && err.status === 404)) throw err;
-              }
-              void navigate(responsivePaths.uhs, { replace: true });
-            }}
-            onCheckout={async () => {
-              try {
-                await patientsApi.checkoutUhs(p.id);
-              } catch (err) {
-                // Already out of the UHS (removed or checked out elsewhere).
-                if (!(err instanceof ApiError && err.status === 404)) throw err;
-              }
-              void navigate(responsivePaths.uhs, { replace: true });
-            }}
-          />
-        </Suspense>
+    <div className={patientStyles.frame}>
+      {category === 'not_set' ? null : (
+        <div
+          className={patientStyles.categoryBar}
+          data-category={category}
+          role="img"
+          aria-label={`Category: ${criticalCategoryLabel(category)}`}
+        />
+      )}
+      <div className={styles.page}>
+        {back}
+        <h1 className={styles.title}>{formatPatientName(p)}</h1>
+        <div className={styles.details}>
+          <Suspense fallback={<Spinner />}>
+            <PatientFormMUI
+              key={`${p.id}-${p.updated_at}`}
+              patient={p}
+              submitLabel="Save"
+              disabled={!canEdit}
+              sections={formSections}
+              onSectionsChange={setFormSections}
+              onSubmit={async (fields) => {
+                const saved = await patientsApi.patch(p, fields);
+                cache.put(patientPath(saved.id), saved);
+              }}
+            />
+            <UhsTransportMUI
+              inbound={inboundMissions(p, requests ?? [])}
+              requests={requests}
+              error={transports.error}
+              blocked={transportBlocker(p, requests && (requests[0] ?? null), {
+                canEdit,
+                readOnly,
+              })}
+              onOpen={() => void navigate(responsivePaths.uhsTransport(p.id))}
+              onRequest={async (missionType) => {
+                const r = await transportsApi.request(p.id, missionType);
+                cache.put(patientTransportPath(p.id), r);
+                cache.put(patientTransportsPath(p.id), [r, ...(requests ?? [])]);
+                void navigate(responsivePaths.uhsTransport(p.id));
+              }}
+            />
+            <UhsPatientDetailsMUI
+              patient={p}
+              stays={stays.data ?? []}
+              canRemove={canEdit && !!p.uhs}
+              checkoutBlocked={checkoutBlocker(p, { canEdit, readOnly })}
+              onArrive={async () => {
+                const saved = await patientsApi.arriveUhs(p.id);
+                cache.put(patientPath(saved.id), saved);
+                void stays.reload();
+              }}
+              onRemove={async (reason) => {
+                try {
+                  await patientsApi.releaseUhs(p.id, reason);
+                } catch (err) {
+                  if (!(err instanceof ApiError && err.status === 404)) throw err;
+                }
+                void navigate(responsivePaths.uhs, { replace: true });
+              }}
+              onCheckout={async () => {
+                try {
+                  await patientsApi.checkoutUhs(p.id);
+                } catch (err) {
+                  // Already out of the UHS (removed or checked out elsewhere).
+                  if (!(err instanceof ApiError && err.status === 404)) throw err;
+                }
+                void navigate(responsivePaths.uhs, { replace: true });
+              }}
+            />
+          </Suspense>
+        </div>
       </div>
     </div>
   );

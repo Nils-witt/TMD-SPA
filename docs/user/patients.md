@@ -17,7 +17,7 @@ Patients need `patients.view` and are online only: they are never stored on the 
 
 An UHS (Unfallhilfsstelle) works with its own user function. Signed in with it, the scope is fixed to the UHS's, you see only the patients currently in your UHS, and the app opens the responsive UHS view (`/m/uhs`): arrivals, check-outs and transport requests.
 
-A patient's page there has four sections. Tap a section's heading to open or close it; Transport and UHS stays start closed:
+A patient's page there has four sections. Tap a section's heading to open or close it; Transport and UHS stays start closed. The bar at the right edge has the color of the patient's saved triage category; without a category there is none.
 
 - **Personal data**: name and birth date.
 - **Medical emergency**: the event, the triage category and the medical category. Save stores both sections.
