@@ -273,6 +273,16 @@ export function patientAge(birthDate: string | null, today: string): number | nu
   return ty - by - (tm < bm || (tm === bm && td < bd) ? 1 : 0);
 }
 
+// The time from since to now: 45 min, 3 h 05 min, 2 d 4 h. Not negative, as the
+// device's clock may be behind the API's.
+export function elapsedText(since: Timestamp, now: number): string {
+  const minutes = Math.max(0, Math.floor((now - Date.parse(since)) / 60_000));
+  const hours = Math.floor(minutes / 60);
+  if (hours === 0) return `${minutes} min`;
+  if (hours < 24) return `${hours} h ${String(minutes % 60).padStart(2, '0')} min`;
+  return `${Math.floor(hours / 24)} d ${hours % 24} h`;
+}
+
 // Today as YYYY-MM-DD in local time, the upper bound of a birth date.
 export function localDate(now: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');

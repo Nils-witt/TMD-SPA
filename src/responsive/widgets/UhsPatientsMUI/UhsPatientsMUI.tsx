@@ -1,39 +1,54 @@
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
+import Stack from '@mui/material/Stack';
 import { useState } from 'react';
 import {
-  criticalCategoryLabel,
   criticalCategoryOf,
+  elapsedText,
   formatPatientName,
+  isInbound,
   isWalkIn,
   localDate,
   type Patient,
+  type PatientCriticalCategory,
   patientAge,
   uhsArrival,
 } from '@/api/patients';
 import { medicalCategoryPath, useMedicalCategories } from '@/api/medicalCategories';
+import { isTransportOpen, transportUnitNames, usePatientTransports } from '@/api/transports';
 import { useNow } from '@/app/useNow';
+import SymbolIcon from '@/components/symbols/SymbolIcon';
 import { MutedMUI } from '../shared/FormMUI';
 
 const time = (ts: string) =>
   new Date(ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 
-// The chip colors of the critical categories (not_set: the default chip).
-const categoryChip = {
-  red: { bgcolor: 'var(--triage-red)', color: '#fff' },
-  yellow: { bgcolor: 'var(--triage-yellow)', color: '#000' },
-  green: { bgcolor: 'var(--triage-green)', color: '#fff' },
-  not_set: {},
-} as const;
+// A bar at a row's left edge in the category's color, within the row's padding;
+// none for not_set.
+const categoryBar = (category: PatientCriticalCategory) =>
+  category === 'not_set'
+    ? undefined
+    : {
+        '&::before': {
+          content: '""',
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          left: 0,
+          width: 6,
+          bgcolor: `var(--triage-${category})`,
+        },
+      };
 
-// The patients of an UHS as a list: name (or Unknown), critical category, age,
-// medical category, when they
-// arrived (or, inbound, were assigned), and Walk-in or their missions by
-// name. With onArrive (the Inbound view) each row has an Arrived button.
+// The patients of an UHS as a list, each with a bar in its category's color:
+// name (or Unknown), the time since it arrived (top right) with a symbol below
+// while inbound or a transport is requested, age, medical category, when it
+// arrived (or, inbound, was assigned), and Walk-in or its missions by name.
+// With onArrive (the Inbound view) each row has an Arrived button.
 function UhsPatientsMUI({
   patients,
   onOpen,
@@ -45,7 +60,8 @@ function UhsPatientsMUI({
   onArrive?: (p: Patient) => Promise<void>;
   arriveDisabled?: boolean;
 }) {
-  const today = localDate(new Date(useNow(60_000)));
+  const now = useNow(60_000);
+  const today = localDate(new Date(now));
   const categories = useMedicalCategories().data;
   // The patients whose arrival is being saved, so a double tap sends one.
   const [arriving, setArriving] = useState<ReadonlySet<string>>(new Set());
@@ -80,26 +96,23 @@ function UhsPatientsMUI({
           .join(' · ');
         const category = criticalCategoryOf(p);
         const text = (
-          <ListItemText
-            primary={
-              <>
-                {formatPatientName(p)}{' '}
-                <Chip
-                  size="small"
-                  label={criticalCategoryLabel(category)}
-                  sx={{ ml: 0.5, fontWeight: 600, ...categoryChip[category] }}
-                />
-              </>
-            }
-            secondary={secondary || undefined}
-            slotProps={{
-              primary: { color: p.first_name || p.last_name ? undefined : 'text.secondary' },
-            }}
-          />
+          <>
+            <ListItemText
+              primary={formatPatientName(p)}
+              secondary={secondary || undefined}
+              slotProps={{
+                primary: {
+                  color: p.first_name || p.last_name ? undefined : 'text.secondary',
+                  sx: { overflowWrap: 'anywhere' },
+                },
+              }}
+            />
+            <PatientStatus patient={p} now={now} />
+          </>
         );
         if (!onArrive) {
           return (
-            <ListItemButton key={p.id} divider onClick={() => onOpen(p)}>
+            <ListItemButton key={p.id} divider onClick={() => onOpen(p)} sx={categoryBar(category)}>
               {text}
             </ListItemButton>
           );
@@ -109,6 +122,9 @@ function UhsPatientsMUI({
             key={p.id}
             divider
             disablePadding
+            // Room for the button; set here, as ListItem's own rule for a
+            // secondary action overrides the padding set on the ListItemButton.
+            sx={{ ...categoryBar(category), '& > .MuiListItemButton-root': { pr: 14 } }}
             secondaryAction={
               <Button
                 variant="contained"
@@ -120,13 +136,103 @@ function UhsPatientsMUI({
               </Button>
             }
           >
-            <ListItemButton onClick={() => onOpen(p)} sx={{ pr: 14 }}>
-              {text}
-            </ListItemButton>
+            <ListItemButton onClick={() => onOpen(p)}>{text}</ListItemButton>
           </ListItem>
         );
       })}
     </List>
+  );
+}
+
+// The row's right end: the time since the patient arrived, and below it whether
+// it is inbound or its transport is requested. Its one-line texts take their
+// room from the patient's text, up to a share that keeps that readable.
+function PatientStatus({ patient: p, now }: { patient: Patient; now: number }) {
+  const arrival = uhsArrival(p);
+  return (
+    <Stack
+      sx={{
+        flex: 'none',
+        maxWidth: '65%',
+        alignSelf: 'flex-start',
+        alignItems: 'flex-end',
+        ml: 1,
+        my: 0.75,
+      }}
+    >
+      {arrival ? <SinceArrival text={elapsedText(arrival, now)} /> : null}
+      {isInbound(p) ? <StatusSymbol icon="login" label="Inbound" /> : <TransportSymbol id={p.id} />}
+    </Stack>
+  );
+}
+
+// A request per patient, as the patient list does not tell; shared with the
+// patient's page through the cache. The units assigned to the transport are
+// named beside the symbol. Without an answer there is no symbol.
+function TransportSymbol({ id }: { id: string }) {
+  const open = usePatientTransports(id).data?.find(isTransportOpen);
+  if (!open) return null;
+  const units = transportUnitNames(open).join(', ');
+  return (
+    <Box
+      component="span"
+      sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, maxWidth: '100%' }}
+    >
+      <Box
+        component="span"
+        sx={{
+          minWidth: 0,
+          typography: 'body2',
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+        }}
+        title={units}
+      >
+        {units}
+      </Box>
+      <StatusSymbol icon="ambulance" label="Transport requested" />
+    </Box>
+  );
+}
+
+function StatusSymbol({ icon, label }: { icon: string; label: string }) {
+  return (
+    <Box
+      component="span"
+      role="img"
+      aria-label={label}
+      title={label}
+      sx={{
+        display: 'inline-flex',
+        color: 'primary.main',
+        '& .material-symbols-outlined': { fontSize: 22 },
+      }}
+    >
+      <SymbolIcon name={icon} />
+    </Box>
+  );
+}
+
+function SinceArrival({ text }: { text: string }) {
+  return (
+    <Box
+      component="span"
+      role="img"
+      aria-label={`Arrived ${text} ago`}
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 0.5,
+        typography: 'body2',
+        color: 'text.secondary',
+        fontVariantNumeric: 'tabular-nums',
+        '& .material-symbols-outlined': { fontSize: 18 },
+      }}
+    >
+      {text}
+      <SymbolIcon name="schedule" />
+    </Box>
   );
 }
 

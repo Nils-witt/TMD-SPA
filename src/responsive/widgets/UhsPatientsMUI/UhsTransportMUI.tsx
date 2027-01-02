@@ -18,6 +18,7 @@ import { useCatalogs } from '@/data/catalogContext';
 import { useMissionTypeName } from '@/data/missionTypeName';
 import StatusChip from '../../StatusChip';
 import { DialogShell } from '../shared/DialogsMUI';
+import CollapsibleSectionMUI from '../shared/CollapsibleSectionMUI';
 import { MutedMUI } from '../shared/FormMUI';
 import { addressLine } from './addressLine';
 
@@ -38,6 +39,7 @@ function useTransportTypes(): { id: string; label: string }[] {
 // brought the patient (by name, all an UHS may see of them), the transports
 // the UHS requested, the newest with a button to its page (destination), and
 // Request transport (blocked tells why not, e.g. while inbound or one is open).
+// Collapsed at first.
 function UhsTransportMUI({
   inbound,
   requests,
@@ -59,10 +61,7 @@ function UhsTransportMUI({
   const open = latest ? isTransportOpen(latest) : false;
 
   return (
-    <Box component="section" aria-labelledby="uhs-transport" sx={{ mt: 3 }}>
-      <Typography id="uhs-transport" component="h2" variant="overline" color="text.secondary">
-        Transport
-      </Typography>
+    <CollapsibleSectionMUI id="uhs-transport" title="Transport">
       {error && <Alert severity="error">{error}</Alert>}
       {requests ? (
         <>
@@ -119,7 +118,7 @@ function UhsTransportMUI({
       {requesting && (
         <RequestTransportDialogMUI onRequest={onRequest} onCancel={() => setRequesting(false)} />
       )}
-    </Box>
+    </CollapsibleSectionMUI>
   );
 }
 

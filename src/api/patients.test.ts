@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
 import { getResource } from './offlineStore';
 import {
+  elapsedText,
   formatPatientName,
   linkBlocker,
   localDate,
@@ -64,6 +65,19 @@ describe('patientAge', () => {
 
   it('formats the local date', () => {
     expect(localDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+  });
+});
+
+describe('elapsedText', () => {
+  it('uses the two largest units', () => {
+    const since = '2026-05-17T10:00:00.000Z';
+    const after = (minutes: number) => elapsedText(since, Date.parse(since) + minutes * 60_000);
+    expect(after(-5)).toBe('0 min');
+    expect(after(59.9)).toBe('59 min');
+    expect(after(60)).toBe('1 h 00 min');
+    expect(after(185)).toBe('3 h 05 min');
+    expect(after(24 * 60 - 1)).toBe('23 h 59 min');
+    expect(after(52 * 60)).toBe('2 d 4 h');
   });
 });
 

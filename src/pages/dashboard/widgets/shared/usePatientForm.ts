@@ -28,6 +28,8 @@ export const patientDraftOf = (p: Patient | null): PatientDraft => ({
   medical_category: p?.medical_category ?? '',
 });
 
+const patientDraftKeys = Object.keys(patientDraftOf(null)) as (keyof PatientDraft)[];
+
 export const patientFieldsOf = (d: PatientDraft): PatientFields => ({
   first_name: blankToNull(d.first_name),
   last_name: blankToNull(d.last_name),
@@ -38,20 +40,22 @@ export const patientFieldsOf = (d: PatientDraft): PatientFields => ({
 });
 
 // The state of a patient's form, shared by the desktop PatientForm and the
-// responsive PatientFormMUI: the draft, today (the birth date's max), and a
+// responsive patient forms: the draft, today (the birth date's max), and a
 // submit that reports the API's error. patient is null for a new one, whose
-// draft clears after a submit. The caller keys it by the patient's version.
+// draft clears after a submit. The caller keys it by the patient's version, or
+// by the values of keys if it edits only those (dirty then ignores the rest).
 export function usePatientForm(
   patient: Patient | null,
   onSubmit: (fields: PatientFields) => Promise<void>,
   disabled = false,
+  keys: readonly (keyof PatientDraft)[] = patientDraftKeys,
 ) {
   const [draft, setDraft] = useState(() => patientDraftOf(patient));
   const today = localDate(new Date(useNow(60_000)));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const initial = patientDraftOf(patient);
-  const dirty = (Object.keys(draft) as (keyof PatientDraft)[]).some((k) => draft[k] !== initial[k]);
+  const dirty = keys.some((k) => draft[k] !== initial[k]);
   const set = (k: keyof PatientDraft) => (value: string) => setDraft((d) => ({ ...d, [k]: value }));
 
   const submit = async (e?: FormEvent) => {

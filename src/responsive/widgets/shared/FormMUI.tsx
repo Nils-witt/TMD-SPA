@@ -36,12 +36,13 @@ export function FormMUI({
 
 // A fieldset, so disabled turns every native control in it off, as Section
 // does; MUI's own disabled props are still set by the caller for the looks.
+// Without a legend when something around it already names the section.
 export function FormSectionMUI({
   legend,
   disabled,
   children,
 }: {
-  legend: ReactNode;
+  legend?: ReactNode;
   disabled?: boolean;
   children: ReactNode;
 }) {
@@ -59,14 +60,16 @@ export function FormSectionMUI({
         gap: 1.5,
       }}
     >
-      <Typography
-        component="legend"
-        variant="overline"
-        color="text.secondary"
-        sx={{ p: 0, mb: 0.5 }}
-      >
-        {legend}
-      </Typography>
+      {legend ? (
+        <Typography
+          component="legend"
+          variant="overline"
+          color="text.secondary"
+          sx={{ p: 0, mb: 0.5 }}
+        >
+          {legend}
+        </Typography>
+      ) : null}
       {children}
     </Box>
   );

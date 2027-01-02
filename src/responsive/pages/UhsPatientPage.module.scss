@@ -1,0 +1,27 @@
+// As wide as the content area and at least as tall, unlike the centered page,
+// so the bar is at the screen's edge at any scroll position.
+.frame {
+  position: relative;
+  min-height: 100%;
+}
+
+// Within the page's side padding, so it covers nothing.
+.categoryBar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 8px;
+
+  &[data-category='red'] {
+    background: var(--triage-red);
+  }
+
+  &[data-category='yellow'] {
+    background: var(--triage-yellow);
+  }
+
+  &[data-category='green'] {
+    background: var(--triage-green);
+  }
+}

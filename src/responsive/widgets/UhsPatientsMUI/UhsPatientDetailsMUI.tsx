@@ -14,40 +14,36 @@ import {
   stayArrivalLabel,
   stayEndLabel,
 } from '@/api/patients';
-import { ConfirmDialogMUI, RevokeDialogMUI } from '../shared/DialogsMUI';
+import CollapsibleSectionMUI from '../shared/CollapsibleSectionMUI';
+import { RevokeDialogMUI } from '../shared/DialogsMUI';
 import { MutedMUI } from '../shared/FormMUI';
+import { useArrive } from './useArrive';
 
 const when = (ts: string) => new Date(ts).toLocaleString();
 
-// Below the patient's sections on the UHS view: Arrived while it is inbound,
-// its stays (from, arrived, to, by whom, how it ended),
-// Check out for a patient that was there and leaves now (checkoutBlocked
-// tells why not, e.g. while inbound) and Remove from UHS for one assigned in
-// error or that never came, which asks for the reason.
+// Below the patient's sections on the UHS view: Arrived while it is inbound
+// (also at the top of the page, with Check out: UhsPatientActionsMUI), its
+// stays (from, arrived, to, by whom, how it ended; collapsed at first), and
+// Remove from UHS for one assigned in error or that never came, which asks for
+// the reason.
 function UhsPatientDetailsMUI({
   patient: p,
   stays,
-  canRemove,
-  checkoutBlocked,
+  canEdit,
   onRemove,
   onArrive,
-  onCheckout,
 }: {
   patient: Patient;
   stays: readonly PatientStay[];
-  canRemove: boolean;
-  checkoutBlocked: string | null;
+  canEdit: boolean;
   onRemove: (reason: string) => Promise<void>;
   onArrive: () => Promise<void>;
-  onCheckout: () => Promise<void>;
 }) {
   const [confirm, setConfirm] = useState(false);
-  const [confirmCheckout, setConfirmCheckout] = useState(false);
-  const [arriving, setArriving] = useState(false);
-  const [arriveError, setArriveError] = useState<string | null>(null);
+  const { arriving, error, arrive } = useArrive(onArrive);
   return (
-    <Stack spacing={2} sx={{ mt: 3 }}>
-      {isInbound(p) && p.uhs && (
+    <Stack spacing={2} sx={{ mt: 1 }}>
+      {isInbound(p) && p.uhs ? (
         <div>
           <MutedMUI>
             Inbound to {p.uhs.name}, assigned {when(p.uhs.since)}.
@@ -55,29 +51,19 @@ function UhsPatientDetailsMUI({
           <Button
             variant="contained"
             sx={{ mt: 1 }}
-            disabled={!canRemove || arriving}
-            onClick={() => {
-              setArriving(true);
-              void onArrive()
-                .then(
-                  () => setArriveError(null),
-                  (err: unknown) =>
-                    setArriveError(err instanceof Error ? err.message : String(err)),
-                )
-                .finally(() => setArriving(false));
-            }}
+            disabled={!canEdit || arriving}
+            onClick={() => void arrive()}
           >
             Arrived
           </Button>
-          {arriveError && (
-            <Typography color="error" variant="body2" sx={{ mt: 1 }}>
-              {arriveError}
+          {error ? (
+            <Typography role="alert" color="error" variant="body2" sx={{ mt: 1 }}>
+              {error}
             </Typography>
-          )}
+          ) : null}
         </div>
-      )}
-      <div>
-        <Typography variant="subtitle1">UHS stays</Typography>
+      ) : null}
+      <CollapsibleSectionMUI id="uhs-stays" title="UHS stays">
         {stays.length === 0 ? (
           <MutedMUI>None.</MutedMUI>
         ) : (
@@ -92,40 +78,18 @@ function UhsPatientDetailsMUI({
             ))}
           </List>
         )}
-      </div>
+      </CollapsibleSectionMUI>
       {p.uhs && (
         <div>
-          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-            <Button
-              variant="contained"
-              disabled={checkoutBlocked !== null}
-              onClick={() => setConfirmCheckout(true)}
-            >
-              Check out
-            </Button>
-            <Button
-              variant="outlined"
-              color="error"
-              disabled={!canRemove}
-              onClick={() => setConfirm(true)}
-            >
-              Remove from {p.uhs.name}
-            </Button>
-          </Stack>
-          {/* While inbound the patient never was there: only Remove applies. */}
-          {checkoutBlocked && isInbound(p) && (
-            <MutedMUI>Check out after the patient has arrived.</MutedMUI>
-          )}
+          <Button
+            variant="outlined"
+            color="error"
+            disabled={!canEdit}
+            onClick={() => setConfirm(true)}
+          >
+            Remove from {p.uhs.name}
+          </Button>
         </div>
-      )}
-      {confirmCheckout && p.uhs && (
-        <ConfirmDialogMUI
-          title="Check out patient"
-          message={`${formatPatientName(p)} was in ${p.uhs.name} and leaves now. The stay ends and the patient leaves this list.`}
-          confirmLabel="Check out"
-          onConfirm={onCheckout}
-          onCancel={() => setConfirmCheckout(false)}
-        />
       )}
       {confirm && p.uhs && (
         <RevokeDialogMUI
