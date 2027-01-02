@@ -582,7 +582,8 @@ const MissionPatients: Widget = {
   name: 'Patients in mission',
   screen: true,
   category: 'missions',
-  description: 'The patients of the selected mission: create, link, edit and delete them.',
+  description:
+    'The patients of the selected mission: create, link, edit and delete them, and choose the unit that transports them.',
   consumes: ['selection'],
   permission: 'patients.view',
   minWidth: 20,

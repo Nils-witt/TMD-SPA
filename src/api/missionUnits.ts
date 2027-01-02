@@ -81,7 +81,9 @@ export const missionUnitsApi = {
 
 export const isAssigned = (u: MissionUnit) => u.released_at === null;
 
-export const missionUnitLabel = (u: MissionUnit) => u.unit_call_sign || u.unit_name || u.unit_id;
+export const missionUnitLabel = (
+  u: Pick<MissionUnit, 'unit_id' | 'unit_name' | 'unit_call_sign'>,
+) => u.unit_call_sign || u.unit_name || u.unit_id;
 
 // The current assignment of each unit, by unit ID.
 export function useActiveMissionUnits() {

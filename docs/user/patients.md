@@ -2,16 +2,20 @@
 
 Patients need `patients.view` and are online only: they are never stored on the device.
 
-| Widget              | What                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------- |
-| Patients in mission | The selected mission's patients: create, link, edit and delete them                         |
-| Patient             | Creates or edits one patient                                                                |
-| Link patient        | Finds patients by name and links them to a mission                                          |
-| Assign to UHS       | Assigns a patient to an UHS of the scope, or removes it from its UHS                        |
-| Patients in UHS     | The patients currently in one UHS, by arrival                                               |
-| Patient history     | One patient's missions and UHS stays                                                        |
-| UHS statistics      | Occupancy, triage, medical categories and throughput of the scope's UHS, over a time window |
-| Patients            | Searches every patient by name and event, and edits them with their missions                |
+| Widget              | What                                                                                                 |
+| ------------------- | ---------------------------------------------------------------------------------------------------- |
+| Patients in mission | The selected mission's patients: create, link, edit and delete them, and choose their transport unit |
+| Patient             | Creates or edits one patient                                                                         |
+| Link patient        | Finds patients by name and links them to a mission                                                   |
+| Assign to UHS       | Assigns a patient to an UHS of the scope, or removes it from its UHS                                 |
+| Patients in UHS     | The patients currently in one UHS, by arrival                                                        |
+| Patient history     | One patient's missions with the transport unit, and UHS stays                                        |
+| UHS statistics      | Occupancy, triage, medical categories and throughput of the scope's UHS, over a time window          |
+| Patients            | Searches every patient by name and event, and edits them with their missions                         |
+
+## Transport unit
+
+In Patients in mission, the Transport column sets which unit transports a patient. It offers the units assigned to the mission (Units in mission), and the same unit can be chosen for several patients. A patient has one transport unit per mission; None clears it. A unit that is released from the mission stays as the patient's transport unit, marked _released_, until you choose another. Once the mission is closed it can no longer change. Patient history shows the transport unit of each mission.
 
 ## UHS view
 

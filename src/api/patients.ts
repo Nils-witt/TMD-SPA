@@ -1,6 +1,7 @@
 import { request } from './client';
 import type { EntityMeta, Timestamp } from './entity';
 import { listFetcher } from './list';
+import { isAssigned, type MissionUnit, missionUnitLabel } from './missionUnits';
 import type { Mission } from './missions';
 import { useResource } from './resource';
 
@@ -31,6 +32,9 @@ export type Patient = EntityMeta & {
   // The linked missions outside the session's scope: only their ID and
   // occurred event. Absent from an API older than scopes in sessions.
   other_missions?: { id: string; name: string }[];
+  // The units that transport the patient, at most one for each of missions.
+  // Absent from an API older than them.
+  transport_units?: PatientTransportUnit[];
   // The current UHS; null outside one, absent from an API older than UHS.
   // in_scope is false for an UHS of another scope (shown by name only).
   uhs?: PatientUhs | null;
@@ -57,6 +61,19 @@ export const criticalCategoryOf = (p: Patient): PatientCriticalCategory =>
 
 export const criticalCategoryLabel = (c: PatientCriticalCategory): string =>
   patientCriticalCategories.find((o) => o.value === c)?.label ?? c;
+
+// The unit that transports a patient in a mission; several patients may have
+// the same one. mission_unit is its assignment (MissionUnit); the names are
+// those of the assignment.
+export type PatientTransportUnit = {
+  mission: string;
+  mission_unit: string;
+  unit_id: string;
+  unit_name: string;
+  unit_call_sign: string;
+  // When the unit was released from the mission; null while it is on it.
+  released_at: Timestamp | null;
+};
 
 export type PatientUhs = {
   id: string;
@@ -148,6 +165,8 @@ export type PatientFilter = {
 export const patientsPath = '/api/v1/patients';
 export const patientPath = (id: string) => `${patientsPath}/${encodeURIComponent(id)}`;
 export const patientMissionsPath = (id: string) => `${patientPath(id)}/missions`;
+export const patientTransportUnitPath = (id: string, mission: string) =>
+  `${patientMissionsPath(id)}/${encodeURIComponent(mission)}/transport-unit`;
 export const patientUhsPath = (id: string) => `${patientPath(id)}/uhs`;
 export const patientStaysPath = (id: string) => `${patientPath(id)}/uhs-history`;
 
@@ -216,6 +235,15 @@ export const patientsApi = {
       method: 'DELETE',
       body: JSON.stringify({ reason }),
     }),
+  // missionUnit is the ID of a current assignment of the mission (422 else);
+  // null clears the patient's transport unit there. 409 once it is closed.
+  setTransportUnit: (id: string, mission: string, missionUnit: string | null) =>
+    request<Patient>(
+      patientTransportUnitPath(id, mission),
+      missionUnit === null
+        ? { method: 'DELETE' }
+        : { method: 'PUT', body: JSON.stringify({ mission_unit: missionUnit }) },
+    ),
   // Moves the patient into the UHS, ending its current stay.
   assignUhs: (id: string, uhs: string) =>
     request<Patient>(patientUhsPath(id), { method: 'PUT', body: JSON.stringify({ uhs }) }),
@@ -229,6 +257,32 @@ export const patientsApi = {
   checkoutUhs: (id: string) =>
     request<Patient>(`${patientUhsPath(id)}/checkout`, { method: 'POST' }),
 };
+
+// The unit that transports the patient in the mission, null without one.
+export const transportUnitIn = (p: Patient, mission: string): PatientTransportUnit | null =>
+  p.transport_units?.find((u) => u.mission === mission) ?? null;
+
+// Its name; a unit no longer on the mission is marked, as it stays as the
+// record of who transported the patient.
+export const transportUnitLabel = (u: PatientTransportUnit): string =>
+  `${missionUnitLabel(u)}${u.released_at === null ? '' : ' (released)'}`;
+
+// The units to choose current's replacement from: those on the mission, by
+// name, and current itself if it is no longer among them. The values are
+// assignment IDs.
+export function transportUnitOptions(
+  units: readonly MissionUnit[],
+  current: PatientTransportUnit | null,
+): { value: string; label: string }[] {
+  const options = units
+    .filter(isAssigned)
+    .map((u) => ({ value: u.id, label: missionUnitLabel(u) }))
+    .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+  if (current && !options.some((o) => o.value === current.mission_unit)) {
+    options.unshift({ value: current.mission_unit, label: transportUnitLabel(current) });
+  }
+  return options;
+}
 
 // Whether the patient is on its way to its UHS: assigned, not yet arrived.
 export const isInbound = (p: Patient): boolean => p.uhs?.arrived_at === null;
