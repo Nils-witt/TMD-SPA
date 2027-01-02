@@ -26,7 +26,7 @@ function UhsNewPatientPage() {
           {uhs?.name ?? 'UHS'}
         </Link>
       </div>
-      <h1 className={styles.title}>New patient</h1>
+      <h1 className={styles.title}>{uhs ? `New walk-in in ${uhs.name}` : 'New patient'}</h1>
       {readOnly ? (
         <p>{patientsUnavailable}</p>
       ) : !uhs || !canEdit ? (
@@ -36,7 +36,6 @@ function UhsNewPatientPage() {
           <Suspense fallback={<Spinner />}>
             <PatientFormMUI
               patient={null}
-              legend={`Walk-in in ${uhs.name}`}
               submitLabel="Create"
               onSubmit={async (fields) => {
                 const p = await patientsApi.create({ ...fields, missions: [], uhs: uhs.id });

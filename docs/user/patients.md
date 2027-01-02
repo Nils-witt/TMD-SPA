@@ -16,3 +16,9 @@ Patients need `patients.view` and are online only: they are never stored on the 
 ## UHS view
 
 An UHS (Unfallhilfsstelle) works with its own user function. Signed in with it, the scope is fixed to the UHS's, you see only the patients currently in your UHS, and the app opens the responsive UHS view (`/m/uhs`): arrivals, check-outs and transport requests.
+
+A patient's page there has three sections:
+
+- **Personal data**: name and birth date.
+- **Medical emergency**: the event, the triage category and the medical category. Save stores both sections.
+- **Transport**: the patient's missions. _Inbound_ lists those your UHS did not request, by name only; _Outbound_ lists the transports your UHS requested, with their status, the units assigned to them and their destination. Once the mission is closed its units are released and no longer shown. Request transport asks for a new one once the patient has arrived.

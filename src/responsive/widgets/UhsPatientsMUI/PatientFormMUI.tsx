@@ -20,15 +20,15 @@ import {
 type Props = {
   // null for a new patient; the caller keys it by the patient's version.
   patient: Patient | null;
-  legend: ReactNode;
   submitLabel: string;
   disabled?: boolean;
   onSubmit: (fields: PatientFields) => Promise<void>;
   aside?: ReactNode;
 };
 
-// The desktop PatientForm in MUI, on the same usePatientForm.
-function PatientFormMUI({ patient, legend, submitLabel, disabled, onSubmit, aside }: Props) {
+// The desktop PatientForm in MUI, on the same usePatientForm, its fields in
+// two sections (personal data, medical emergency) saved together.
+function PatientFormMUI({ patient, submitLabel, disabled, onSubmit, aside }: Props) {
   const { draft, set, today, busy, error, setError, dirty, submit, reset } = usePatientForm(
     patient,
     onSubmit,
@@ -47,7 +47,7 @@ function PatientFormMUI({ patient, legend, submitLabel, disabled, onSubmit, asid
   );
   return (
     <FormMUI onSubmit={(e) => void submit(e)}>
-      <FormSectionMUI legend={legend} disabled={disabled}>
+      <FormSectionMUI legend="Personal data" disabled={disabled}>
         <FieldRowMUI>
           {text('last_name', 'Last name')}
           {text('first_name', 'First name')}
@@ -61,8 +61,10 @@ function PatientFormMUI({ patient, legend, submitLabel, disabled, onSubmit, asid
             slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }}
             onChange={(e) => set('birth_date')(e.target.value)}
           />
-          {text('event', 'Event')}
         </FieldRowMUI>
+      </FormSectionMUI>
+      <FormSectionMUI legend="Medical emergency" disabled={disabled}>
+        {text('event', 'Event')}
         <FieldRowMUI>
           <TextField
             select

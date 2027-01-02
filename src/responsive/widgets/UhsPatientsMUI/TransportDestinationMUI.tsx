@@ -1,7 +1,11 @@
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { type FormEvent, useState } from 'react';
-import type { TransportDestination, TransportRequest } from '@/api/transports';
+import {
+  type TransportDestination,
+  type TransportRequest,
+  transportUnitsLine,
+} from '@/api/transports';
 import { useMissionTypeName } from '@/data/missionTypeName';
 import {
   addressChanges,
@@ -11,18 +15,10 @@ import {
 import StatusChip from '../../StatusChip';
 import AddressFieldsetMUI from '../shared/AddressFieldsetMUI';
 import { FormActionsMUI, FormErrorMUI, FormMUI, MutedMUI } from '../shared/FormMUI';
+import { addressLine } from './addressLine';
 
-const addressLine = (r: TransportRequest) => {
-  const a = addressValues(r.mission, 'address_');
-  return (
-    [a.object_name, [a.street, a.house_number].filter(Boolean).join(' '), a.city, a.district]
-      .filter(Boolean)
-      .join(', ') || 'No address'
-  );
-};
-
-// A transport request as its UHS sees it: the mission's type, status and
-// address read-only, its destination editable (not once closed). Changes
+// A transport request as its UHS sees it: the mission's type, status,
+// units and address read-only, its destination editable (not once closed). Changes
 // saved elsewhere show up in the fields not being edited.
 function TransportDestinationMUI({
   transport: r,
@@ -38,6 +34,7 @@ function TransportDestinationMUI({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const typeName = useMissionTypeName(r.mission.mission_type);
+  const units = transportUnitsLine(r);
   const closed = r.mission.status === 'closed';
   const locked = readOnly || closed;
 
@@ -72,7 +69,8 @@ function TransportDestinationMUI({
           <Typography variant="subtitle1">{typeName || r.mission.occurred_event}</Typography>
           <StatusChip status={r.mission.status} />
         </Stack>
-        <MutedMUI>From {addressLine(r)}</MutedMUI>
+        {units && <Typography variant="body2">{units}</Typography>}
+        <MutedMUI>From {addressLine(r.mission, 'address_') || 'No address'}</MutedMUI>
         <MutedMUI>
           Requested by {r.uhs_name} · {r.created_by} · {new Date(r.created_at).toLocaleString()}
         </MutedMUI>

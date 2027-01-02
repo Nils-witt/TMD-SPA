@@ -1,20 +1,25 @@
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemText from '@mui/material/ListItemText';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
 import type { MissionType } from '@/api/catalogs';
-import { isTransportOpen, type TransportRequest } from '@/api/transports';
+import { isTransportOpen, type TransportRequest, transportUnitsLine } from '@/api/transports';
 import { useCatalogs } from '@/data/catalogContext';
 import { useMissionTypeName } from '@/data/missionTypeName';
 import StatusChip from '../../StatusChip';
 import { DialogShell } from '../shared/DialogsMUI';
 import { MutedMUI } from '../shared/FormMUI';
+import { addressLine } from './addressLine';
 
 // The mission types offered for transport requests, as "Group / Type".
 function useTransportTypes(): { id: string; label: string }[] {
@@ -29,48 +34,80 @@ function useTransportTypes(): { id: string; label: string }[] {
     .toSorted((a, b) => a.label.localeCompare(b.label));
 }
 
-// On the UHS view's patient page: the patient's newest transport request with
-// a button to its page (destination), and Request transport (blocked tells
-// why not, e.g. while inbound or one is open).
+// The Transport section of the UHS view's patient page: the missions that
+// brought the patient (by name, all an UHS may see of them), the transports
+// the UHS requested, the newest with a button to its page (destination), and
+// Request transport (blocked tells why not, e.g. while inbound or one is open).
 function UhsTransportMUI({
-  transport,
+  inbound,
+  requests,
+  error,
   blocked,
   onRequest,
   onOpen,
 }: {
-  // null without one, undefined while loading.
-  transport: TransportRequest | null | undefined;
+  inbound: readonly { id: string; name: string }[];
+  // Newest first; undefined while loading.
+  requests: readonly TransportRequest[] | undefined;
+  error: string | null;
   blocked: string | null;
   onRequest: (missionType: string) => Promise<void>;
   onOpen: () => void;
 }) {
   const [requesting, setRequesting] = useState(false);
-  const typeName = useMissionTypeName(transport?.mission.mission_type ?? null);
-  const open = transport ? isTransportOpen(transport) : false;
+  const latest = requests?.[0];
+  const open = latest ? isTransportOpen(latest) : false;
 
   return (
-    <div>
-      <Typography variant="subtitle1">Transport</Typography>
-      {transport ? (
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', my: 1, flexWrap: 'wrap' }}>
-          <span>{typeName || transport.mission.occurred_event}</span>
-          <StatusChip status={transport.mission.status} />
-          <MutedMUI>
-            requested {new Date(transport.created_at).toLocaleString()} · {transport.created_by}
-          </MutedMUI>
-        </Stack>
+    <Box component="section" aria-labelledby="uhs-transport" sx={{ mt: 3 }}>
+      <Typography id="uhs-transport" component="h2" variant="overline" color="text.secondary">
+        Transport
+      </Typography>
+      {error && <Alert severity="error">{error}</Alert>}
+      {requests ? (
+        <>
+          <Typography component="h3" variant="subtitle2">
+            Inbound
+          </Typography>
+          {inbound.length === 0 ? (
+            <MutedMUI>No mission brought the patient here.</MutedMUI>
+          ) : (
+            <List dense disablePadding>
+              {inbound.map((m) => (
+                <ListItem key={m.id} disableGutters>
+                  <ListItemText
+                    primary={m.name || 'Untitled mission'}
+                    sx={{ overflowWrap: 'anywhere' }}
+                  />
+                </ListItem>
+              ))}
+            </List>
+          )}
+          <Typography component="h3" variant="subtitle2" sx={{ mt: 1 }}>
+            Outbound
+          </Typography>
+          {requests.length === 0 ? (
+            <MutedMUI>None requested.</MutedMUI>
+          ) : (
+            <List dense disablePadding>
+              {requests.map((r) => (
+                <OutboundItem key={r.id} request={r} />
+              ))}
+            </List>
+          )}
+        </>
       ) : (
-        transport === null && <MutedMUI>None requested.</MutedMUI>
+        !error && <MutedMUI>Loading…</MutedMUI>
       )}
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mt: 1 }}>
-        {transport && (
+        {latest && (
           <Button variant={open ? 'contained' : 'outlined'} onClick={onOpen}>
-            {open ? 'Transport & destination' : 'View transport'}
+            {open ? 'Transport & destination' : 'View latest transport'}
           </Button>
         )}
         {!open && (
           <Button
-            variant={transport ? 'contained' : 'outlined'}
+            variant={latest ? 'contained' : 'outlined'}
             disabled={blocked !== null}
             onClick={() => setRequesting(true)}
           >
@@ -78,11 +115,35 @@ function UhsTransportMUI({
           </Button>
         )}
       </Stack>
-      {blocked && !open && transport !== undefined && <MutedMUI>{blocked}</MutedMUI>}
+      {blocked && !open && requests && <MutedMUI>{blocked}</MutedMUI>}
       {requesting && (
         <RequestTransportDialogMUI onRequest={onRequest} onCancel={() => setRequesting(false)} />
       )}
-    </div>
+    </Box>
+  );
+}
+
+function OutboundItem({ request: r }: { request: TransportRequest }) {
+  const typeName = useMissionTypeName(r.mission.mission_type);
+  const units = transportUnitsLine(r);
+  return (
+    <ListItem disableGutters sx={{ gap: 1 }}>
+      <ListItemText
+        primary={typeName || r.mission.occurred_event}
+        secondary={
+          <>
+            {units && (
+              <Box component="span" sx={{ display: 'block', color: 'text.primary' }}>
+                {units}
+              </Box>
+            )}
+            {`To ${addressLine(r.mission, 'destination_') || 'unknown destination'} · requested ${new Date(r.created_at).toLocaleString()} · ${r.created_by}`}
+          </>
+        }
+        sx={{ overflowWrap: 'anywhere' }}
+      />
+      <StatusChip status={r.mission.status} />
+    </ListItem>
   );
 }
 
