@@ -32,8 +32,10 @@ export type Patient = EntityMeta & {
   // The linked missions outside the session's scope: only their ID and
   // occurred event. Absent from an API older than scopes in sessions.
   other_missions?: { id: string; name: string }[];
-  // The units that transport the patient, at most one for each of missions.
-  // Absent from an API older than them.
+  // The units that transport the patient, at most one for each linked mission;
+  // those of other_missions only while the patient is in an UHS of the
+  // session's scope (an older API leaves them out). Absent from an API older
+  // than transport units.
   transport_units?: PatientTransportUnit[];
   // The current UHS; null outside one, absent from an API older than UHS.
   // in_scope is false for an UHS of another scope (shown by name only).
@@ -259,8 +261,10 @@ export const patientsApi = {
 };
 
 // The unit that transports the patient in the mission, null without one.
-export const transportUnitIn = (p: Patient, mission: string): PatientTransportUnit | null =>
-  p.transport_units?.find((u) => u.mission === mission) ?? null;
+export const transportUnitIn = (
+  p: Pick<Patient, 'transport_units'>,
+  mission: string,
+): PatientTransportUnit | null => p.transport_units?.find((u) => u.mission === mission) ?? null;
 
 // Its name; a unit no longer on the mission is marked, as it stays as the
 // record of who transported the patient.
@@ -286,6 +290,16 @@ export function transportUnitOptions(
 
 // Whether the patient is on its way to its UHS: assigned, not yet arrived.
 export const isInbound = (p: Patient): boolean => p.uhs?.arrived_at === null;
+
+// The units bringing an inbound patient to its UHS, e.g. "Rotkreuz 83-1";
+// empty without one and once it arrived. A released unit no longer does.
+export const inboundUnits = (p: Patient): string =>
+  isInbound(p)
+    ? (p.transport_units ?? [])
+        .filter((u) => u.released_at === null)
+        .map(missionUnitLabel)
+        .join(', ')
+    : '';
 
 // When the patient arrived in its current UHS: arrived_at, or for an older
 // API the start of the stay. Null while inbound or outside an UHS.

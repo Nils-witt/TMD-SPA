@@ -24,8 +24,20 @@ describe('transports', () => {
     const run = { id: 'run', name: 'Run' };
     const ambulance = { id: 'amb', name: 'Ambulance' };
     const requests = [{ mission: { id: 'amb' } }] as TransportRequest[];
-    expect(inboundMissions({ other_missions: [run, ambulance] }, requests)).toEqual([run]);
-    expect(inboundMissions({ other_missions: [run] }, [])).toEqual([run]);
+    const inbound = { ...run, unit: '' };
+    expect(inboundMissions({ other_missions: [run, ambulance] }, requests)).toEqual([inbound]);
+    expect(inboundMissions({ other_missions: [run] }, [])).toEqual([inbound]);
+    const unit = {
+      mission: 'run',
+      mission_unit: 'a1',
+      unit_id: 'u1',
+      unit_name: 'RTW 1',
+      unit_call_sign: '',
+      released_at: null,
+    };
+    expect(inboundMissions({ other_missions: [run], transport_units: [unit] }, [])).toEqual([
+      { ...run, unit: 'RTW 1' },
+    ]);
     expect(inboundMissions({}, requests)).toEqual([]);
   });
 

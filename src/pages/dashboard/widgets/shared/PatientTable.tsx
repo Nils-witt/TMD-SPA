@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import {
   criticalCategoryOf,
   formatPatientName,
+  inboundUnits,
   isInbound,
   localDate,
   type Patient,
@@ -36,8 +37,8 @@ type Props = {
   rowMenu?: (p: Patient) => ReactNode;
   // A column with the patient's current UHS.
   showUhs?: boolean;
-  // Instead of the UHS column's name, when it arrived there, or Inbound (the
-  // UHS's own list).
+  // Instead of the UHS column's name, when it arrived there, or Inbound with
+  // the unit that brings it (the UHS's own list).
   showSince?: boolean;
   // A column with the unit that transports the patient (Patients in Mission).
   transport?: (p: Patient) => ReactNode;
@@ -129,6 +130,7 @@ function Row({
   const age = patientAge(p.birth_date, today);
   const blocked = action?.disabled?.(p) ?? null;
   const arrival = uhsArrival(p);
+  const units = inboundUnits(p);
   const medical = medicalCategoryPath(categories, p.medical_category);
   return (
     <tr
@@ -168,6 +170,7 @@ function Row({
           title={p.uhs ? `Assigned ${sinceTime(p.uhs.since)}` : undefined}
         >
           {isInbound(p) ? <strong>Inbound</strong> : arrival ? sinceTime(arrival) : ''}
+          {units ? <div>{units}</div> : null}
         </td>
       )}
       {transport && <td>{transport(p)}</td>}

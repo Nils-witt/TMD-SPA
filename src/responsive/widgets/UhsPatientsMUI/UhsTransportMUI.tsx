@@ -13,7 +13,12 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
 import type { MissionType } from '@/api/catalogs';
-import { isTransportOpen, type TransportRequest, transportUnitsLine } from '@/api/transports';
+import {
+  type InboundMission,
+  isTransportOpen,
+  type TransportRequest,
+  transportUnitsLine,
+} from '@/api/transports';
 import { useCatalogs } from '@/data/catalogContext';
 import { useMissionTypeName } from '@/data/missionTypeName';
 import StatusChip from '../../StatusChip';
@@ -36,10 +41,10 @@ function useTransportTypes(): { id: string; label: string }[] {
 }
 
 // The Transport section of the UHS view's patient page: the missions that
-// brought the patient (by name, all an UHS may see of them), the transports
-// the UHS requested, the newest with a button to its page (destination), and
-// Request transport (blocked tells why not, e.g. while inbound or one is open).
-// Collapsed at first.
+// brought the patient (by name and its transport unit, all an UHS may see of
+// them), the transports the UHS requested, the newest with a button to its page
+// (destination), and Request transport (blocked tells why not, e.g. while
+// inbound or one is open). Collapsed at first.
 function UhsTransportMUI({
   inbound,
   requests,
@@ -48,7 +53,7 @@ function UhsTransportMUI({
   onRequest,
   onOpen,
 }: {
-  inbound: readonly { id: string; name: string }[];
+  inbound: readonly InboundMission[];
   // Newest first; undefined while loading.
   requests: readonly TransportRequest[] | undefined;
   error: string | null;
@@ -76,6 +81,7 @@ function UhsTransportMUI({
                 <ListItem key={m.id} disableGutters>
                   <ListItemText
                     primary={m.name || 'Untitled mission'}
+                    secondary={m.unit ? `Unit: ${m.unit}` : undefined}
                     sx={{ overflowWrap: 'anywhere' }}
                   />
                 </ListItem>

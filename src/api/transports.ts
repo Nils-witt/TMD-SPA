@@ -2,7 +2,7 @@ import { ApiError, request } from './client';
 import type { EntityMeta } from './entity';
 import type { Coordinates, MissionStatus } from './missions';
 import { requestAll } from './list';
-import { type Patient, patientPath } from './patients';
+import { type Patient, patientPath, transportUnitIn, transportUnitLabel } from './patients';
 import { useResource } from './resource';
 import { unitLabel } from './units';
 
@@ -123,14 +123,22 @@ export const usePatientTransports = (patientId: string | null) =>
     persist: false,
   });
 
+export type InboundMission = { id: string; name: string; unit: string };
+
 // The missions of a patient an UHS session did not request, oldest link
-// first: they brought the patient here. The session knows them by name only.
+// first: they brought the patient here. The session knows them by name only,
+// with the unit that transported the patient (empty without one).
 export function inboundMissions(
-  p: Pick<Patient, 'other_missions'>,
+  p: Pick<Patient, 'other_missions' | 'transport_units'>,
   requests: readonly TransportRequest[],
-): { id: string; name: string }[] {
+): InboundMission[] {
   const requested = new Set(requests.map((r) => r.mission.id));
-  return (p.other_missions ?? []).filter((m) => !requested.has(m.id));
+  return (p.other_missions ?? [])
+    .filter((m) => !requested.has(m.id))
+    .map((m) => {
+      const unit = transportUnitIn(p, m.id);
+      return { ...m, unit: unit ? transportUnitLabel(unit) : '' };
+    });
 }
 
 export const transportsApi = {

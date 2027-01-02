@@ -60,18 +60,21 @@ function PatientHistory({ options }: WidgetProps) {
                 {p.missions.map((id) => (
                   <MissionRow key={id} missionId={id} transport={transportUnitIn(p, id)} />
                 ))}
-                {others.map((m) => (
-                  <tr key={m.id} title="In another scope: you cannot open it">
-                    <td>
-                      <span className="muted">{m.name}</span>
-                    </td>
-                    <td>
-                      <span className="muted">Other scope</span>
-                    </td>
-                    <td />
-                    <td />
-                  </tr>
-                ))}
+                {others.map((m) => {
+                  const transport = transportUnitIn(p, m.id);
+                  return (
+                    <tr key={m.id} title="In another scope: you cannot open it">
+                      <td>
+                        <span className="muted">{m.name}</span>
+                      </td>
+                      <td>
+                        <span className="muted">Other scope</span>
+                      </td>
+                      <td />
+                      <td>{transport && transportUnitLabel(transport)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
